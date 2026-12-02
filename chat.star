@@ -79,10 +79,11 @@ def error_message_timeout(e):
 			chat_websocket(row["key"], {"event": "member/remove", "member": member})
 
 # Core calls this when a member's stream skipped a span its origin no longer
-# holds. The span may have renamed the chat or changed its roster, so both are
-# fetched again from the member whose stream it was; the detail names it, since
-# every member sends a stream of its own under the chat's id. What the span did
-# to messages is asked of the same member by its sequences.
+# holds; the detail names the member whose stream it was, since every member
+# sends a stream of its own under the chat's id. It runs on the chat's inbound
+# worker, so it only keeps the span: a scheduled run asks the member for it
+# (schedule_history), where a member slow to answer holds up nothing else the
+# chat receives.
 def error_broadcast_gap(e):
 	chat_id = e.entity
 	member = e.detail.get("entity") or ""
@@ -92,12 +93,12 @@ def error_broadcast_gap(e):
 		return
 	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat_id, member):
 		return
-	request_resync(chat_id, member)
 	first = history_number(e.detail.get("first"))
 	last = history_number(e.detail.get("last"))
 	if first == None or last == None or first < 1 or last < first:
 		return
-	history_fetch(chat_id, member, first, last)
+	mochi.db.execute("insert or ignore into spans ( chat, member, first, last, next, created ) values ( ?, ?, ?, ?, ?, ? )", chat_id, member, first, last, first, mochi.time.now())
+	history_schedule(0)
 
 # The most sequences one history answer covers, the most requests one lost span
 # may take, and the most messages one answer may name. A span longer than the
@@ -105,6 +106,38 @@ def error_broadcast_gap(e):
 HISTORY_SEQUENCES = 50
 HISTORY_REQUESTS = 40
 HISTORY_MESSAGES = 500
+
+# A scheduled run asks nothing more once HISTORY_BUDGET seconds have gone, and
+# puts at most HISTORY_SHARE requests to any one member, each of which may take
+# up to 30 seconds, so a member slow to answer holds no more of the run than
+# that and the spans of the others are still asked for. What is left is asked
+# for by a run HISTORY_PAUSE seconds on, and a run that never finishes is
+# followed by one HISTORY_HOLD seconds after it began.
+HISTORY_BUDGET = 150
+HISTORY_SHARE = 3
+HISTORY_PAUSE = 60
+HISTORY_HOLD = 600
+
+def history_schedule(delay):
+	"""Have a scheduled run ask for the lost spans in delay seconds, unless
+	one is already due: one run at a time asks for them all."""
+	for scheduled in mochi.schedule.list():
+		if scheduled.event == "schedule_history":
+			return
+	mochi.schedule.after("schedule_history", {}, delay)
+
+def schedule_history(e):
+	"""Ask for the spans members' streams lost (history_spans). A run due
+	HISTORY_HOLD seconds on is held while this one lasts: a gap heard
+	meanwhile starts no second run beside it, and a run cut short is taken up
+	again."""
+	if e.source != "schedule":
+		return
+	hold = mochi.schedule.after("schedule_history", {}, HISTORY_HOLD)
+	left = history_spans()
+	hold.cancel()
+	if left:
+		history_schedule(HISTORY_PAUSE)
 
 def history_number(value):
 	"""A whole number from a peer's answer or core's detail, which a JSON
@@ -115,19 +148,57 @@ def history_number(value):
 		return int(value)
 	return None
 
-def history_fetch(chat_id, member, first, last):
-	"""Ask the member whose stream lost the span first..last for the messages
-	its sequences named, and apply what comes back as that member's events
-	would have been applied. Whatever cannot be fetched - the member does not
-	answer, holds no record of part of the span, or the span runs past what is
-	asked for - is kept as a gap, which the conversation shows where it was
-	found."""
-	start = first
-	whole = True
+def history_spans():
+	"""Ask the members whose streams lost a span for what the span's
+	sequences named, the span asked for longest ago first, within the run's
+	budget and each member's share of it (history_span). Answers whether
+	spans are left for a later run."""
+	started = mochi.time.now()
+	taken = {}
+	left = False
+	for span in mochi.db.rows("select * from spans order by asked, created") or []:
+		if mochi.time.now() - started >= HISTORY_BUDGET or taken.get(span["member"], 0) >= HISTORY_SHARE:
+			left = True
+			continue
+		if not history_span(span, started, taken):
+			left = True
+	return left
+
+def history_span(span, started, taken):
+	"""Go on asking the member whose stream lost a span for the messages its
+	sequences named, from where the asking reached, and apply what comes back
+	as that member's events would have been applied. The span's first request
+	asks for the chat's name and roster again, which the span may have
+	changed. Whatever cannot be fetched - the member does not answer, holds no
+	record of part of the span, or the span runs past what is asked for - is
+	kept as a gap, which the conversation shows where it was found. Answers
+	whether the span is done with; one the run's budget or the member's share
+	stops is kept where it reached for a later run. taken counts each member's
+	requests in the run."""
+	chat_id = span["chat"]
+	member = span["member"]
+	if not chat_active(mochi.db.row("select status from chats where id=?", chat_id)) or not mochi.db.exists("select 1 from members where chat=? and member=?", chat_id, member):
+		mochi.db.execute("delete from spans where chat=? and member=? and first=?", chat_id, member, span["first"])
+		return True
+	last = span["last"]
+	start = span["next"]
+	requests = span["requests"]
+	whole = span["whole"] == 1
 	done = False
-	for _ in range(HISTORY_REQUESTS):
+	broken = False
+	for _ in range(HISTORY_REQUESTS + 1):
+		if requests > HISTORY_REQUESTS:
+			break
+		if mochi.time.now() - started >= HISTORY_BUDGET or taken.get(member, 0) >= HISTORY_SHARE:
+			break
+		taken[member] = taken.get(member, 0) + 1
+		requests += 1
+		if requests == 1:
+			request_resync(chat_id, member)
+			continue
 		answer = mochi.remote.request(member, "chat", "history", {"chat": chat_id, "first": start, "last": last})
 		if type(answer) != "dict" or answer.get("error"):
+			broken = True
 			break
 		if not history_apply(chat_id, member, answer) or answer.get("whole") != True:
 			whole = False
@@ -136,10 +207,16 @@ def history_fetch(chat_id, member, first, last):
 			done = True
 			break
 		if following == None or following <= start or following > last:
+			broken = True
 			break
 		start = following
-	if not done or not whole:
-		history_gap(chat_id, member)
+	if done or broken or requests > HISTORY_REQUESTS:
+		mochi.db.execute("delete from spans where chat=? and member=? and first=?", chat_id, member, span["first"])
+		if not done or not whole:
+			history_gap(chat_id, member)
+		return True
+	mochi.db.execute("update spans set next=?, requests=?, whole=?, asked=? where chat=? and member=? and first=?", start, requests, 1 if whole else 0, mochi.time.now(), chat_id, member, span["first"])
+	return False
 
 def history_gap(chat_id, member):
 	"""Keep where a member's lost span could not be fetched, and tell the open
@@ -309,13 +386,15 @@ def history_reactions(chat, origin, speakers, named, reactions, gone):
 # sequences named, as each now stands: messages, their deletions and the
 # reactions this user and the people it relays hold on them. Only a member of
 # the chat may ask, and only for messages written since this server learned
-# they joined, so a member cannot read back past their own joining.
+# they joined, so a member cannot read back past their own joining. A chat this
+# user has left or was removed from answers no one: what it holds is no longer
+# a member's to give.
 def event_history(e):
 	chat_id = content_text(e, "chat", "")
 	if not mochi.text.valid(chat_id, "id"):
 		e.stream.write({"error": "errors.invalid_chat_id"})
 		return
-	if not mochi.db.exists("select 1 from chats where id=?", chat_id):
+	if not chat_active(mochi.db.row("select status from chats where id=?", chat_id)):
 		e.stream.write({"error": "errors.chat_not_found"})
 		return
 	asker = mochi.db.row("select joined from members where chat=? and member=?", chat_id, e.header("from"))
@@ -613,6 +692,7 @@ def database_create():
 	chat_schema_warning()
 	chat_schema_history()
 	chat_schema_documents()
+	chat_schema_spans()
 
 def database_upgrade(version):
 	if version == 2:
@@ -672,6 +752,10 @@ def database_upgrade(version):
 	if version == 20:
 		# The attachment each document a file went as to the fediverse is.
 		chat_schema_documents()
+	if version == 21:
+		# The lost spans still to be asked for, which a scheduled run asks
+		# for rather than the gap handler.
+		chat_schema_spans()
 	if version == 5 or version == 6 or version == 7:
 		# Attachments move into this database, owned by the shared library: create the
 		# table and copy rows out of core's store (bridge or export file). Versions 6
@@ -1695,6 +1779,7 @@ def chat_delete_local(chat_id):
 	mochi.db.execute("delete from chat_read where chat=?", chat_id)
 	mochi.db.execute("delete from sent where chat=?", chat_id)
 	mochi.db.execute("delete from gaps where chat=?", chat_id)
+	mochi.db.execute("delete from spans where chat=?", chat_id)
 	mochi.db.execute("update chats set status='deleted', updated=? where id=?", mochi.time.now(), chat_id)
 	chats_changed()
 
@@ -2254,8 +2339,10 @@ def event_info(e):
 	if not mochi.text.valid(chat_id, "id"):
 		e.stream.write({"error": "errors.invalid_chat_id"})
 		return
-	chat = mochi.db.row("select id, name from chats where id=?", chat_id)
-	if not chat:
+	# A chat this user has left or was removed from answers no one, as
+	# event_history: the roster it remembers is no longer a member's to give.
+	chat = mochi.db.row("select id, name, status from chats where id=?", chat_id)
+	if not chat_active(chat):
 		e.stream.write({"error": "errors.chat_not_found"})
 		return
 	requester = e.header("from")
@@ -2484,6 +2571,17 @@ def event_new(e):
 		if not mochi.db.exists("select 1 from members where chat=? and member=?", chat, e.header("from")):
 			return
 		mochi.db.execute("update chats set status='active', name=?, updated=? where id=?", name, mochi.time.now(), chat)
+		# The remembered roster is the one this member left with. Whoever left
+		# or was removed meanwhile is not on the re-adder's, which was checked
+		# whole above, and is no longer sent to or answered: dropped as
+		# event_leave drops a member, from the roster and from this server's
+		# stream.
+		for row in mochi.db.rows("select member from members where chat=?", chat) or []:
+			if row["member"] in seen:
+				continue
+			mochi.db.execute("delete from members where chat=? and member=?", chat, row["member"])
+			if mochi.text.valid(row["member"], "entity"):
+				mochi.broadcast.subscriber.remove(chat, row["member"])
 	else:
 		mochi.db.execute("insert or ignore into chats ( id, name, key, updated ) values ( ?, ?, ?, ? )", chat, name, mochi.random.alphanumeric(16), mochi.time.now())
 
@@ -2502,9 +2600,14 @@ def event_new(e):
 
 	# Insert, never rename: on reactivation the remembered roster keeps its
 	# names, or the re-adding member could relabel everyone (its own row
-	# included) and every later message would carry the label.
+	# included) and every later message would carry the label. A member not
+	# remembered joined, as far as this server knows, now: on reactivation it
+	# may have been added while this member was away, and the history this
+	# server gives it (event_history) must not reach back to what this member
+	# said before it left.
+	now = mochi.time.now()
 	for member in roster:
-		mochi.db.execute("insert or ignore into members ( chat, member, name, relay ) values ( ?, ?, ?, ? )", chat, member["id"], member["name"], member.get("relay") or "")
+		mochi.db.execute("insert or ignore into members ( chat, member, name, relay, joined ) values ( ?, ?, ?, ?, ? )", chat, member["id"], member["name"], member.get("relay") or "", now)
 	chats_changed()
 
 # Would-you-accept probe: answers from the same rule as event_new (friendship or
@@ -3840,6 +3943,13 @@ def chat_schema_documents():
 	fediverse, at creation and by the migration alike: the attachment it is,
 	so an edit uploads again only the files that have none (remote_edit)."""
 	column_add("links", "attachment", "text not null default ''")
+
+def chat_schema_spans():
+	"""The table of the spans members' streams lost that are still to be
+	asked for, at creation and by the migration alike: the sequence the
+	asking has reached, the requests it has made, whether every answer so far
+	was whole, and when it was last asked, which orders the scheduled runs."""
+	mochi.db.execute("create table if not exists spans ( chat text not null, member text not null, first integer not null, last integer not null, next integer not null, requests integer not null default 0, whole integer not null default 1, created integer not null, asked integer not null default 0, primary key ( chat, member, first ) )")
 
 def chat_schema_encryption():
 	"""The column of phase 27, at creation and by the migration alike: the
