@@ -612,6 +612,7 @@ def database_create():
 	chat_schema_names()
 	chat_schema_warning()
 	chat_schema_history()
+	chat_schema_documents()
 
 def database_upgrade(version):
 	if version == 2:
@@ -668,6 +669,9 @@ def database_upgrade(version):
 		# each member joined, what each sequence sent named, and the spans
 		# that could not be fetched.
 		chat_schema_history()
+	if version == 20:
+		# The attachment each document a file went as to the fediverse is.
+		chat_schema_documents()
 	if version == 5 or version == 6 or version == 7:
 		# Attachments move into this database, owned by the shared library: create the
 		# table and copy rows out of core's store (bridge or export file). Versions 6
@@ -3424,22 +3428,22 @@ def remote_type(name, data):
 	return "application/octet-stream"
 
 def remote_documents(acc, attachments, unsent=None):
-	"""The message's files uploaded through the account, as the documents the
-	Note lists, each under the type remote_type establishes and described by
-	its caption, or the description a file sent through the account came with
-	(direct_files_save); one that does not upload goes into unsent
-	(unsent_entry)."""
-	documents = []
+	"""The message's files uploaded through the account, as (attachment id,
+	document the Note lists) in the attachments' order, each under the type
+	remote_type establishes and described by its caption, or the description
+	a file sent through the account came with (direct_files_save); one that
+	does not upload goes into unsent (unsent_entry)."""
+	uploads = []
 	for att in attachments or []:
 		data = mochi.file.read(attachment_filename(att["id"], att["name"]), mochi.file.maximum())
 		kind = remote_type(att["name"], data) if data != None else ""
 		described = att.get("caption", "") or att.get("description", "")
 		uploaded = mochi.account.upload(acc["id"], data, kind, name=att["name"], description=described) if data != None else None
 		if uploaded and type(uploaded.get("data")) == "dict":
-			documents.append(uploaded["data"])
+			uploads.append((att["id"], uploaded["data"]))
 		elif unsent != None:
 			unsent.append(unsent_entry(att, uploaded))
-	return documents
+	return uploads
 
 def unsent_entry(att, uploaded):
 	"""A file whose upload failed, and why in the user's language where core
@@ -3470,36 +3474,49 @@ def remote_send(chat, message_id, body, attachments, unsent=None, unencrypted=Fa
 	note = remote_note(chat, acc, {"id": message_id, "body": body, "created": mochi.time.now()})
 	if not note:
 		return False
-	documents = remote_documents(acc, attachments, unsent)
-	if documents:
-		note["attachment"] = documents
+	uploads = remote_documents(acc, attachments, unsent)
+	if uploads:
+		note["attachment"] = [document for _, document in uploads]
 	result = mochi.account.object.create(acc["id"], note, key="chat|" + message_id)
 	if not result or not result.get("id"):
 		return False
 	mochi.db.execute("update messages set remote=? where id=?", str(result["id"]), message_id)
-	remote_keep(message_id, str(result["id"]), documents)
+	remote_keep(message_id, str(result["id"]), uploads)
 	return True
 
-def remote_keep(message_id, remote, documents):
+def remote_keep(message_id, remote, uploads):
 	"""Keep the address each of a message's files went with, which the account
-	serves it at, and the document it went as: named wherever the message is
-	read, and listed again when the message is edited."""
-	for document in documents:
+	serves it at, and the document it went as, by the attachment it is
+	(remote_documents): named wherever the message is read, and listed again
+	when the message is edited. A file's new upload takes the place of the
+	one it went as before."""
+	for attachment, document in uploads:
 		link = document.get("url")
 		if type(link) != "string" or not link or len(link) > REMOTE_MAXIMUM:
 			continue
 		encoded = json.encode(document)
-		mochi.db.execute("insert or ignore into links ( message, remote, url, payload ) values ( ?, ?, ?, ? )", message_id, remote, link, encoded if len(encoded) <= PAYLOAD_MAXIMUM else "")
+		mochi.db.execute("delete from links where message=? and attachment=?", message_id, attachment)
+		mochi.db.execute("insert or ignore into links ( message, remote, url, payload, attachment ) values ( ?, ?, ?, ?, ? )", message_id, remote, link, encoded if len(encoded) <= PAYLOAD_MAXIMUM else "", attachment)
 
 def remote_files(message_id):
-	"""The documents a message's files went as to the fediverse, in the order
-	they went, as remote_send kept them."""
-	documents = []
-	for link in mochi.db.rows("select payload from links where message=? order by rowid", message_id) or []:
+	"""The documents a message's files went as to the fediverse, as
+	remote_keep kept them: (by attachment, and those kept before documents
+	were kept by attachment, in the order they went). A document kept too
+	large to list again, or not read back, is none. Kept by attachment, its
+	file goes up again at the next edit (remote_edit); among those kept
+	before, which name no attachment, the edit lists the others alone and
+	the file drops from the copy."""
+	kept = {}
+	earlier = []
+	for link in mochi.db.rows("select attachment, payload from links where message=? order by rowid", message_id) or []:
 		document = json.decode(link["payload"], None) if link["payload"] else None
-		if type(document) == "dict" and type(document.get("url")) == "string":
-			documents.append(document)
-	return documents
+		if type(document) != "dict" or type(document.get("url")) != "string":
+			continue
+		if link["attachment"]:
+			kept[link["attachment"]] = document
+		else:
+			earlier.append(document)
+	return kept, earlier
 
 def remote_edit(chat, message):
 	acc = chat_account(chat)
@@ -3511,16 +3528,22 @@ def remote_edit(chat, message):
 	if note:
 		# The new version is the whole object, so a message's files go again
 		# with its new text: a server takes an edit without them as their
-		# removal. A message sent before its files' documents were kept has
-		# them uploaded again, and kept from then on once every one went, so
-		# an edit after one that failed tries them all again.
-		documents = remote_files(message["id"])
+		# removal. Each file goes as the document it went as; one with none,
+		# sent before documents were kept or whose upload failed, is uploaded
+		# again and kept once it goes, so a file that keeps failing costs its
+		# own upload alone and no other is uploaded twice. Documents kept
+		# before they were kept by attachment go as they are, and none is
+		# uploaded beside them: they name no attachment, so a file among them
+		# with no document kept drops from the edit.
+		kept, documents = remote_files(message["id"])
 		if not documents:
-			attachments = attachment_list("chat/" + chat["id"] + "/" + message["id"])
-			if attachments:
-				documents = remote_documents(acc, attachments)
-				if len(documents) == len(attachments):
-					remote_keep(message["id"], message["remote"], documents)
+			attachments = attachment_list("chat/" + chat["id"] + "/" + message["id"]) or []
+			missing = [att for att in attachments if att["id"] not in kept]
+			uploads = remote_documents(acc, missing)
+			remote_keep(message["id"], message["remote"], uploads)
+			for attachment, document in uploads:
+				kept[attachment] = document
+			documents = [kept[att["id"]] for att in attachments if kept.get(att["id"])]
 		if documents:
 			note["attachment"] = documents
 		mochi.account.object.update(acc["id"], message["remote"], note)
@@ -3811,6 +3834,12 @@ def chat_schema_history():
 	column_add("members", "joined", "integer not null default 0")
 	mochi.db.execute("create table if not exists sent ( chat text not null, sequence integer not null, message text not null default '', primary key ( chat, sequence, message ) )")
 	mochi.db.execute("create table if not exists gaps ( chat text not null, member text not null, created integer not null, primary key ( chat, member, created ) )")
+
+def chat_schema_documents():
+	"""The column of a message's file kept as the document it went as to the
+	fediverse, at creation and by the migration alike: the attachment it is,
+	so an edit uploads again only the files that have none (remote_edit)."""
+	column_add("links", "attachment", "text not null default ''")
 
 def chat_schema_encryption():
 	"""The column of phase 27, at creation and by the migration alike: the
