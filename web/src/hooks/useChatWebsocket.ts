@@ -414,6 +414,35 @@ const patchReceiptFromWebsocket = (
   )
 }
 
+// A span of a member's messages that could not be received, onto the newest
+// page, where the conversation shows it at the time it was found. The page
+// lists each gap once, as the server does.
+const patchGapFromWebsocket = (
+  chatId: string,
+  payload: NormalizedChatWebsocketMessagePayload,
+  queryClient: QueryClient
+) => {
+  const member = typeof payload.member === 'string' ? payload.member : ''
+  const created = typeof payload.created === 'number' ? payload.created : 0
+  if (!member || !created) return
+  const name = typeof payload.name === 'string' ? payload.name : ''
+  queryClient.setQueryData<InfiniteData<GetMessagesResponse>>(
+    chatKeys.messages(chatId),
+    (current) => {
+      if (!current?.pages?.length) return current
+      const held = current.pages.some((page) =>
+        (page.gaps ?? []).some(
+          (gap) => gap.member === member && gap.created === created
+        )
+      )
+      if (held) return current
+      const [newest, ...rest] = current.pages
+      const gaps = [...(newest.gaps ?? []), { member, name, created }]
+      return { ...current, pages: [{ ...newest, gaps }, ...rest] }
+    }
+  )
+}
+
 // Replies in the order the server lists them: by time, then by id within a
 // second.
 const inOrder = (a: ChatMessage, b: ChatMessage) =>
@@ -541,6 +570,9 @@ export const handleWebsocketEvent = (
         return 'event'
       case 'receipt':
         patchReceiptFromWebsocket(chatId, payload, queryClient)
+        return 'event'
+      case 'gap':
+        patchGapFromWebsocket(chatId, payload, queryClient)
         return 'event'
       case 'removed':
       case 'rename':

@@ -198,6 +198,17 @@ describe('signals and threads (phase 22)', () => {
     ])
   })
 
+  it('keeps a gap frame on the newest page once, however often it comes', () => {
+    const client = seeded()
+    const frame = { event: 'gap', member: 'bob', name: 'Bob', created: 7 }
+    handleWebsocketEvent('c1', frame, client, 'me')
+    handleWebsocketEvent('c1', frame, client, 'me')
+    handleWebsocketEvent('c1', { event: 'gap', member: 'bob', created: 0 }, client, 'me')
+    expect(pages(client, chatKeys.messages('c1'))[0].gaps).toEqual([
+      { member: 'bob', name: 'Bob', created: 7 },
+    ])
+  })
+
   it('shows who is typing until their message comes, never the user', () => {
     const client = seeded()
     handleWebsocketEvent(

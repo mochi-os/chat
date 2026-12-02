@@ -142,6 +142,14 @@ export interface ChatReceipt {
   displayed: number
 }
 
+// Where messages a member sent could not be received: a span of their stream
+// that was lost and could not be fetched again, found at `created`.
+export interface ChatGap {
+  member: string
+  name: string
+  created: number
+}
+
 interface PaginationMeta {
   total?: number
   page?: number
@@ -159,6 +167,7 @@ export interface GetMessagesResponse extends PaginationMeta {
   // Opaque keyset cursor for the next (older) page; null on the last one.
   cursor?: string | null
   receipts?: ChatReceipt[]
+  gaps?: ChatGap[]
 }
 
 export interface ChatSearchResult {

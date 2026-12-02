@@ -30,7 +30,29 @@ def broadcast_chat(chat_id, from_id, subscribers, event, data, exclude=None):
 			subscribers.append(s)
 	if not subscribers:
 		return 0
-	return mochi.broadcast.send(from_id, chat_id, subscribers, "chat", event, data, exclude or "")
+	sequence = mochi.broadcast.send(from_id, chat_id, subscribers, "chat", event, data, exclude or "")
+	sent_record(chat_id, sequence, event, data)
+	return sequence
+
+# The events of a member's stream that change a message, and so name it.
+SENT_MESSAGES = ("message", "message/edit", "message/react", "bridge/message", "bridge/edit", "bridge/delete", "bridge/react")
+
+def sent_record(chat_id, sequence, event, data):
+	"""Keep which messages a sequence of the user's own stream named, as long
+	as the chat is kept: the broadcast log is trimmed long before, and a
+	member whose copy of the stream lost a span asks for the span by its
+	sequences (event_history). A sequence that names no message is kept
+	under the empty id, so the span still reads as whole."""
+	if not sequence:
+		return
+	if event == "message/delete":
+		messages = [str(m) for m in data.get("messages") or []]
+	elif event in SENT_MESSAGES:
+		messages = [str(data.get("message") or "")]
+	else:
+		messages = []
+	for message in messages or [""]:
+		mochi.db.execute("insert or ignore into sent ( chat, sequence, message ) values ( ?, ?, ? )", chat_id, sequence, message)
 
 # Tell a peer whose roster still lists us to drop us: the same `leave` a
 # departing member sends, so the receiver deletes only (chat, us) and can never
@@ -55,6 +77,306 @@ def error_message_timeout(e):
 		row = mochi.db.row("select key from chats where id=?", r["chat"])
 		if row:
 			chat_websocket(row["key"], {"event": "member/remove", "member": member})
+
+# Core calls this when a member's stream skipped a span its origin no longer
+# holds. The span may have renamed the chat or changed its roster, so both are
+# fetched again from the member whose stream it was; the detail names it, since
+# every member sends a stream of its own under the chat's id. What the span did
+# to messages is asked of the same member by its sequences.
+def error_broadcast_gap(e):
+	chat_id = e.entity
+	member = e.detail.get("entity") or ""
+	if not mochi.text.valid(chat_id, "id") or not mochi.text.valid(member, "entity"):
+		return
+	if not chat_active(mochi.db.row("select status from chats where id=?", chat_id)):
+		return
+	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat_id, member):
+		return
+	request_resync(chat_id, member)
+	first = history_number(e.detail.get("first"))
+	last = history_number(e.detail.get("last"))
+	if first == None or last == None or first < 1 or last < first:
+		return
+	history_fetch(chat_id, member, first, last)
+
+# The most sequences one history answer covers, the most requests one lost span
+# may take, and the most messages one answer may name. A span longer than the
+# requests reach is kept as a gap rather than fetched without end.
+HISTORY_SEQUENCES = 50
+HISTORY_REQUESTS = 40
+HISTORY_MESSAGES = 500
+
+def history_number(value):
+	"""A whole number from a peer's answer or core's detail, which a JSON
+	round trip may have made a float; None for anything else."""
+	if type(value) == "int":
+		return value
+	if type(value) == "float":
+		return int(value)
+	return None
+
+def history_fetch(chat_id, member, first, last):
+	"""Ask the member whose stream lost the span first..last for the messages
+	its sequences named, and apply what comes back as that member's events
+	would have been applied. Whatever cannot be fetched - the member does not
+	answer, holds no record of part of the span, or the span runs past what is
+	asked for - is kept as a gap, which the conversation shows where it was
+	found."""
+	start = first
+	whole = True
+	done = False
+	for _ in range(HISTORY_REQUESTS):
+		answer = mochi.remote.request(member, "chat", "history", {"chat": chat_id, "first": start, "last": last})
+		if type(answer) != "dict" or answer.get("error"):
+			break
+		if not history_apply(chat_id, member, answer) or answer.get("whole") != True:
+			whole = False
+		following = history_number(answer.get("next"))
+		if following == 0:
+			done = True
+			break
+		if following == None or following <= start or following > last:
+			break
+		start = following
+	if not done or not whole:
+		history_gap(chat_id, member)
+
+def history_gap(chat_id, member):
+	"""Keep where a member's lost span could not be fetched, and tell the open
+	pages, which show it among the messages."""
+	now = mochi.time.now()
+	mochi.db.execute("insert or ignore into gaps ( chat, member, created ) values ( ?, ?, ? )", chat_id, member, now)
+	chat = mochi.db.row("select key from chats where id=?", chat_id)
+	row = mochi.db.row("select name from members where chat=? and member=?", chat_id, member)
+	if chat:
+		chat_websocket(chat["key"], {"event": "gap", "member": member, "name": row["name"] if row else "", "created": now})
+
+def history_apply(chat_id, origin, answer):
+	"""Apply a member's answer to a history request. Only what the member may
+	speak for is taken: their own messages, those of the people from Matrix
+	they relay, and those people's and their own reactions. Answers whether
+	every entry was taken."""
+	chat = mochi.db.row("select * from chats where id=?", chat_id)
+	if not chat_active(chat):
+		return False
+	speakers = {origin: True}
+	for r in mochi.db.rows("select member from members where chat=? and relay=?", chat_id, origin) or []:
+		speakers[r["member"]] = True
+	messages = answer.get("messages") or []
+	deleted = answer.get("deleted") or []
+	reactions = answer.get("reactions") or []
+	named = answer.get("named") or []
+	for value in (messages, deleted, reactions, named):
+		if type(value) not in ("list", "tuple") or len(value) > HISTORY_MESSAGES:
+			return False
+	whole = True
+	for m in messages:
+		if not history_message(chat, origin, speakers, m):
+			whole = False
+	now = mochi.time.now()
+	gone = {}
+	for d in deleted:
+		id = d.get("id") if type(d) == "dict" else None
+		member = d.get("member") if type(d) == "dict" else None
+		if type(id) != "string" or not mochi.text.valid(id, "id") or type(member) != "string" or not speakers.get(member):
+			whole = False
+			continue
+		gone[id] = True
+		owner = mochi.db.row("select member, remote from messages where id=? and chat=?", id, chat_id)
+		# A message never held here has nothing to take back.
+		if not owner:
+			continue
+		if owner["member"] != member:
+			whole = False
+			continue
+		if mochi.db.exists("select 1 from deletions where message=?", id):
+			continue
+		message_delete_apply(chat_id, id, member, now)
+		if chat.get("relay") and member == origin:
+			bridge_delete(chat, id, member, owner["remote"])
+	if not history_reactions(chat, origin, speakers, named, reactions, gone):
+		whole = False
+	return whole
+
+def history_message(chat, origin, speakers, m):
+	"""Store one message of a history answer as event_message stores a
+	member's message: checked as that is, an edit taken only when newer, a
+	deletion's tombstone kept. No notification and no receipt: the message
+	was missed, not sent now."""
+	if type(m) != "dict":
+		return False
+	id = m.get("id")
+	member = m.get("member")
+	if type(id) != "string" or not mochi.text.valid(id, "id"):
+		return False
+	if type(member) != "string" or not speakers.get(member):
+		return False
+	prior = mochi.db.row("select chat, member, edited from messages where id=?", id)
+	if prior and (prior["chat"] != chat["id"] or prior["member"] != member):
+		return False
+	now = mochi.time.now()
+	created = history_number(m.get("created"))
+	if created == None or created > now + 86400 or created < now - 31536000:
+		return False
+	body = m.get("body")
+	if type(body) != "string" or not mochi.text.valid(body, "text") or message_long(body):
+		return False
+	edited = history_number(m.get("edited") or 0)
+	if edited == None or edited < 0 or edited > now + 86400:
+		return False
+	if mochi.db.exists("select 1 from deletions where message=?", id):
+		return True
+	if prior:
+		if edited > (prior["edited"] or 0) and body.strip():
+			mochi.db.execute("update messages set body=?, edited=? where id=? and chat=?", body, edited, id, chat["id"])
+			chat_ensure_commit_hook()
+			mochi.db.commit.fire("messages", "update", id)
+			if chat.get("relay") and member == origin:
+				bridge_edit(chat, id, member, body)
+		return True
+	row = mochi.db.row("select name from members where chat=? and member=?", chat["id"], member)
+	if not row:
+		return False
+	reply = m.get("reply") or None
+	if reply and (type(reply) != "string" or not mochi.text.valid(reply, "id") or not mochi.db.exists("select 1 from messages where id=? and chat=?", reply, chat["id"])):
+		reply = None
+	quote = quote_clean(m.get("quote"))
+	thread = m.get("thread") or ""
+	if type(thread) != "string" or (thread and (not mochi.text.valid(thread, "id") or thread == id)):
+		thread = ""
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, row["name"], body, created, reply, edited, json.encode(quote) if quote else "", thread)
+	if created > (chat.get("updated") or 0):
+		mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
+	attachments = m.get("attachments") or []
+	if type(attachments) in ("list", "tuple") and attachments:
+		attachment_store(attachments, origin, "chat/" + chat["id"] + "/" + id)
+	chat_ensure_commit_hook()
+	mochi.db.commit.fire("messages", "insert", id)
+	if chat.get("relay") and member == origin:
+		bridge_forward(chat, id, member, body, reply, thread, attachment_list("chat/" + chat["id"] + "/" + id, chat["id"]))
+	return True
+
+def history_reactions(chat, origin, speakers, named, reactions, gone):
+	"""Bring the reactions the member speaks for, on each message a history
+	answer names, to what the answer says they now are: one it lacks was taken
+	back in the lost span."""
+	given = {}
+	whole = True
+	for r in reactions:
+		message = r.get("message") if type(r) == "dict" else None
+		member = r.get("member") if type(r) == "dict" else None
+		raw = r.get("reaction") if type(r) == "dict" else None
+		if type(message) != "string" or type(member) != "string" or not speakers.get(member) or type(raw) != "string":
+			whole = False
+			continue
+		result = is_reaction_valid(raw)
+		if not result["valid"] or not result["reaction"]:
+			whole = False
+			continue
+		given[message + "/" + member] = result["reaction"]
+	for id in named:
+		if type(id) != "string" or not mochi.text.valid(id, "id"):
+			whole = False
+			continue
+		if gone.get(id) or not mochi.db.exists("select 1 from messages where id=? and chat=?", id, chat["id"]):
+			continue
+		if mochi.db.exists("select 1 from deletions where message=?", id):
+			continue
+		held = {}
+		for r in mochi.db.rows("select member, reaction, remote from reactions where chat=? and message=?", chat["id"], id) or []:
+			if speakers.get(r["member"]):
+				held[r["member"]] = r
+		members = {}
+		for member in held:
+			members[member] = True
+		for key in given:
+			if key.startswith(id + "/"):
+				members[key[len(id) + 1:]] = True
+		for member in members:
+			want = given.get(id + "/" + member)
+			have = held[member]["reaction"] if held.get(member) else None
+			if want == have:
+				continue
+			row = mochi.db.row("select name from members where chat=? and member=?", chat["id"], member)
+			if not row:
+				continue
+			message_reaction_apply(chat["id"], id, member, row["name"], want)
+			if chat.get("relay") and member == origin:
+				bridge_react(chat, member, id, want, held[member]["remote"] if held.get(member) else "")
+	return whole
+
+# Answer a member that lost a span of this user's stream with what the span's
+# sequences named, as each now stands: messages, their deletions and the
+# reactions this user and the people it relays hold on them. Only a member of
+# the chat may ask, and only for messages written since this server learned
+# they joined, so a member cannot read back past their own joining.
+def event_history(e):
+	chat_id = content_text(e, "chat", "")
+	if not mochi.text.valid(chat_id, "id"):
+		e.stream.write({"error": "errors.invalid_chat_id"})
+		return
+	if not mochi.db.exists("select 1 from chats where id=?", chat_id):
+		e.stream.write({"error": "errors.chat_not_found"})
+		return
+	asker = mochi.db.row("select joined from members where chat=? and member=?", chat_id, e.header("from"))
+	if not asker:
+		e.stream.write({"error": "errors.not_a_member_of_this_chat"})
+		return
+	first = content_number(e, "first", 0)
+	last = content_number(e, "last", 0)
+	if first < 1 or last < first:
+		e.stream.write({"error": "errors.invalid_message"})
+		return
+	end = min(last, first + HISTORY_SEQUENCES - 1)
+	me = e.header("to")
+	speakers = {me: True}
+	for r in mochi.db.rows("select member from members where chat=? and relay=?", chat_id, me) or []:
+		speakers[r["member"]] = True
+	held = {}
+	named = []
+	listed = {}
+	for r in mochi.db.rows("select sequence, message from sent where chat=? and sequence>=? and sequence<=? order by sequence", chat_id, first, end) or []:
+		held[r["sequence"]] = True
+		if r["message"] and not listed.get(r["message"]):
+			listed[r["message"]] = True
+			named.append(r["message"])
+	whole = len(held) == end - first + 1 and len(named) <= HISTORY_MESSAGES
+	named = named[:HISTORY_MESSAGES]
+	gone = messages_deleted_set(chat_id, named)
+	messages = []
+	deleted = []
+	reactions = []
+	answered = []
+	for id in named:
+		row = mochi.db.row("select * from messages where id=? and chat=?", id, chat_id)
+		if not row or row["created"] < asker["joined"]:
+			continue
+		answered.append(id)
+		if speakers.get(row["member"]):
+			if gone.get(id):
+				deleted.append({"id": id, "member": row["member"]})
+			else:
+				messages.append(history_row(chat_id, row))
+		for r in mochi.db.rows("select member, reaction from reactions where chat=? and message=?", chat_id, id) or []:
+			if speakers.get(r["member"]):
+				reactions.append({"message": id, "member": r["member"], "reaction": r["reaction"]})
+	e.stream.write({"messages": messages, "deleted": deleted, "reactions": reactions, "named": answered, "whole": whole, "next": end + 1 if end < last else 0})
+
+def history_row(chat_id, row):
+	"""A message as a history answer carries it: as message_send broadcasts
+	it, with its edit and its files."""
+	attachments = attachment_list("chat/" + chat_id + "/" + row["id"], chat_id) or []
+	return {
+		"id": row["id"],
+		"member": row["member"],
+		"created": row["created"],
+		"body": row["body"],
+		"edited": row.get("edited") or 0,
+		"reply": row.get("reply"),
+		"quote": message_quote_of(row),
+		"thread": row.get("thread") or "",
+		"attachments": [{"id": at["id"], "name": at["name"], "size": at["size"], "content_type": at.get("type", ""), "rank": at.get("rank", 0), "created": at.get("created", row["created"]), "caption": at.get("caption", ""), "description": at.get("description", "")} for at in attachments],
+	}
 
 # Live-update pushes. Only messages and deletions commits route through
 # chat_commit_hook; chats/members updates (rename, kick, leave) stay on direct
@@ -289,6 +611,7 @@ def database_create():
 	chat_schema_encryption()
 	chat_schema_names()
 	chat_schema_warning()
+	chat_schema_history()
 
 def database_upgrade(version):
 	if version == 2:
@@ -340,6 +663,11 @@ def database_upgrade(version):
 		# The warning a Matrix message is read with: from a device the user
 		# distrusted, or one whose keys do not match.
 		chat_schema_warning()
+	if version == 19:
+		# What a span a member's stream lost is fetched again with: when
+		# each member joined, what each sequence sent named, and the spans
+		# that could not be fetched.
+		chat_schema_history()
 	if version == 5 or version == 6 or version == 7:
 		# Attachments move into this database, owned by the shared library: create the
 		# table and copy rows out of core's store (bridge or export file). Versions 6
@@ -890,8 +1218,22 @@ def action_messages(a):
 			"more": has_more,
 			"cursor": cursor,
 			"receipts": chat_receipts(chat["id"]),
+			"gaps": [] if thread else chat_gaps(chat["id"], messages[0]["created"] if has_more and messages else 0, before),
 		}
 	}
+
+def chat_gaps(chat_id, lower, upper):
+	"""The spans of members' streams that could not be fetched, found at or
+	after lower and before upper (None for no bound): the times a page of
+	messages covers, so each shows once among them."""
+	if upper:
+		rows = mochi.db.rows("select member, created from gaps where chat=? and created>=? and created<? order by created", chat_id, lower, upper) or []
+	else:
+		rows = mochi.db.rows("select member, created from gaps where chat=? and created>=? order by created", chat_id, lower) or []
+	names = {}
+	for r in mochi.db.rows("select member, name from members where chat=?", chat_id) or []:
+		names[r["member"]] = r["name"]
+	return [{"member": r["member"], "name": names.get(r["member"], ""), "created": r["created"]} for r in rows]
 
 # The longest a message may be, in code points, as every client counts it.
 MESSAGE_LIMIT = 10000
@@ -1347,6 +1689,8 @@ def chat_delete_local(chat_id):
 	mochi.db.execute("delete from messages where chat=?", chat_id)
 	mochi.db.execute("delete from members where chat=?", chat_id)
 	mochi.db.execute("delete from chat_read where chat=?", chat_id)
+	mochi.db.execute("delete from sent where chat=?", chat_id)
+	mochi.db.execute("delete from gaps where chat=?", chat_id)
 	mochi.db.execute("update chats set status='deleted', updated=? where id=?", mochi.time.now(), chat_id)
 	chats_changed()
 
@@ -1893,7 +2237,7 @@ def request_resync(chat_id, peer_member, minimum=_RESYNC_AUTOMATIC):
 	for m in roster:
 		if m["relay"] and m["relay"] not in listed_ids:
 			continue
-		mochi.db.execute("insert or ignore into members ( chat, member, name, relay ) values ( ?, ?, ?, ? )", chat_id, m["id"], m["name"], m["relay"])
+		mochi.db.execute("insert or ignore into members ( chat, member, name, relay, joined ) values ( ?, ?, ?, ?, ? )", chat_id, m["id"], m["name"], m["relay"], now)
 	if not existing:
 		chats_changed()
 	return True
@@ -2136,13 +2480,21 @@ def event_new(e):
 		if not mochi.db.exists("select 1 from members where chat=? and member=?", chat, e.header("from")):
 			return
 		mochi.db.execute("update chats set status='active', name=?, updated=? where id=?", name, mochi.time.now(), chat)
-		# The adder's stream resumes at the addition, not where it stood when
-		# this member went.
-		since = content_number(e, "since", 0)
-		if since > 0 and e.header("peer"):
-			mochi.broadcast.advance(e.header("peer"), chat, since)
 	else:
 		mochi.db.execute("insert or ignore into chats ( id, name, key, updated ) values ( ?, ?, ?, ? )", chat, name, mochi.random.alphanumeric(16), mochi.time.now())
+
+	# The adder's stream starts here at the addition: what it sent before, while
+	# this member was away or before it ever joined, is not this member's to
+	# have. A core that keys each stream on its sender moves the adder's alone
+	# (mochi.broadcast.head marks it), so a far-off `since` silences no one but
+	# the adder; an older core keys on the peer, and is moved only on a re-add,
+	# as it always was.
+	since = content_number(e, "since", 0)
+	if since > 0 and e.header("peer"):
+		if hasattr(mochi.broadcast, "head"):
+			mochi.broadcast.advance(e.header("peer"), chat, since, e.header("from"))
+		elif existing:
+			mochi.broadcast.advance(e.header("peer"), chat, since)
 
 	# Insert, never rename: on reactivation the remembered roster keeps its
 	# names, or the re-adding member could relabel everyone (its own row
@@ -2284,7 +2636,7 @@ def event_member_add(e):
 	if count and count["members"] >= _MEMBERS_MAXIMUM:
 		return
 
-	mochi.db.execute("insert or ignore into members ( chat, member, name, relay ) values ( ?, ?, ?, ? )", chat["id"], member, name, relay)
+	mochi.db.execute("insert or ignore into members ( chat, member, name, relay, joined ) values ( ?, ?, ?, ?, ? )", chat["id"], member, name, relay, mochi.time.now())
 	if relay:
 		mochi.db.execute("update chats set updated=? where id=?", mochi.time.now(), chat["id"])
 		chat_websocket(chat["key"], {"event": "member/add", "member": member, "name": name})
@@ -2296,6 +2648,32 @@ def event_member_add(e):
 	mochi.broadcast.subscriber.add(chat["id"], member)
 	mochi.db.execute("update chats set updated=? where id=?", mochi.time.now(), chat["id"])
 	chat_websocket(chat["key"], {"event": "member/add", "member": member, "name": name})
+	# Tell the joiner where this member's stream stands, so its copy starts
+	# there: everything after it is sent to the joiner, nothing before it is
+	# the joiner's. Core answers a joiner who asks from 0 the same way, a
+	# resync later; this spares it the asking.
+	if hasattr(mochi.broadcast, "head"):
+		head = mochi.broadcast.head(chat["id"])
+		if head > 0:
+			mochi.message.send({"from": e.header("to"), "to": member, "service": "chat", "event": "head"}, {"id": chat["id"], "sequence": head})
+
+# Received a head event: a member of a chat this user has joined says where
+# its own stream stood when it heard of the joining. The member's stream on
+# this server starts there. Only the sender's own stream moves, so a member can
+# silence no one but itself.
+def event_head(e):
+	chat_id = content_text(e, "id", "")
+	if not mochi.text.valid(chat_id, "id"):
+		return
+	chat = mochi.db.row("select * from chats where id=?", chat_id)
+	if not chat_active(chat):
+		return
+	sender = e.header("from")
+	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], sender):
+		return
+	sequence = content_number(e, "sequence", 0)
+	if sequence > 0 and e.header("peer") and hasattr(mochi.broadcast, "head"):
+		mochi.broadcast.advance(e.header("peer"), chat["id"], sequence, sender)
 
 # removed_mark records that another member removed us: the chat stays, read
 # only, the open page learns at once, and the user is told.
@@ -2561,7 +2939,7 @@ def action_member_add(a):
 	member_name = member["name"]
 
 	# Add new member
-	mochi.db.execute("insert into members ( chat, member, name ) values ( ?, ?, ? ) on conflict ( chat, member ) do update set name=excluded.name", chat["id"], member_id, member_name)
+	mochi.db.execute("insert into members ( chat, member, name, joined ) values ( ?, ?, ?, ? ) on conflict ( chat, member ) do update set name=excluded.name, joined=excluded.joined", chat["id"], member_id, member_name, mochi.time.now())
 	# As in event_member_add: the notification below excludes the joiner, so
 	# record them explicitly or this host's stream will refuse them a resync.
 	mochi.broadcast.subscriber.add(chat["id"], member_id)
@@ -3422,6 +3800,17 @@ def chat_schema_warning():
 	a device the user distrusted, "mismatched" from one whose keys are not
 	those it was sent with, else empty."""
 	column_add("messages", "warning", "text not null default ''")
+
+def chat_schema_history():
+	"""The column and tables a span a member's stream lost is fetched again
+	with, at creation and by the migration alike: when this server learned
+	each member joined, which bounds the history it gives them; the messages
+	each sequence of the user's own stream named, which a member that lost a
+	span of it asks for; and the spans that could not be fetched, which the
+	conversation shows where they were found."""
+	column_add("members", "joined", "integer not null default 0")
+	mochi.db.execute("create table if not exists sent ( chat text not null, sequence integer not null, message text not null default '', primary key ( chat, sequence, message ) )")
+	mochi.db.execute("create table if not exists gaps ( chat text not null, member text not null, created integer not null, primary key ( chat, member, created ) )")
 
 def chat_schema_encryption():
 	"""The column of phase 27, at creation and by the migration alike: the

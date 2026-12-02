@@ -578,6 +578,11 @@ export function Chats() {
     if (!messagesQuery.data?.pages) return []
     return [...messagesQuery.data.pages].reverse().flatMap((p) => p.messages)
   }, [messagesQuery.data?.pages])
+  // Where members' messages could not be received, from every loaded page.
+  const chatGaps = useMemo(
+    () => messagesQuery.data?.pages.flatMap((p) => p.gaps ?? []) ?? [],
+    [messagesQuery.data?.pages]
+  )
 
   // Re-mark read as messages arrive while the chat is open, but only while
   // pinned to the newest message; further up the history an arrival is not in
@@ -1467,6 +1472,7 @@ export function Chats() {
                 ? undefined
                 : (messagesQuery.data?.pages[0]?.receipts ?? [])
             }
+            gaps={chatGaps}
             onReact={chatActive(selectedChat) ? handleReact : undefined}
             onScrollToMessage={handleScrollToMessage}
             onForward={

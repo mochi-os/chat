@@ -16,7 +16,7 @@
 	"require": {"version": {"minimum": "2.0.19"}},
 
 	"database": {
-		"schema": 18,
+		"schema": 19,
 		"file": "chat.db",
 		"create": {"function": "database_create"},
 		"upgrade": {"function": "database_upgrade"},
@@ -110,6 +110,7 @@
 
 	"errors": {
 
+		"broadcast/gap": {"function": "error_broadcast_gap"},
 		"message/timeout": {"function": "error_message_timeout"}
 
 	},
@@ -125,7 +126,9 @@
 		"receipt": {"function": "event_receipt"},
 		"typing": {"function": "event_typing"},
 		"new": {"function": "event_new"},
+		"head": {"function": "event_head"},
 		"info": {"function": "event_info"},
+		"history": {"function": "event_history"},
 		"rename": {"function": "event_rename"},
 		"leave": {"function": "event_leave"},
 		"member/add": {"function": "event_member_add"},
