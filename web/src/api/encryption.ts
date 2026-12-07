@@ -29,12 +29,12 @@ export interface EncryptionStatus {
   fingerprints?: { version: string; fingerprint: string }[]
 }
 
-export interface EncryptionPerson {
+interface EncryptionPerson {
   id: string
   name: string
 }
 
-export interface EncryptionOverview {
+interface EncryptionOverview {
   account: string
   status: EncryptionStatus
   people: EncryptionPerson[]
@@ -51,7 +51,7 @@ export interface EncryptionDevice {
   own: boolean
 }
 
-export type VerificationPhase =
+type VerificationPhase =
   | 'requested'
   | 'ready'
   | 'compare'

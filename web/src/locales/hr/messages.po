@@ -44,6 +44,7 @@ msgstr "(vi)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[nije postavljeno]"
@@ -51,14 +52,17 @@ msgstr "[nije postavljeno]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} tipka...} few {{2} tipkaju...} other {{2} tipkaju...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} tipka...} one {{2} tipkaju...} few {{3} tipkaju...} other {{3} tipkaju...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, one {Izbrisati # poruku?} few {Izbrisati # poruke?} other {Izbrisati # poruka?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Izbrisati poruku?} one {Izbrisati # poruku?} few {Izbrisati # poruke?} other {Izbrisati # poruka?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (uključuje vas)"
 msgid "{0} settings"
 msgstr "Postavke za {0}"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {Odabrana je najnovija # poruka, najviše što se odjednom može proslijediti ili izbrisati} few {Odabrane su najnovije # poruke, najviše što se odjednom može proslijediti ili izbrisati} other {Odabrano je najnovijih # poruka, najviše što se odjednom može proslijediti ili izbrisati}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {Poruci možete priložiti najviše # datoteku} few {Poruci možete priložiti najviše # datoteke} other {Poruci možete priložiti najviše # datoteka}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Naziv mora imati # znak ili manje} few {Naziv mora imati # znaka ili manje} other {Naziv mora imati # znakova ili manje}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Naziv razgovora može imati najviše # znak} few {Naziv razgovora može imati najviše # znaka} other {Naziv razgovora može imati najviše # znakova}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#d} other {#d}}"
@@ -141,6 +161,10 @@ msgstr "od {from} do {to}"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Prikaži još # datoteku} few {Prikaži još # datoteke} other {Prikaži još # datoteka}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {U poruci možete spomenuti najviše # osobu} few {U poruci možete spomenuti najviše # osobe} other {U poruci možete spomenuti najviše # osoba}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "{name} prihvaća razgovore samo od prijatelja."
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, one {Preskočena je # datoteka koja nije zvuk} fe
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} je sada u kategoriji {categoryLabel}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {Dodano {count} od # preostale osobe} few {Dodano {count} od # preostalih} other {Dodano {count} od # preostalih}}; {failed, plural, one {# nije bilo moguće dodati} few {# nije bilo moguće dodati} other {# nije bilo moguće dodati}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "Dodaj postojećim obavijestima"
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "Dodaj prikaz"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Dodano {added} od {0} preostalih; {1} nije bilo moguće dodati"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "Kamera nije dostupna"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "Razgovor"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Razgovor stvoren"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Razgovor obrisan"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "Razgovor označen kao nepročitan"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Naziv razgovora"
@@ -804,6 +830,11 @@ msgstr "Odaberite vrijeme"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "Odaberite jezik"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Klasa"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "Stvori novi razgovor"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Stvori razgovor"
 
@@ -1053,6 +1085,7 @@ msgstr "Stvoreno {field}"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Stvaranje razgovora..."
 
@@ -1115,6 +1148,7 @@ msgstr "Zadano sortiranje"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "Obriši"
 msgid "Delete attachment"
 msgstr "Obriši privitak"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "Izbrisano"
 msgid "Deleted {field}"
 msgstr "Izbrisano {field}"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Brisanje razgovora..."
@@ -1303,6 +1339,10 @@ msgstr "Preuzimanje nije uspjelo"
 msgid "Draft"
 msgstr "Skica"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Duplicirao"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "Prilagođeno disleksiji"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Uredi"
 
@@ -1405,6 +1446,10 @@ msgstr "Greška"
 msgid "Every minute"
 msgstr "Svaka minuta"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Svi ostali su napustili ovaj chat"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "Kopiranje poruke nije uspjelo"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Stvaranje razgovora nije uspjelo"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Stvaranje stavke nije uspjelo"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "Odbijanje nije uspjelo"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Brisanje nije uspjelo"
@@ -1474,6 +1525,7 @@ msgstr "Brisanje nije uspjelo"
 msgid "Failed to delete attachment"
 msgstr "Brisanje privitka nije uspjelo"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Brisanje razgovora nije uspjelo"
@@ -1486,6 +1538,7 @@ msgstr "Brisanje komentara nije uspjelo"
 msgid "Failed to delete link"
 msgstr "Brisanje veze nije uspjelo"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Poruka se nije mogla urediti"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "Vruće"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1905,10 @@ msgstr "Napuštanje razgovora..."
 msgid "Left chat"
 msgstr "Napustio razgovor"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Samo slova, brojke, crtice i podvlake"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Samo slova, brojevi, razmaci, crtice i kose crte"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "Sviđa mi se"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Veze"
@@ -2070,9 +2131,19 @@ msgstr "Ponedjeljak"
 msgid "Month"
 msgstr "Mjesec"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Više akcija"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Više opcija"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Premjesti u"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "Naziv ne smije sadržavati znakove < ili >"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "Naziv je obavezan"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Naziv mora imati {CHAT_NAME_MAX_LENGTH} znakova ili manje"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "Nema pregleda"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "Podsjetnik"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "Ponavlja se"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Odgovori"
@@ -2766,7 +2836,7 @@ msgstr "Odgovori"
 msgid "Reply in thread"
 msgstr "Odgovori u temi"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "Odgovori korisniku {0}"
@@ -2851,6 +2921,7 @@ msgstr "Subota"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Spremi"
 
@@ -2994,10 +3065,6 @@ msgstr "Odaberite osobu"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Odaberi prethodnu karticu"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "Odabrano je najnovijih {BULK_MESSAGES_MAX} poruka, najviše što se odjednom može proslijediti ili izbrisati"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "Na zahtjev za kameru nije odgovoreno"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Naziv razgovora može imati najviše {CHAT_NAME_MAX_LENGTH} znakova"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Naziv razgovora ne može sadržavati < ili >"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Naziv razgovora ne smije sadržavati nevidljive znakove za oblikovanje"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "ovaj chat"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Ovaj chat je možda izbrisan ili nemate pristup"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Ovo briše poruku za sve i ne može se poništiti."
@@ -3395,7 +3464,6 @@ msgstr "Ovaj uređaj (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Ova je poruka izbrisana"
 
@@ -3526,9 +3594,9 @@ msgstr "Sjedinjene Američke Države"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "Već imate chatove s:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Pozvani ste u ovaj razgovor"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Poruci možete priložiti najviše {CAPTIONS_MAX} datoteka"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "U poruci možete spomenuti najviše {MENTIONS_MAX} osoba"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

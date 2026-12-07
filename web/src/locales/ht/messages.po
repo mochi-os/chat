@@ -44,6 +44,7 @@ msgstr "(ou)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[pa mete]"
@@ -51,14 +52,17 @@ msgstr "[pa mete]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} ap tape...} other {{2} ap tape...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} ap tape...} one {{2} ap tape...} other {{3} ap tape...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {Efase mesaj la?} other {Efase # mesaj?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Efase mesaj la?} one {Efase # mesaj?} other {Efase # mesaj?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (enkli ou)"
 msgid "{0} settings"
 msgstr "Paramèt {0}"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {Nou chwazi # mesaj ki pi resan yo, sa se maksimòm ou ka voye oswa efase yon sèl kou} other {Nou chwazi # mesaj ki pi resan yo, sa se maksimòm ou ka voye oswa efase yon sèl kou}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {Ou ka tache omaksimòm # fichye nan yon mesaj} other {Ou ka tache omaksimòm # fichye nan yon mesaj}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Non dwe gen # karaktè oswa mwens} other {Non dwe gen # karaktè oswa mwens}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Non chat la ka gen omaksimòm # karaktè} other {Non chat la ka gen omaksimòm # karaktè}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#j} other {#j}}"
@@ -141,6 +161,10 @@ msgstr "{from} a {to}"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Montre # lòt fichye} other {Montre # lòt fichye}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {Ou ka mansyone omaksimòm # moun nan yon mesaj} other {Ou ka mansyone omaksimòm # moun nan yon mesaj}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "{name} aksepte chat sèlman nan men zanmi l."
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, one {Nou sote # fichye ki pa odyo} other {Nou sot
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} deplase nan kategori {categoryLabel}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {Ajoute {count} nan # ki rete} other {Ajoute {count} nan # ki rete}}; {failed, plural, one {# pa t kapab ajoute} other {# pa t kapab ajoute}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "Ajoute nan notifikasyon ki egziste"
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "Ajoute vi"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Ajoute {added} nan {0} ki rete; {1} pa t kapab ajoute"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "Kamera pa disponib"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "Diskisyon"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Chat kreye"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Chat efase"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "Chat la make kòm poko li"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Non chat"
@@ -804,6 +830,11 @@ msgstr "Chwazi yon lè"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "Chwazi lang"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Klas"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "Kreye yon nouvo chat"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Kreye chat"
 
@@ -1053,6 +1085,7 @@ msgstr "{field} kreye"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Ap kreye chat..."
 
@@ -1115,6 +1148,7 @@ msgstr "Klasman defo"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "Efase"
 msgid "Delete attachment"
 msgstr "Efase atachman"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "Efase"
 msgid "Deleted {field}"
 msgstr "{field} efase"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Ap efase chat..."
@@ -1303,6 +1339,10 @@ msgstr "Telechajman an echwe"
 msgid "Draft"
 msgstr "Bouyon"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Kopye pa"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "Adapte pou disleksi"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Modifye"
 
@@ -1405,6 +1446,10 @@ msgstr "Erè"
 msgid "Every minute"
 msgstr "Chak minit"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Tout lòt moun yo kite chat sa a"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "Nou pa t ka kopye mesaj la"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Echwe pou kreye chat"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Echwe pou kreye atik"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "Echwe pou refize"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Echwe pou efase"
@@ -1474,6 +1525,7 @@ msgstr "Echwe pou efase"
 msgid "Failed to delete attachment"
 msgstr "Echwe pou efase atachman"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Echwe pou efase chat"
@@ -1486,6 +1538,7 @@ msgstr "Echwe pou efase kòmantè"
 msgid "Failed to delete link"
 msgstr "Echwe pou efase lyen"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Nou pa t ka modifye mesaj la"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "Cho"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1905,10 @@ msgstr "Ap kite chat la..."
 msgid "Left chat"
 msgstr "Kite chat"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Lèt, chif, tirè ak souliyen sèlman"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Sèlman lèt, chif, espas, tirè ak bar oblik"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "Renmen"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Lyen"
@@ -2070,9 +2131,19 @@ msgstr "Lendi"
 msgid "Month"
 msgstr "Mwa"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Plis aksyon"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Plis opsyon"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Deplase nan"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "Non pa ka gen karaktè < oswa >"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "Non obligatwa"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Non dwe gen {CHAT_NAME_MAX_LENGTH} karaktè oswa mwens"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "Pa gen vi"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "Rapèl"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "Li repete"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Reponn"
@@ -2766,7 +2836,7 @@ msgstr "Reponn"
 msgid "Reply in thread"
 msgstr "Reponn nan konvèsasyon an"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "Reponn {0}"
@@ -2851,6 +2921,7 @@ msgstr "Samdi"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Sove"
 
@@ -2994,10 +3065,6 @@ msgstr "Chwazi yon moun"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Chwazi kat anvan an"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "Nou chwazi {BULK_MESSAGES_MAX} mesaj ki pi resan yo, sa se maksimòm ou ka voye oswa efase yon sèl kou"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "Demann kamera a pa jwenn repons"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Non chat la ka gen omaksimòm {CHAT_NAME_MAX_LENGTH} karaktè"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Non chat la pa ka gen < oswa >"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Non chat la pa ka gen karaktè fòmataj ki envizib"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "chat sa"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Chat sa ka efase oswa ou pa gen aksè ladan l"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Sa ap efase mesaj la pou tout moun e li pa ka defèt."
@@ -3395,7 +3464,6 @@ msgstr "Aparèy sa a (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Mesaj sa a te efase"
 
@@ -3526,9 +3594,9 @@ msgstr "Etazini"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "Ou deja gen chat ak:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Yo envite w nan konvèsasyon sa a"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Ou ka tache omaksimòm {CAPTIONS_MAX} fichye nan yon mesaj"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "Ou ka mansyone omaksimòm {MENTIONS_MAX} moun nan yon mesaj"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

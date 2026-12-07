@@ -44,6 +44,7 @@ msgstr "(siz)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[təyin edilməyib]"
@@ -51,14 +52,17 @@ msgstr "[təyin edilməyib]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} yazır...} other {{2} yazır...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} yazır...} one {{2} yazır...} other {{3} yazır...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {Mesaj silinsin?} other {# mesaj silinsin?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Mesaj silinsin?} one {# mesaj silinsin?} other {# mesaj silinsin?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (sizi əhatə edir)"
 msgid "{0} settings"
 msgstr "{0} parametrləri"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {Ən son # mesaj seçildi, bir dəfəyə göndərilə və ya silinə bilən ən çox say} other {Ən son # mesaj seçildi, bir dəfəyə göndərilə və ya silinə bilən ən çox say}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {Bir mesaja ən çox # fayl əlavə edə bilərsiniz} other {Bir mesaja ən çox # fayl əlavə edə bilərsiniz}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Ad # simvol və ya daha az olmalıdır} other {Ad # simvol və ya daha az olmalıdır}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Söhbət adı ən çox # simvol ola bilər} other {Söhbət adı ən çox # simvol ola bilər}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#g} other {#g}}"
@@ -141,6 +161,10 @@ msgstr "{from} ilə {to} arası"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Daha # faylı göstər} other {Daha # faylı göstər}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {Bir mesajda ən çox # nəfəri qeyd edə bilərsiniz} other {Bir mesajda ən çox # nəfəri qeyd edə bilərsiniz}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "{name} yalnız dostlardan söhbət qəbul edir."
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, one {Audio olmayan # fayl ötürüldü} other {Au
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} {categoryLabel} kateqoriyasına köçürüldü"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {Qalan # nəfərdən {count} əlavə edildi} other {Qalan # nəfərdən {count} əlavə edildi}}; {failed, plural, one {# əlavə edilə bilmədi} other {# əlavə edilə bilmədi}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "Mövcud bildirişlərə əlavə et"
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "Görünüş əlavə et"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Qalan {0} nəfərdən {added} əlavə edildi; {1} əlavə edilə bilmədi"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "Kamera əlçatan deyil"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "Söhbət"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Söhbət yaradıldı"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Söhbət silindi"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "Söhbət oxunmamış kimi qeyd edildi"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Söhbət adı"
@@ -804,6 +830,11 @@ msgstr "Vaxt seçin"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "Dil seçin"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Sinif"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "Yeni söhbət yarat"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Söhbət yarat"
 
@@ -1053,6 +1085,7 @@ msgstr "{field} yaradıldı"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Söhbət yaradılır..."
 
@@ -1115,6 +1148,7 @@ msgstr "Standart sıralama"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "Sil"
 msgid "Delete attachment"
 msgstr "Qoşmanı sil"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "Silindi"
 msgid "Deleted {field}"
 msgstr "{field} silindi"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Söhbət silinir..."
@@ -1303,6 +1339,10 @@ msgstr "Yükləmə alınmadı"
 msgid "Draft"
 msgstr "Qaralama"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Dublikatı"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "Disleksiya üçün uyğun"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Redaktə et"
 
@@ -1405,6 +1446,10 @@ msgstr "Xəta"
 msgid "Every minute"
 msgstr "Hər dəqiqə"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Hamı bu söhbətdən çıxıb"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "Mesajı kopyalamaq mümkün olmadı"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Söhbət yaratmaq alınmadı"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Element yaratmaq alınmadı"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "Rədd etmək alınmadı"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Silmək alınmadı"
@@ -1474,6 +1525,7 @@ msgstr "Silmək alınmadı"
 msgid "Failed to delete attachment"
 msgstr "Əlavəni silmək alınmadı"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Söhbəti silmək alınmadı"
@@ -1486,6 +1538,7 @@ msgstr "Şərhi silmək alınmadı"
 msgid "Failed to delete link"
 msgstr "Linki silmək alınmadı"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Mesajı redaktə etmək mümkün olmadı"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "İsti"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1905,10 @@ msgstr "Söhbətdən çıxılır..."
 msgid "Left chat"
 msgstr "Söhbətdən çıxıldı"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Yalnız hərflər, rəqəmlər, defislər və alt xətlər"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Yalnız hərflər, rəqəmlər, boşluqlar, defislər və kəsik xətlər"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "Bəyən"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Linklər"
@@ -2070,9 +2131,19 @@ msgstr "Bazar ertəsi"
 msgid "Month"
 msgstr "Ay"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Daha çox hərəkət"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Digər seçimlər"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Köçür"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "Ad < və ya > simvolları ehtiva edə bilməz"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "Ad tələb olunur"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Ad {CHAT_NAME_MAX_LENGTH} simvol və ya daha az olmalıdır"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "Baxış yoxdur"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "Xatırlatma"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "Təkrarlanır"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Cavabla"
@@ -2766,7 +2836,7 @@ msgstr "Cavabla"
 msgid "Reply in thread"
 msgstr "Müzakirədə cavabla"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "{0} üçün cavab"
@@ -2851,6 +2921,7 @@ msgstr "Şənbə"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Saxla"
 
@@ -2994,10 +3065,6 @@ msgstr "Şəxs seçin"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Əvvəlki kartı seçin"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "Ən son {BULK_MESSAGES_MAX} mesaj seçildi, bir dəfəyə göndərilə və ya silinə bilən ən çox say"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "Kamera sorğusu cavablandırılmadı"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Söhbət adı ən çox {CHAT_NAME_MAX_LENGTH} simvol ola bilər"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Söhbət adında < və ya > ola bilməz"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Söhbət adında görünməz formatlama simvolları ola bilməz"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "bu söhbət"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Bu söhbət silinmiş ola bilər və ya ona girişiniz yoxdur"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Bu, mesajı hamı üçün silir və geri qaytarıla bilməz."
@@ -3395,7 +3464,6 @@ msgstr "Bu cihaz (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Bu mesaj silindi"
 
@@ -3526,9 +3594,9 @@ msgstr "Birləşmiş Ştatlar"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "Sizin artıq bu şəxslərlə söhbətiniz var:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Siz bu söhbətə dəvət olunmusunuz"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Bir mesaja ən çox {CAPTIONS_MAX} fayl əlavə edə bilərsiniz"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "Bir mesajda ən çox {MENTIONS_MAX} nəfəri qeyd edə bilərsiniz"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

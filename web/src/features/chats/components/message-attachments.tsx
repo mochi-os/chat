@@ -23,6 +23,7 @@ import {
 } from '@mochi/web'
 import type { ChatMessageAttachment } from '@/api/chats'
 import { attachmentAddress } from '../addresses'
+import { playableCaption } from '../utils/audio-peaks'
 import { VoiceNotePlayer } from './audio-player'
 import { MessageMediaGrid } from './message-media-grid'
 
@@ -211,13 +212,16 @@ export function MessageAttachments({
     att: (typeof normalizedAttachments)[number],
     kind: 'voice' | 'audio'
   ) => {
-    const colon = att.caption!.indexOf(':')
-    const duration = parseInt(att.caption!.slice(colon + 1), 10) || 0
+    // The duration, and the waveform the recorder sent with the note, from
+    // its caption: nothing is fetched or decoded to draw it.
+    const { duration, peaks } = playableCaption(att.caption!)
     return (
       <VoiceNotePlayer
         key={att.id}
         src={getUrl(att)}
         durationSecs={duration}
+        peaks={peaks}
+        size={att.size}
         kind={kind}
         title={kind === 'audio' ? att.name : undefined}
         variant={isSent ? 'sent' : 'received'}

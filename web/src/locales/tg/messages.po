@@ -44,6 +44,7 @@ msgstr "(шумо)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[таъин нашудааст]"
@@ -51,14 +52,17 @@ msgstr "[таъин нашудааст]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} менависад...} other {{2} менависанд...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} менависад...} one {{2} менависанд...} other {{3} менависанд...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {Паём нест карда шавад?} other {# паём нест карда шавад?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Паём нест карда шавад?} one {# паём нест карда шавад?} other {# паём нест карда шавад?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (шуморо дар бар мегирад)"
 msgid "{0} settings"
 msgstr "{0} танзимот"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {# паёми охирин интихоб шуд — ҳадди аксаре, ки якбора фиристодан ё нест кардан мумкин аст} other {# паёми охирин интихоб шуд — ҳадди аксаре, ки якбора фиристодан ё нест кардан мумкин аст}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {Ба як паём метавонед ҳадди аксар # файл замима кунед} other {Ба як паём метавонед ҳадди аксар # файл замима кунед}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Ном бояд # аломат ё камтар бошад} other {Ном бояд # аломат ё камтар бошад}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Номи сӯҳбат метавонад ҳадди аксар # аломат бошад} other {Номи сӯҳбат метавонад ҳадди аксар # аломат бошад}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#рӯз} other {#рӯз}}"
@@ -141,6 +161,10 @@ msgstr "аз {from} то {to}"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Боз # файлро нишон додан} other {Боз # файлро нишон додан}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {Дар як паём метавонед ҳадди аксар # нафарро ном баред} other {Дар як паём метавонед ҳадди аксар # нафарро ном баред}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "{name} чатҳоро танҳо аз дӯстон қабул мекунад."
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, one {# файли ғайриаудио гузар
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} ба категорияи {categoryLabel} интиқол дода шуд"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {Аз # нафари боқимонда {count} илова шуд} other {Аз # нафари боқимонда {count} илова шуд}}; {failed, plural, one {# илова нашуд} other {# илова нашуд}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "Илова ба огоҳиномаҳои мавҷуда"
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "Иловаи намуд"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Аз {0} нафари боқимонда {added} илова шуд; {1} илова нашуд"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "Камера дастрас нест"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "Чат"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Чат эҷод шуд"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Чат нест карда шуд"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "Чат ҳамчун хонданашуда қайд шуд"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Номи чат"
@@ -804,6 +830,11 @@ msgstr "Вақтро интихоб кунед"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "Забон интихоб кунед"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Синф"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "Эҷоди чат нав"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Эҷоди чат"
 
@@ -1053,6 +1085,7 @@ msgstr "{field} сохта шуд"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Чат сохта мешавад..."
 
@@ -1115,6 +1148,7 @@ msgstr "Ҷобаҷогузории пешфарз"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "Нест кардан"
 msgid "Delete attachment"
 msgstr "Нест кардани замима"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "Нест карда шуд"
 msgid "Deleted {field}"
 msgstr "{field} нест карда шуд"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Чат нест карда мешавад..."
@@ -1303,6 +1339,10 @@ msgstr "Боргирӣ ноком шуд"
 msgid "Draft"
 msgstr "Сиёҳнавис"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Такрор шуд аз ҷониби"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "Барои дислексия мувофиқ"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Таҳрир"
 
@@ -1405,6 +1446,10 @@ msgstr "Хатогӣ"
 msgid "Every minute"
 msgstr "Ҳар дақиқа"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Ҳамаи дигарон ин чатро тарк карданд"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "Паём нусхабардорӣ нашуд"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Эҷоди чат ба анҷом нарасид"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Эҷоди ашё ба анҷом нарасид"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "Рад кардан муяссар нашуд"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Ҳазф ба анҷом нарасид"
@@ -1474,6 +1525,7 @@ msgstr "Ҳазф ба анҷом нарасид"
 msgid "Failed to delete attachment"
 msgstr "Ҳазфи замима ба анҷом нарасид"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Ҳазфи чат ба анҷом нарасид"
@@ -1486,6 +1538,7 @@ msgstr "Ҳазфи шарҳ ба анҷом нарасид"
 msgid "Failed to delete link"
 msgstr "Ҳазфи пайванд ба анҷом нарасид"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Паёмро таҳрир кардан нашуд"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "Доғ"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1905,10 @@ msgstr "Аз чат баромада мешавад..."
 msgid "Left chat"
 msgstr "Чат тарк карда шуд"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Танҳо ҳарфҳо, рақамҳо, дефисҳо ва зерхатҳо"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Танҳо ҳарфҳо, рақамҳо, фосилаҳо, дефисҳо ва хатҳои каҷ"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "Писандидан"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Пайвандҳо"
@@ -2070,9 +2131,19 @@ msgstr "Душанбе"
 msgid "Month"
 msgstr "Моҳ"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Амалҳои бештар"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Имконоти бештар"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Интиқол ба"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "Ном наметавонад аломатҳои < ё > дошта бо�
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "Ном талаб карда мешавад"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Ном бояд {CHAT_NAME_MAX_LENGTH} аломат ё камтар бошад"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "Ягон намоиш нест"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "Ёдоварӣ"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "Такрор мешавад"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Ҷавоб"
@@ -2766,7 +2836,7 @@ msgstr "Ҷавоб"
 msgid "Reply in thread"
 msgstr "Дар сӯҳбат ҷавоб додан"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "Ҷавоб ба {0}"
@@ -2851,6 +2921,7 @@ msgstr "Шанбе"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Захира"
 
@@ -2994,10 +3065,6 @@ msgstr "Шахсро интихоб кунед"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Корти қаблиро интихоб кунед"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "{BULK_MESSAGES_MAX} паёми охирин интихоб шуд — ҳадди аксаре, ки якбора фиристодан ё нест кардан мумкин аст"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "Ба дархости камера ҷавоб дода нашуд"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Номи сӯҳбат метавонад ҳадди аксар {CHAT_NAME_MAX_LENGTH} аломат бошад"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Номи сӯҳбат наметавонад < ё > дошта бошад"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Номи сӯҳбат наметавонад аломатҳои ноаёни форматкунӣ дошта бошад"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "ин сӯҳбат"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Ин чат шояд нест карда шуда бошад ё шумо ба он дастрасӣ надошта бошед"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Ин паёмро барои ҳама нест мекунад ва онро бекор кардан мумкин нест."
@@ -3395,7 +3464,6 @@ msgstr "Ин дастгоҳ (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Ин паём нест карда шуд"
 
@@ -3526,9 +3594,9 @@ msgstr "Иёлоти Муттаҳида"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "Шумо аллакай сӯҳбатҳо доред бо:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Шумо ба ин сӯҳбат даъват шудаед"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Ба як паём метавонед ҳадди аксар {CAPTIONS_MAX} файл замима кунед"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "Дар як паём метавонед ҳадди аксар {MENTIONS_MAX} нафарро ном баред"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

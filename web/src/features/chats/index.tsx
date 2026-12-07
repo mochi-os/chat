@@ -105,6 +105,8 @@ import {
 } from './constants/limits'
 import { useChatLink } from './hooks/use-chat-link'
 import { useChatMessageSearch } from './hooks/use-chat-message-search'
+import { useChatRead } from './hooks/use-chat-read'
+import { encodePeaks, recordedPeaks } from './utils/audio-peaks'
 import {
   type PendingAttachment,
   createPendingAttachment,
@@ -152,11 +154,6 @@ interface Unsent extends Outgoing {
 // The send's refusal of a message that would go unencrypted in a
 // conversation that was encrypted.
 const ENCRYPTION_REFUSED = 409
-
-// How long a chat must sit in front of the reader, pinned to the newest
-// message, before the arriving message counts as read. Long enough that a
-// burst of messages produces one call rather than one each.
-const READ_SETTLE = 1000
 
 // How often typing is told while the user writes; the server's window is
 // twice it, so the indicator holds between ticks.
@@ -362,7 +359,6 @@ export function Chats() {
 
   const { mutate: markChatRead } = useMarkChatReadMutation()
   const readMigrationStarted = useRef(false)
-  const markedChatIdRef = useRef<string | null>(null)
   const [atBottom, setAtBottom] = useState(true)
 
   useEffect(() => {
@@ -391,22 +387,10 @@ export function Chats() {
     })()
   }, [])
 
-  // Keyed on id and status only: a new message bumping `updated` must not
-  // re-mark the chat read. Not selectedChatId - that is the URL parameter, set
-  // before the chat has loaded.
+  // Not selectedChatId - that is the URL parameter, set before the chat has
+  // loaded.
   const loadedChatId = selectedChat?.id
   const loadedChatStatus = selectedChat?.status
-  useEffect(() => {
-    if (!loadedChatId) {
-      markedChatIdRef.current = null
-      return
-    }
-    if (!chatActive({ status: loadedChatStatus })) return
-    if (markedChatIdRef.current === loadedChatId) return
-    markedChatIdRef.current = loadedChatId
-    clearMarkedUnread(loadedChatId)
-    markChatRead({ chatId: loadedChatId })
-  }, [loadedChatId, loadedChatStatus, clearMarkedUnread, markChatRead])
   // Chat detail (members, names), by the chat the address names rather than
   // once the whole chat list has answered. The server checks membership on
   // each of these, and nothing renders from a refused answer.
@@ -584,31 +568,19 @@ export function Chats() {
     [messagesQuery.data?.pages]
   )
 
-  // Re-mark read as messages arrive while the chat is open, but only while
-  // pinned to the newest message; further up the history an arrival is not in
-  // front of the reader. The server keeps the later watermark, so a late call
-  // cannot move it backwards.
+  // Read on opening, and as messages arrive while pinned to the newest one,
+  // while the page can be seen.
   const newestMessage = chatMessages.length
     ? chatMessages[chatMessages.length - 1]
     : undefined
-  const newestCreated = newestMessage?.created
-  useEffect(() => {
-    if (!loadedChatId || !atBottom || !newestCreated) return
-    if (!chatActive({ status: loadedChatStatus })) return
-    if (markedChatIdRef.current !== loadedChatId) return
-    const timer = window.setTimeout(() => {
-      clearMarkedUnread(loadedChatId)
-      markChatRead({ chatId: loadedChatId, read: newestCreated })
-    }, READ_SETTLE)
-    return () => window.clearTimeout(timer)
-  }, [
-    loadedChatId,
-    loadedChatStatus,
+  useChatRead({
+    chatId: loadedChatId,
+    active: chatActive({ status: loadedChatStatus }),
     atBottom,
-    newestCreated,
-    clearMarkedUnread,
-    markChatRead,
-  ])
+    newest: newestMessage?.created,
+    clear: clearMarkedUnread,
+    mark: markChatRead,
+  })
 
   const messageSearch = useChatMessageSearch(
     selectedChat?.id,
@@ -959,6 +931,32 @@ export function Chats() {
     }
   }
 
+  // A Mochi chat everyone else has left: the user, alone in its roster, is
+  // offered its deletion in place of the composer. Leaving it as its last
+  // member deletes it.
+  const alone = Boolean(
+    selectedChat &&
+      chatActive(selectedChat) &&
+      !selectedChat.account &&
+      chatMemberRoster.length > 0 &&
+      chatMemberRoster.every((member) => member.id === currentUserIdentity)
+  )
+  const handleDeleteAlone = async () => {
+    if (!selectedChat) return
+    try {
+      await toastAction(
+        leaveChatMutation.mutateAsync({ chatId: selectedChat.id, delete: true }),
+        {
+          loading: t`Deleting chat...`,
+          success: t`Chat deleted`,
+          error: (error) => getErrorMessage(error, t`Failed to delete chat`),
+        }
+      )
+    } catch {
+      // toastAction already showed error
+    }
+  }
+
   // Delete chat (for left chats)
   const deleteChatMutation = useDeleteChatMutation()
 
@@ -1083,8 +1081,13 @@ export function Chats() {
       unencrypted: outgoing.unencrypted,
       captions: outgoing.attachments.some((a) => a.playable)
         ? outgoing.attachments.map((a) => {
+            // A recorded note's waveform goes with it, so no receiver
+            // fetches or decodes the note to draw one.
             if (a.playable === 'voice') {
-              return `voice:${Math.round(a.duration ?? 0)}`
+              const seconds = Math.round(a.duration ?? 0)
+              return a.peaks
+                ? `voice:${seconds}:${encodePeaks(a.peaks)}`
+                : `voice:${seconds}`
             }
             if (a.playable === 'audio') {
               return `audio:${Math.round(a.duration ?? 0)}`
@@ -1191,12 +1194,20 @@ export function Chats() {
     // attachments go up rather than after.
     if (mentions.length > MENTIONS_MAX) {
       toast.error(
-        t`You can mention at most ${MENTIONS_MAX} people in a message`
+        plural(MENTIONS_MAX, {
+          one: 'You can mention at most # person in a message',
+          other: 'You can mention at most # people in a message',
+        })
       )
       return
     }
     if (pendingAttachments.length > CAPTIONS_MAX) {
-      toast.error(t`You can attach at most ${CAPTIONS_MAX} files to a message`)
+      toast.error(
+        plural(CAPTIONS_MAX, {
+          one: 'You can attach at most # file to a message',
+          other: 'You can attach at most # files to a message',
+        })
+      )
       return
     }
 
@@ -1494,7 +1505,11 @@ export function Chats() {
               // "select loaded" grows with how far the user has scrolled.
               if (ids.length > BULK_MESSAGES_MAX) {
                 toast.info(
-                  t`Selected the newest ${BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once`
+                  plural(BULK_MESSAGES_MAX, {
+                    one: 'Selected the newest # message, the most that can be forwarded or deleted at once',
+                    other:
+                      'Selected the newest # messages, the most that can be forwarded or deleted at once',
+                  })
                 )
               }
               selectAllMessages(ids.slice(-BULK_MESSAGES_MAX))
@@ -1577,6 +1592,25 @@ export function Chats() {
                 </div>
               </div>
             </div>
+          ) : alone ? (
+            // Everyone else has gone: a message would reach nobody, and the
+            // server refuses one (#696).
+            <div className='bg-muted/50 border-t p-4'>
+              <div className='flex items-center justify-between'>
+                <p className='text-muted-foreground text-sm'>
+                  <Trans>Everyone else has left this chat</Trans>
+                </p>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => void handleDeleteAlone()}
+                  loading={leaveChatMutation.isPending}
+                  icon={<Trash2 className='me-2 size-4' />}
+                >
+                  <Trans>Delete chat</Trans>
+                </Button>
+              </div>
+            </div>
           ) : !chatActive(selectedChat) ? (
             <div className='bg-muted/50 border-t p-4'>
               <div className='flex items-center justify-between'>
@@ -1611,8 +1645,12 @@ export function Chats() {
                 className='text-muted-foreground px-4 pb-1 text-xs'
                 aria-live='polite'
               >
+                {/* One person by name; more as a list, whose count chooses
+                    the verb's form in the languages that have one for it. */}
                 {plural(typingNames.length, {
                   1: `${typingNames[0]} is typing...`,
+                  // plural-ok: one names everyone typing, chosen for the verb's form
+                  one: `${formatList(typingNames)} are typing...`,
                   other: `${formatList(typingNames)} are typing...`,
                 })}
               </p>
@@ -1654,10 +1692,18 @@ export function Chats() {
               onAttachmentSelection={handleAttachmentSelection}
               onAudioAttachmentSelection={handleAudioAttachmentSelection}
               onAddVoiceNote={(file, durationSecs) => {
-                setPendingAttachments((prev) => [
-                  ...prev,
-                  createPendingVoiceNote(file, durationSecs),
-                ])
+                const note = createPendingVoiceNote(file, durationSecs)
+                setPendingAttachments((prev) => [...prev, note])
+                // The note's waveform, computed here from the user's own
+                // recording, travels with it in its caption.
+                void recordedPeaks(file).then((peaks) => {
+                  if (!peaks) return
+                  setPendingAttachments((prev) =>
+                    prev.map((pending) =>
+                      pending.id === note.id ? { ...pending, peaks } : pending
+                    )
+                  )
+                })
               }}
               replyTo={replyTo}
               onClearReply={() => setReplyTo(null)}
@@ -1714,6 +1760,7 @@ export function Chats() {
         }}
         title={plural(deleteTargetIds?.length ?? 0, {
           1: 'Delete message?',
+          one: 'Delete # message?',
           other: 'Delete # messages?',
         })}
         desc={t`This deletes the message for everyone and cannot be undone.`}

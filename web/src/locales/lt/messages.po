@@ -44,6 +44,7 @@ msgstr "(jūs)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[nenustatyta]"
@@ -51,14 +52,17 @@ msgstr "[nenustatyta]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} rašo...} few {{2} rašo...} many {{2} rašo...} other {{2} rašo...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} rašo...} one {{2} rašo...} few {{3} rašo...} many {{3} rašo...} other {{3} rašo...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, one {Ištrinti # žinutę?} few {Ištrinti # žinutes?} many {Ištrinti # žinutės?} other {Ištrinti # žinučių?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Ištrinti žinutę?} one {Ištrinti # žinutę?} few {Ištrinti # žinutes?} many {Ištrinti # žinutės?} other {Ištrinti # žinučių?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (įskaitant jus)"
 msgid "{0} settings"
 msgstr "{0} nustatymai"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {Pasirinkta # naujausia žinutė – daugiausia, kiek galima persiųsti ar ištrinti iš karto} few {Pasirinktos # naujausios žinutės – daugiausia, kiek galima persiųsti ar ištrinti iš karto} many {Pasirinkta # naujausios žinutės – daugiausia, kiek galima persiųsti ar ištrinti iš karto} other {Pasirinkta # naujausių žinučių – daugiausia, kiek galima persiųsti ar ištrinti iš karto}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {Prie vienos žinutės galite pridėti daugiausia # failą} few {Prie vienos žinutės galite pridėti daugiausia # failus} many {Prie vienos žinutės galite pridėti daugiausia # failo} other {Prie vienos žinutės galite pridėti daugiausia # failų}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Pavadinimas turi būti ne ilgesnis nei # simbolis} few {Pavadinimas turi būti ne ilgesnis nei # simboliai} many {Pavadinimas turi būti ne ilgesnis nei # simbolio} other {Pavadinimas turi būti ne ilgesnis nei # simbolių}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Pokalbio pavadinimą gali sudaryti daugiausia # simbolis} few {Pokalbio pavadinimą gali sudaryti daugiausia # simboliai} many {Pokalbio pavadinimą gali sudaryti daugiausia # simbolio} other {Pokalbio pavadinimą gali sudaryti daugiausia # simbolių}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#d} other {#d}}"
@@ -141,6 +161,10 @@ msgstr "nuo {from} iki {to}"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Rodyti dar # failą} few {Rodyti dar # failus} many {Rodyti dar # failo} other {Rodyti dar # failų}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {Vienoje žinutėje galite paminėti daugiausia # žmogų} few {Vienoje žinutėje galite paminėti daugiausia # žmones} many {Vienoje žinutėje galite paminėti daugiausia # žmogaus} other {Vienoje žinutėje galite paminėti daugiausia # žmonių}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "{name} priima pokalbius tik iš draugų."
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, one {Praleistas # failas, kuris nėra garsas} few
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} perkelta į kategoriją {categoryLabel}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {Pridėta {count} iš # likusio} few {Pridėta {count} iš # likusių} many {Pridėta {count} iš # likusių} other {Pridėta {count} iš # likusių}}; {failed, plural, one {# pridėti nepavyko} few {# pridėti nepavyko} many {# pridėti nepavyko} other {# pridėti nepavyko}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "Pridėti prie esamų pranešimų"
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "Pridėti rodinį"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Pridėta {added} iš {0} likusių; {1} pridėti nepavyko"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "Kamera nepasiekiama"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "Pokalbis"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Pokalbis sukurtas"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Pokalbis ištrintas"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "Pokalbis pažymėtas kaip neskaitytas"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Pokalbio pavadinimas"
@@ -804,6 +830,11 @@ msgstr "Pasirinkite laiką"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "Pasirinkite kalbą"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Klasė"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "Sukurti naują pokalbį"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Sukurti pokalbį"
 
@@ -1053,6 +1085,7 @@ msgstr "{field} sukurta"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Kuriamas pokalbis..."
 
@@ -1115,6 +1148,7 @@ msgstr "Numatytasis rūšiavimas"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "Ištrinti"
 msgid "Delete attachment"
 msgstr "Ištrinti priedą"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "Ištrinta"
 msgid "Deleted {field}"
 msgstr "{field} ištrinta"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Šalinamas pokalbis..."
@@ -1303,6 +1339,10 @@ msgstr "Atsisiųsti nepavyko"
 msgid "Draft"
 msgstr "Juodraštis"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Dubliuota"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "Tinkama disleksijai"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Redaguoti"
 
@@ -1405,6 +1446,10 @@ msgstr "Klaida"
 msgid "Every minute"
 msgstr "Kiekviena minutė"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Visi kiti paliko šį pokalbį"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "Nepavyko nukopijuoti žinutės"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Nepavyko sukurti pokalbio"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Nepavyko sukurti elemento"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "Nepavyko atmesti"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Nepavyko ištrinti"
@@ -1474,6 +1525,7 @@ msgstr "Nepavyko ištrinti"
 msgid "Failed to delete attachment"
 msgstr "Nepavyko ištrinti priedo"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Nepavyko ištrinti pokalbio"
@@ -1486,6 +1538,7 @@ msgstr "Nepavyko ištrinti komentaro"
 msgid "Failed to delete link"
 msgstr "Nepavyko ištrinti nuorodos"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Nepavyko redaguoti žinutės"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "Karšta"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1905,10 @@ msgstr "Išeinama iš pokalbio..."
 msgid "Left chat"
 msgstr "Pokalbis paliktas"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Tik raidės, skaičiai, brūkšneliai ir pabraukimai"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Tik raidės, skaičiai, tarpai, brūkšneliai ir pasvirieji brūkšniai"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "Patinka"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Nuorodos"
@@ -2070,9 +2131,19 @@ msgstr "Pirmadienis"
 msgid "Month"
 msgstr "Mėnuo"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Daugiau veiksmų"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Daugiau parinkčių"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Perkelti į"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "Pavadinime negali būti < ar > simbolių"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "Pavadinimas yra privalomas"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Pavadinimas turi būti ne ilgesnis nei {CHAT_NAME_MAX_LENGTH} simbolių"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "Peržiūrų nėra"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "Priminimas"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "Kartojasi"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Atsakyti"
@@ -2766,7 +2836,7 @@ msgstr "Atsakyti"
 msgid "Reply in thread"
 msgstr "Atsakyti gijoje"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "Atsakyti {0}"
@@ -2851,6 +2921,7 @@ msgstr "Šeštadienis"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Išsaugoti"
 
@@ -2994,10 +3065,6 @@ msgstr "Pasirinkite asmenį"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Pasirinkite ankstesnę kortelę"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "Pasirinktos {BULK_MESSAGES_MAX} naujausios žinutės – daugiausia, kiek galima persiųsti ar ištrinti iš karto"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "Į kameros užklausą neatsakyta"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Pokalbio pavadinimą gali sudaryti daugiausia {CHAT_NAME_MAX_LENGTH} simbolių"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Pokalbio pavadinime negali būti < arba >"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Pokalbio pavadinime negali būti nematomų formatavimo simbolių"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "šis pokalbis"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Šis pokalbis galėjo būti ištrintas arba neturite prie jo prieigos"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Tai ištrins žinutę visiems ir to nebus galima atšaukti."
@@ -3395,7 +3464,6 @@ msgstr "Šis įrenginys (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Ši žinutė buvo ištrinta"
 
@@ -3526,9 +3594,9 @@ msgstr "Jungtinės Valstijos"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "Jūs jau turite pokalbius su:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Esate pakviesti į šį pokalbį"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Prie vienos žinutės galite pridėti daugiausia {CAPTIONS_MAX} failų"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "Vienoje žinutėje galite paminėti daugiausia {MENTIONS_MAX} žmonių"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

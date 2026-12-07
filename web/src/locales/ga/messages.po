@@ -44,6 +44,7 @@ msgstr "(tusa)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[gan socrú]"
@@ -51,14 +52,17 @@ msgstr "[gan socrú]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {Tá {1} ag clóscríobh...} two {Tá {2} ag clóscríobh...} few {Tá {2} ag clóscríobh...} many {Tá {2} ag clóscríobh...} other {Tá {2} ag clóscríobh...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {Tá {1} ag clóscríobh...} one {Tá {2} ag clóscríobh...} two {Tá {3} ag clóscríobh...} few {Tá {3} ag clóscríobh...} many {Tá {3} ag clóscríobh...} other {Tá {3} ag clóscríobh...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {Scrios an teachtaireacht?} two {Scrios # theachtaireacht?} few {Scrios # theachtaireacht?} many {Scrios # dteachtaireacht?} other {Scrios # teachtaireacht?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Scrios an teachtaireacht?} one {Scrios # teachtaireacht?} two {Scrios # theachtaireacht?} few {Scrios # theachtaireacht?} many {Scrios # dteachtaireacht?} other {Scrios # teachtaireacht?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (tú san áireamh)"
 msgid "{0} settings"
 msgstr "Socruithe {0}"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {Roghnaíodh na # teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht} two {Roghnaíodh na # teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht} few {Roghnaíodh na # teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht} many {Roghnaíodh na # teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht} other {Roghnaíodh na # teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {Is féidir leat # comhad ar a mhéad a cheangal le teachtaireacht} two {Is féidir leat # comhad ar a mhéad a cheangal le teachtaireacht} few {Is féidir leat # comhad ar a mhéad a cheangal le teachtaireacht} many {Is féidir leat # comhad ar a mhéad a cheangal le teachtaireacht} other {Is féidir leat # comhad ar a mhéad a cheangal le teachtaireacht}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Caithfidh an t-ainm a bheith # carachtar nó níos lú} two {Caithfidh an t-ainm a bheith # carachtar nó níos lú} few {Caithfidh an t-ainm a bheith # carachtar nó níos lú} many {Caithfidh an t-ainm a bheith # carachtar nó níos lú} other {Caithfidh an t-ainm a bheith # carachtar nó níos lú}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Is féidir le hainm an chomhrá # carachtar ar a mhéad a bheith ann} two {Is féidir le hainm an chomhrá # carachtar ar a mhéad a bheith ann} few {Is féidir le hainm an chomhrá # carachtar ar a mhéad a bheith ann} many {Is féidir le hainm an chomhrá # carachtar ar a mhéad a bheith ann} other {Is féidir le hainm an chomhrá # carachtar ar a mhéad a bheith ann}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#l} other {#l}}"
@@ -141,6 +161,10 @@ msgstr "{from} go {to}"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Taispeáin # chomhad eile} two {Taispeáin # chomhad eile} few {Taispeáin # chomhad eile} many {Taispeáin # gcomhad eile} other {Taispeáin # comhad eile}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {Is féidir leat # duine ar a mhéad a lua i dteachtaireacht} two {Is féidir leat # duine ar a mhéad a lua i dteachtaireacht} few {Is féidir leat # duine ar a mhéad a lua i dteachtaireacht} many {Is féidir leat # duine ar a mhéad a lua i dteachtaireacht} other {Is féidir leat # duine ar a mhéad a lua i dteachtaireacht}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "Ní ghlacann {name} le comhráite ach ó chairde."
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, one {Rinneadh neamhaird de # chomhad nach fuaim �
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "Bogadh {topicLabel} go dtí an chatagóir {categoryLabel}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {Cuireadh {count} as # atá fágtha leis} two {Cuireadh {count} as # atá fágtha leis} few {Cuireadh {count} as # atá fágtha leis} many {Cuireadh {count} as # atá fágtha leis} other {Cuireadh {count} as # atá fágtha leis}}; {failed, plural, one {Níorbh fhéidir # a chur leis} two {Níorbh fhéidir # a chur leis} few {Níorbh fhéidir # a chur leis} many {Níorbh fhéidir # a chur leis} other {Níorbh fhéidir # a chur leis}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "Cuir le fógraí atá ann cheana"
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "Cuir radharc leis"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Cuireadh {added} as {0} atá fágtha leis; níorbh fhéidir {1} a chur leis"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "Ceamara ar fáil"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "Comhrá"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Comhrá cruthaithe"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Comhrá scriosta"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "Comhrá marcáilte mar neamhléite"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Ainm an chomhrá"
@@ -804,6 +830,11 @@ msgstr "Roghnaigh am"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "Roghnaigh teanga"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Rang"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "Cruthaigh comhrá nua"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Cruthaigh comhrá"
 
@@ -1053,6 +1085,7 @@ msgstr "Cruthaíodh {field}"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Comhrá á chruthú..."
 
@@ -1115,6 +1148,7 @@ msgstr "Sórtáil réamhshocraithe"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "Scrios"
 msgid "Delete attachment"
 msgstr "Scrios ceangaltán"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "Scriosta"
 msgid "Deleted {field}"
 msgstr "Scriosadh {field}"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Comhrá á scriosadh..."
@@ -1303,6 +1339,10 @@ msgstr "Theip ar an íoslódáil"
 msgid "Draft"
 msgstr "Dréacht"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Dúblaithe ag"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "Oiriúnach do disléicse"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Cuir in eagar"
 
@@ -1405,6 +1446,10 @@ msgstr "Earráid"
 msgid "Every minute"
 msgstr "Gach nóiméad"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "D'fhág gach duine eile an comhrá seo"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "Theip ar chóipeáil na teachtaireachta"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Theip ar chomhrá a chruthú"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Theip ar mhír a chruthú"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "Theip ar dhiúltú"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Theip ar scriosadh"
@@ -1474,6 +1525,7 @@ msgstr "Theip ar scriosadh"
 msgid "Failed to delete attachment"
 msgstr "Theip ar cheangaltán a scriosadh"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Theip ar chomhrá a scriosadh"
@@ -1486,6 +1538,7 @@ msgstr "Theip ar nóta tráchta a scriosadh"
 msgid "Failed to delete link"
 msgstr "Theip ar nasc a scriosadh"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Níorbh fhéidir an teachtaireacht a chur in eagar"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "Te"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1905,10 @@ msgstr "Comhrá á fhágáil..."
 msgid "Left chat"
 msgstr "Comhrá fágtha"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Litreacha, uimhreacha, fleiscíní agus fostríocanna amháin"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Litreacha, uimhreacha, spásanna, fleiscíní agus slaiseanna amháin"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "Is maith liom"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Naisc"
@@ -2070,9 +2131,19 @@ msgstr "Dé Luain"
 msgid "Month"
 msgstr "Mí"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Tuilleadh gníomhartha"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Tuilleadh roghanna"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Bog go"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "Ní féidir le hainm na carachtair < nó > a bheith ann"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "Tá ainm riachtanach"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Caithfidh an t-ainm a bheith {CHAT_NAME_MAX_LENGTH} carachtar nó níos lú"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "Níl aon amharc"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "Meabhrúchán"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "Athdhéantar é"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Freagair"
@@ -2766,7 +2836,7 @@ msgstr "Freagair"
 msgid "Reply in thread"
 msgstr "Freagair sa snáithe"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "Freagair {0}"
@@ -2851,6 +2921,7 @@ msgstr "Dé Sathairn"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Sábháil"
 
@@ -2994,10 +3065,6 @@ msgstr "Roghnaigh duine"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Roghnaigh an cárta roimhe seo"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "Roghnaíodh na {BULK_MESSAGES_MAX} teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "Níor freagraíodh an t-iarratas ceamara"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Is féidir le hainm an chomhrá {CHAT_NAME_MAX_LENGTH} carachtar ar a mhéad a bheith ann"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Ní féidir < ná > a bheith in ainm an chomhrá"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Ní féidir carachtair fhormáidithe dhofheicthe a bheith in ainm an chomhrá"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "an comhrá seo"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Seans go bhfuil an comhrá seo scriosta nó nach bhfuil rochtain agat air"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Scriosann sé seo an teachtaireacht do gach duine agus ní féidir é a chealú."
@@ -3395,7 +3464,6 @@ msgstr "An gléas seo (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Scriosadh an teachtaireacht seo"
 
@@ -3526,9 +3594,9 @@ msgstr "Stáit Aontaithe"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "Tá comhráite agat cheana féin le:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Tugadh cuireadh duit chuig an gcomhrá seo"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Is féidir leat {CAPTIONS_MAX} comhad ar a mhéad a cheangal le teachtaireacht"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "Is féidir leat {MENTIONS_MAX} duine ar a mhéad a lua i dteachtaireacht"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

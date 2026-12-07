@@ -44,6 +44,7 @@ msgstr "(εσείς)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[χωρίς ορισμό]"
@@ -51,14 +52,17 @@ msgstr "[χωρίς ορισμό]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} πληκτρολογεί...} other {{2} πληκτρολογούν...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} πληκτρολογεί...} one {{2} πληκτρολογούν...} other {{3} πληκτρολογούν...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {Διαγραφή μηνύματος;} other {Διαγραφή # μηνυμάτων;}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Διαγραφή μηνύματος;} one {Διαγραφή # μηνύματος;} other {Διαγραφή # μηνυμάτων;}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (σας περιλαμβάνει)"
 msgid "{0} settings"
 msgstr "Ρυθμίσεις {0}"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {Επιλέχθηκε το # νεότερο μήνυμα, το μέγιστο που μπορεί να προωθηθεί ή να διαγραφεί ταυτόχρονα} other {Επιλέχθηκαν τα # νεότερα μηνύματα, τα περισσότερα που μπορούν να προωθηθούν ή να διαγραφούν ταυτόχρονα}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {Μπορείτε να επισυνάψετε έως # αρχείο σε ένα μήνυμα} other {Μπορείτε να επισυνάψετε έως # αρχεία σε ένα μήνυμα}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Το όνομα πρέπει να έχει έως # χαρακτήρα} other {Το όνομα πρέπει να έχει έως # χαρακτήρες}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Το όνομα της συνομιλίας μπορεί να έχει έως # χαρακτήρα} other {Το όνομα της συνομιλίας μπορεί να έχει έως # χαρακτήρες}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#μ} other {#μ}}"
@@ -141,6 +161,10 @@ msgstr "{from} έως {to}"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Εμφάνιση # ακόμη αρχείου} other {Εμφάνιση # ακόμη αρχείων}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {Μπορείτε να αναφέρετε έως # άτομο σε ένα μήνυμα} other {Μπορείτε να αναφέρετε έως # άτομα σε ένα μήνυμα}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "{name} δέχεται συνομιλίες μόνο από φίλους."
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, one {Παραλείφθηκε # αρχείο πο
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} μεταφέρθηκε στην κατηγορία {categoryLabel}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {Προστέθηκαν {count} από # άτομο που απομένει} other {Προστέθηκαν {count} από # άτομα που απομένουν}}· {failed, plural, one {# δεν προστέθηκε} other {# δεν προστέθηκαν}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "Προσθήκη σε υπάρχουσες ειδοποιήσεις"
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "Προσθήκη προβολής"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Προστέθηκαν {added} από {0} που απομένουν· {1} δεν προστέθηκαν"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "Η κάμερα δεν είναι διαθέσιμη"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "Συνομιλία"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Η συνομιλία δημιουργήθηκε"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Η συνομιλία διαγράφηκε"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "Η συνομιλία επισημάνθηκε ως μη αναγνωσμένη"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Όνομα συνομιλίας"
@@ -804,6 +830,11 @@ msgstr "Επιλέξτε ώρα"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "Επιλογή γλώσσας"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Κλάση"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "Δημιουργία νέας συνομιλίας"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Δημιουργία συνομιλίας"
 
@@ -1053,6 +1085,7 @@ msgstr "Δημιουργήθηκε {field}"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Δημιουργία συνομιλίας..."
 
@@ -1115,6 +1148,7 @@ msgstr "Προεπιλεγμένη ταξινόμηση"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "Διαγραφή"
 msgid "Delete attachment"
 msgstr "Διαγραφή συνημμένου"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "Διαγράφηκε"
 msgid "Deleted {field}"
 msgstr "Διαγράφηκε {field}"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Διαγραφή συνομιλίας..."
@@ -1303,6 +1339,10 @@ msgstr "Η λήψη απέτυχε"
 msgid "Draft"
 msgstr "Πρόχειρο"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Διπλότυπο από"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "Φιλικό προς δυσλεξία"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Επεξεργασία"
 
@@ -1405,6 +1446,10 @@ msgstr "Σφάλμα"
 msgid "Every minute"
 msgstr "Κάθε λεπτό"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Όλοι οι άλλοι έχουν αποχωρήσει από αυτή τη συνομιλία"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "Αποτυχία αντιγραφής μηνύματος"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Αποτυχία δημιουργίας συνομιλίας"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Αποτυχία δημιουργίας στοιχείου"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "Αποτυχία απόρριψης"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Αποτυχία διαγραφής"
@@ -1474,6 +1525,7 @@ msgstr "Αποτυχία διαγραφής"
 msgid "Failed to delete attachment"
 msgstr "Αποτυχία διαγραφής συνημμένου"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Αποτυχία διαγραφής συνομιλίας"
@@ -1486,6 +1538,7 @@ msgstr "Αποτυχία διαγραφής σχολίου"
 msgid "Failed to delete link"
 msgstr "Αποτυχία διαγραφής συνδέσμου"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Δεν ήταν δυνατή η επεξεργασία του μηνύματος"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "Δημοφιλή"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "Αναγνωριστικό"
 
@@ -1850,6 +1905,10 @@ msgstr "Αποχώρηση από τη συνομιλία..."
 msgid "Left chat"
 msgstr "Αποχωρήσατε από τη συνομιλία"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Μόνο γράμματα, αριθμοί, παύλες και κάτω παύλες"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Μόνο γράμματα, αριθμοί, κενά, παύλες και κάθετοι"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "Μου αρέσει"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Σύνδεσμοι"
@@ -2070,9 +2131,19 @@ msgstr "Δευτέρα"
 msgid "Month"
 msgstr "Μήνας"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Περισσότερες ενέργειες"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Περισσότερες επιλογές"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Μετακίνηση σε"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "Το όνομα δεν μπορεί να περιέχει χαρακτή
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "Το όνομα είναι υποχρεωτικό"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Το όνομα πρέπει να είναι {CHAT_NAME_MAX_LENGTH} χαρακτήρες ή λιγότεροι"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "Χωρίς προβολές"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "Υπενθύμιση"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "Επαναλαμβάνεται"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Απάντηση"
@@ -2766,7 +2836,7 @@ msgstr "Απάντηση"
 msgid "Reply in thread"
 msgstr "Απάντηση στο νήμα"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "Απάντηση σε {0}"
@@ -2851,6 +2921,7 @@ msgstr "Σάββατο"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Αποθήκευση"
 
@@ -2994,10 +3065,6 @@ msgstr "Επιλέξτε άτομο"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Επιλογή προηγούμενης κάρτας"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "Επιλέχθηκαν τα {BULK_MESSAGES_MAX} νεότερα μηνύματα, τα περισσότερα που μπορούν να προωθηθούν ή να διαγραφούν ταυτόχρονα"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "Το αίτημα κάμερας δεν απαντήθηκε"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Το όνομα της συνομιλίας μπορεί να έχει έως {CHAT_NAME_MAX_LENGTH} χαρακτήρες"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Το όνομα της συνομιλίας δεν μπορεί να περιέχει < ή >"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Το όνομα της συνομιλίας δεν μπορεί να περιέχει αόρατους χαρακτήρες μορφοποίησης"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "αυτή τη συνομιλία"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Αυτή η συνομιλία μπορεί να έχει διαγραφεί ή να μην έχετε πρόσβαση"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Αυτό διαγράφει το μήνυμα για όλους και δεν μπορεί να αναιρεθεί."
@@ -3395,7 +3464,6 @@ msgstr "Αυτή η συσκευή (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Αυτό το μήνυμα διαγράφηκε"
 
@@ -3526,9 +3594,9 @@ msgstr "Ηνωμένες Πολιτείες"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "Έχετε ήδη συνομιλίες με:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Έχετε προσκληθεί σε αυτή τη συνομιλία"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Μπορείτε να επισυνάψετε έως {CAPTIONS_MAX} αρχεία σε ένα μήνυμα"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "Μπορείτε να αναφέρετε έως {MENTIONS_MAX} άτομα σε ένα μήνυμα"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

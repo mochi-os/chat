@@ -42,6 +42,10 @@ export interface Chat {
   room?: string
   // Whether its network encrypts it, which the server does for it.
   encrypted?: number
+  // 1 for a chat between two people, kept from when it was made: its name is
+  // each side's own label and it takes no third member; a group, however
+  // few are left in it, is 0.
+  pair?: number
 }
 
 export interface MarkReadRequest {
@@ -324,7 +328,7 @@ export interface ChatPreferences {
   typing: boolean
 }
 
-export type PresenceStatus = 'online' | 'away' | 'busy' | 'offline' | ''
+type PresenceStatus = 'online' | 'away' | 'busy' | 'offline' | ''
 
 export interface ChatPresence {
   member: string

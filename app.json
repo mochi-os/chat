@@ -16,7 +16,7 @@
 	"require": {"version": {"minimum": "2.0.24"}},
 
 	"database": {
-		"schema": 21,
+		"schema": 23,
 		"file": "chat.db",
 		"create": {"function": "database_create"},
 		"upgrade": {"function": "database_upgrade"},
@@ -71,7 +71,6 @@
 
 		":chat": {"file": "web/dist/index.html"},
 		":chat/-/view": {"function": "action_view", "read": true},
-		":chat/-/resync": {"function": "action_resync"},
 		":chat/-/messages": {"function": "action_messages", "read": true},
 		":chat/-/messages/delete": {"function": "action_messages_delete"},
 		":chat/-/messages/edit": {"function": "action_message_edit"},
@@ -101,6 +100,7 @@
 		":chat/-/attachments/:id/thumbnail": {"function": "action_attachment_thumbnail", "asset": true},
 		":chat/-/attachments/:id/preview": {"function": "action_attachment_preview", "asset": true},
 		":chat/-/:message/asset/:asset": {"function": "action_message_asset", "asset": true},
+		":chat/-/:message/quote/:picture": {"function": "action_message_quote", "asset": true},
 		":chat/settings": {"file": "web/dist/index.html"},
 		":chat/settings/assets": {"files": "web/dist/assets"},
 		":chat/settings/images": {"files": "web/dist/images"},

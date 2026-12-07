@@ -44,6 +44,7 @@ msgstr "(դուք)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[չի սահմանվել]"
@@ -51,14 +52,17 @@ msgstr "[չի սահմանվել]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} գրում է...} other {{2} գրում են...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} գրում է...} one {{2} գրում են...} other {{3} գրում են...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {Ջնջե՞լ հաղորդագրությունը} other {Ջնջե՞լ # հաղորդագրություն}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Ջնջե՞լ հաղորդագրությունը} one {Ջնջե՞լ # հաղորդագրություն} other {Ջնջե՞լ # հաղորդագրություն}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (ներառում է ձեզ)"
 msgid "{0} settings"
 msgstr "{0} կարգավորումներ"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {Ընտրվել են վերջին # հաղորդագրությունները՝ առավելագույնը, ինչ կարելի է միանգամից փոխանցել կամ ջնջել} other {Ընտրվել են վերջին # հաղորդագրությունները՝ առավելագույնը, ինչ կարելի է միանգամից փոխանցել կամ ջնջել}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {Մեկ հաղորդագրությանը կարող եք կցել առավելագույնը # ֆայլ} other {Մեկ հաղորդագրությանը կարող եք կցել առավելագույնը # ֆայլ}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Անունը պետք է լինի # նիշից ոչ ավելի} other {Անունը պետք է լինի # նիշից ոչ ավելի}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Զրույցի անունը կարող է լինել առավելագույնը # նիշ} other {Զրույցի անունը կարող է լինել առավելագույնը # նիշ}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#օր} other {#օր}}"
@@ -141,6 +161,10 @@ msgstr "{from}-ից մինչև {to}"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Ցույց տալ ևս # ֆայլ} other {Ցույց տալ ևս # ֆայլ}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {Մեկ հաղորդագրության մեջ կարող եք նշել առավելագույնը # մարդու} other {Մեկ հաղորդագրության մեջ կարող եք նշել առավելագույնը # մարդու}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "{name}-ը զրույցներ է ընդունում միայն ընկերներից։"
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, one {Բաց է թողնվել # ֆայլ, որը 
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel}-ը տեղափոխվել է {categoryLabel} կատեգորիա"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {Ավելացվել է {count}՝ մնացած #-ից} other {Ավելացվել է {count}՝ մնացած #-ից}}. {failed, plural, one {#-ը չհաջողվեց ավելացնել} other {#-ը չհաջողվեց ավելացնել}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "Ավելացնել գոյություն ունեցող ծանուցու�
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "Ավելացնել տեսք"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Ավելացվել է {added}՝ մնացած {0}-ից. {1}-ը չհաջողվեց ավելացնել"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "Տեսախցիկը հասանելի չէ"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "Զրույց"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Զրույցը ստեղծվեց"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Զրույցը ջնջվեց"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "Զրույցը նշվեց որպես չկարդացած"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Զրույցի անուն"
@@ -804,6 +830,11 @@ msgstr "Ընտրեք ժամը"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "Ընտրել լեզուն"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Դաս"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "Ստեղծել նոր զրույց"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Ստեղծել զրույց"
 
@@ -1053,6 +1085,7 @@ msgstr "Ստեղծվել է {field}"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Զրույց է ստեղծվում..."
 
@@ -1115,6 +1148,7 @@ msgstr "Լռելյայն տեսակավորում"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "Ջնջել"
 msgid "Delete attachment"
 msgstr "Ջնջել կցորդը"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "Ջնջվել է"
 msgid "Deleted {field}"
 msgstr "Ջնջվել է {field}"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Զրույցը ջնջվում է..."
@@ -1303,6 +1339,10 @@ msgstr "Ներբեռնումը ձախողվեց"
 msgid "Draft"
 msgstr "Սևագիր"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Կրկնօրինակված է՝"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "Դիսլեքսիայի հարմար"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Խմբագրել"
 
@@ -1405,6 +1446,10 @@ msgstr "Սխալ"
 msgid "Every minute"
 msgstr "Յուրաքանչյուր րոպե"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Բոլոր մյուսները լքել են այս զրույցը"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "Չհաջողվեց պատճենել հաղորդագրությունը"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Չհաջողվեց ստեղծել զրույցը"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Չհաջողվեց ստեղծել տարրը"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "Չհաջողվեց մերժել"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Չհաջողվեց ջնջել"
@@ -1474,6 +1525,7 @@ msgstr "Չհաջողվեց ջնջել"
 msgid "Failed to delete attachment"
 msgstr "Չհաջողվեց ջնջել կցորդը"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Չհաջողվեց ջնջել զրույցը"
@@ -1486,6 +1538,7 @@ msgstr "Չհաջողվեց ջնջել մեկնաբանությունը"
 msgid "Failed to delete link"
 msgstr "Չհաջողվեց ջնջել հղումը"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Չհաջողվեց խմբագրել հաղորդագրությունը"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "Թեժ"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1905,10 @@ msgstr "Զրույցը լքվում է..."
 msgid "Left chat"
 msgstr "Լքեց զրույցը"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Միայն տառեր, թվեր, գծիկներ և ընդգծումներ"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Միայն տառեր, թվեր, բացատներ, գծիկներ և շեղագծեր"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "Հավանել"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Հղումներ"
@@ -2070,9 +2131,19 @@ msgstr "Երկուշաբթի"
 msgid "Month"
 msgstr "Ամիս"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Լրացուցիչ գործողություններ"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Լրացուցիչ ընտրանքներ"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Տեղափոխել"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "Անունը չի կարող պարունակել < կամ > նիշեր�
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "Անունը պարտադիր է"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Անունը պետք է լինի {CHAT_NAME_MAX_LENGTH} նիշից ոչ ավելի"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "Դիտումներ չկան"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "Հիշեցում"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "Կրկնվում է"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Պատասխանել"
@@ -2766,7 +2836,7 @@ msgstr "Պատասխանել"
 msgid "Reply in thread"
 msgstr "Պատասխանել թեմայում"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "Պատասխանել {0}-ին"
@@ -2851,6 +2921,7 @@ msgstr "Շաբաթ"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Պահպանել"
 
@@ -2994,10 +3065,6 @@ msgstr "Ընտրեք անձ"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Ընտրել նախորդ քարտը"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "Ընտրվել են վերջին {BULK_MESSAGES_MAX} հաղորդագրությունները՝ առավելագույնը, ինչ կարելի է միանգամից փոխանցել կամ ջնջել"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "Տեսախցիկի հարցումը չպատասխանվեց"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Զրույցի անունը կարող է լինել առավելագույնը {CHAT_NAME_MAX_LENGTH} նիշ"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Զրույցի անունը չի կարող պարունակել < կամ >"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Զրույցի անունը չի կարող պարունակել անտեսանելի ձևաչափման նիշեր"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "այս զրույցը"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Այս չաթը կարող է ջնջվել, կամ դուք մուտք չունեք դրան"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Սա ջնջում է հաղորդագրությունը բոլորի համար և հնարավոր չէ հետարկել։"
@@ -3395,7 +3464,6 @@ msgstr "Այս սարքը (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Այս հաղորդագրությունը ջնջվել է"
 
@@ -3526,9 +3594,9 @@ msgstr "Միացյալ Նահանգներ"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "Դուք արդեն ունեք զրույցներ՝"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Դուք հրավիրված եք այս զրույցին"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Մեկ հաղորդագրությանը կարող եք կցել առավելագույնը {CAPTIONS_MAX} ֆայլ"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "Մեկ հաղորդագրության մեջ կարող եք նշել առավելագույնը {MENTIONS_MAX} մարդու"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

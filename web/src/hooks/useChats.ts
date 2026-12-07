@@ -60,6 +60,32 @@ export const chatKeys = {
   preferences: () => ['chats', 'preferences'] as const,
 }
 
+// A thread's replies are held apart from the timeline, each open thread in a
+// query of its own (chatKeys.thread): a change to a message reaches whichever
+// of the chat's threads holds it, as well as the timeline. change answers the
+// message as it is, or as it now is.
+export const patchThreadMessages = (
+  queryClient: QueryClient,
+  chatId: string,
+  change: (message: ChatMessage) => ChatMessage
+) =>
+  queryClient.setQueriesData<InfiniteData<GetMessagesResponse>>(
+    { queryKey: ['chats', chatId, 'thread'] },
+    (current) => {
+      if (!current?.pages) return current
+      let found = false
+      const pages = current.pages.map((page) => ({
+        ...page,
+        messages: page.messages.map((message) => {
+          const next = change(message)
+          if (next !== message) found = true
+          return next
+        }),
+      }))
+      return found ? { ...current, pages } : current
+    }
+  )
+
 export const invalidateChatsExceptChat = (
   queryClient: QueryClient,
   chatId: string
@@ -369,6 +395,14 @@ export const useEditMessageMutation = (
             })),
           }
         }
+      )
+      patchThreadMessages(queryClient, variables.chatId, (message) =>
+        message.id === variables.messageId
+          ? applyMessageEditLWW(message, {
+              body: variables.body,
+              edited: data.edited,
+            })
+          : message
       )
       await onSuccess?.(data, variables, onMutateResult, context)
     },
@@ -691,6 +725,17 @@ const tombstoneMessagesInCache = (
 ) => {
   if (deletedIds.length === 0) return
   const ids = new Set(deletedIds)
+  const tombstone = (message: ChatMessage): ChatMessage =>
+    ids.has(message.id)
+      ? {
+          ...message,
+          deleted: true,
+          body: '',
+          attachments: [],
+          reactions: {},
+          reaction: null,
+        }
+      : message
   queryClient.setQueryData<InfiniteData<GetMessagesResponse>>(
     chatKeys.messages(chatId),
     (current) => {
@@ -699,22 +744,12 @@ const tombstoneMessagesInCache = (
         ...current,
         pages: current.pages.map((page) => ({
           ...page,
-          messages: page.messages.map((message): ChatMessage =>
-            ids.has(message.id)
-              ? {
-                  ...message,
-                  deleted: true,
-                  body: '',
-                  attachments: [],
-                  reactions: {},
-                  reaction: null,
-                }
-              : message
-          ),
+          messages: page.messages.map(tombstone),
         })),
       }
     }
   )
+  patchThreadMessages(queryClient, chatId, tombstone)
 }
 
 interface DeleteMessagesVariables {

@@ -21,9 +21,16 @@ export function messageLength(text: string): number {
   return count
 }
 
-/** mochi.text.valid(name, "name") is ^[^<>\r\n]{1,1000}$ - hence both rules. */
+/**
+ * mochi.text.valid(name, "display"), the rule every member's server receives a
+ * chat's name under: ^[^<>\r\n]{1,1000}$ - hence the first two rules - and no
+ * invisible format character (Unicode Cf), which could reorder or hide the
+ * text, but the zero-width non-joiner and joiner, which Persian and Indic
+ * spelling and every composite emoji need.
+ */
 export const CHAT_NAME_MAX_LENGTH = 1000
 export const CHAT_NAME_FORBIDDEN = /[<>\r\n]/
+export const CHAT_NAME_FORMAT = /(?![‌‍])\p{Cf}/u
 
 /** action_send: the mentions array may not exceed this. */
 export const MENTIONS_MAX = 50

@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   Button,
+  ConfirmDialog,
   GeneralError,
   SidePanel,
   SidePanelBody,
@@ -17,14 +19,22 @@ import {
   Textarea,
   extractStatus,
   getErrorMessage,
+  isComposing,
   toast,
-  useFormat,
 } from '@mochi/web'
-import { LockOpen, Send } from 'lucide-react'
+import { Check, LockOpen, Send, Trash2 } from 'lucide-react'
 import { chatsApi, type ChatMessage } from '@/api/chats'
-import { chatKeys, useThreadMessagesQuery } from '@/hooks/useChats'
-import { MessageAttachments } from './message-attachments'
-import { MessageBody } from './message-body'
+import {
+  chatKeys,
+  useDeleteMessagesMutation,
+  useEditMessageMutation,
+  useThreadMessagesQuery,
+} from '@/hooks/useChats'
+import {
+  MessageBubble,
+  type BubbleActions,
+  type BubbleOffers,
+} from './message-bubble'
 
 // How long the websocket gets to bring the user's own reply before the
 // thread is fetched again, as the main timeline's send path waits.
@@ -61,6 +71,92 @@ export function ThreadPanel({
   const [body, setBody] = useState('')
   // No reply goes under a deleted message, though its thread stays to read.
   const writable = canWrite && !root?.deleted
+
+  // The user's own messages in the thread are edited and deleted as on the
+  // timeline, through the same mutations, which keep the thread's cache as
+  // they keep the timeline's.
+  const [editing, setEditing] = useState<ChatMessage | null>(null)
+  const [edited, setEdited] = useState('')
+  const [deleting, setDeleting] = useState<ChatMessage | null>(null)
+  const edit = useEditMessageMutation({
+    onSuccess: () => setEditing(null),
+    onError: (error) =>
+      toast.error(getErrorMessage(error, t`Failed to edit message`)),
+  })
+  const remove = useDeleteMessagesMutation({
+    onSuccess: () => setDeleting(null),
+    onError: (error) =>
+      toast.error(getErrorMessage(error, t`Failed to delete`)),
+  })
+  const actions = useRef<BubbleActions>({})
+  actions.current = {
+    onStartEdit: (message) => {
+      setEditing(message)
+      setEdited(message.body ?? '')
+    },
+    onDelete: (message) => setDeleting(message),
+  }
+  // A conversation the user may still write to offers their own messages'
+  // edit and delete; nothing else of the timeline's is offered here.
+  const offers: BubbleOffers = useMemo(
+    () => ({
+      reply: false,
+      thread: false,
+      react: false,
+      quote: false,
+      forward: false,
+      remove: canWrite,
+      select: false,
+    }),
+    [canWrite]
+  )
+  const save = () => {
+    const text = edited.trim()
+    if (!editing || !text || edit.isPending) return
+    edit.mutate({ chatId, messageId: editing.id, body: text })
+  }
+  const message = (item: ChatMessage) =>
+    editing?.id === item.id ? (
+      <div key={item.id} className='space-y-2'>
+        <Textarea
+          aria-label={t`Edit`}
+          className='max-h-40 min-h-10 resize-none'
+          value={edited}
+          onChange={(event) => setEdited(event.target.value)}
+          onKeyDown={(event) => {
+            if (isComposing(event)) return
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault()
+              save()
+            } else if (event.key === 'Escape') {
+              setEditing(null)
+            }
+          }}
+        />
+        <div className='flex justify-end gap-2'>
+          <Button variant='outline' size='sm' onClick={() => setEditing(null)}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button
+            size='sm'
+            onClick={save}
+            disabled={!edited.trim()}
+            loading={edit.isPending}
+            icon={<Check className='size-4' />}
+          >
+            <Trans>Save</Trans>
+          </Button>
+        </div>
+      </div>
+    ) : (
+      <ThreadMessage
+        key={item.id}
+        message={item}
+        isSent={item.member === currentUserIdentity}
+        offers={offers}
+        actions={actions}
+      />
+    )
 
   const send = useMutation({
     mutationFn: ({ text, unencrypted }: { text: string; unencrypted: boolean }) =>
@@ -118,12 +214,7 @@ export function ThreadPanel({
         </SidePanelTitle>
       </SidePanelHeader>
       <SidePanelBody className='space-y-4'>
-        {root ? (
-          <ThreadMessage
-            message={root}
-            isSent={root.member === currentUserIdentity}
-          />
-        ) : null}
+        {root ? message(root) : null}
         <div className='space-y-3 border-t pt-4'>
           {query.hasNextPage ? (
             <Button
@@ -145,13 +236,7 @@ export function ThreadPanel({
               reset={query.refetch}
             />
           ) : (
-            replies.map((message) => (
-              <ThreadMessage
-                key={message.id}
-                message={message}
-                isSent={message.member === currentUserIdentity}
-              />
-            ))
+            replies.map(message)
           )}
         </div>
       </SidePanelBody>
@@ -165,6 +250,9 @@ export function ThreadPanel({
               value={body}
               onChange={(event) => setBody(event.target.value)}
               onKeyDown={(event) => {
+                // An Enter an input method is composing with confirms its
+                // candidate, and sends nothing.
+                if (isComposing(event)) return
                 if (event.key === 'Enter' && !event.shiftKey) submit(event)
               }}
             />
@@ -193,44 +281,56 @@ export function ThreadPanel({
           ) : null}
         </SidePanelFooter>
       ) : null}
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null)
+        }}
+        title={plural(1, {
+          1: 'Delete message?',
+          one: 'Delete # message?',
+          other: 'Delete # messages?',
+        })}
+        desc={t`This deletes the message for everyone and cannot be undone.`}
+        confirmText={t`Delete`}
+        icon={<Trash2 className='size-4' />}
+        destructive
+        handleConfirm={() => {
+          if (deleting) remove.mutate({ chatId, messageIds: [deleting.id] })
+        }}
+        isLoading={remove.isPending}
+      />
     </SidePanel>
   )
 }
 
+/** A message of the thread, drawn as the timeline draws one. */
 function ThreadMessage({
   message,
   isSent,
+  offers,
+  actions,
 }: {
   message: ChatMessage
   isSent: boolean
+  offers: BubbleOffers
+  actions: React.RefObject<BubbleActions>
 }) {
-  const { formatTimestamp } = useFormat()
   return (
-    <div className='space-y-1'>
-      <div className='flex items-baseline gap-2 text-sm'>
-        <span className='font-medium'>{message.name}</span>
-        <span className='text-muted-foreground text-xs'>
-          {formatTimestamp(message.created)}
-        </span>
-      </div>
-      {message.deleted ? (
-        <p className='text-muted-foreground text-sm italic'>
-          <Trans>This message was deleted</Trans>
-        </p>
-      ) : (
-        <>
-          {message.attachments?.length ? (
-            <MessageAttachments
-              attachments={message.attachments}
-              chatId={message.chat}
-              isSent={isSent}
-            />
-          ) : null}
-          {message.body ? (
-            <MessageBody isSent={isSent}>{message.body}</MessageBody>
-          ) : null}
-        </>
-      )}
+    <div className='group'>
+      <MessageBubble
+        message={message}
+        isSent={isSent}
+        named
+        active={false}
+        entering={false}
+        isSelecting={false}
+        highlight=''
+        current={false}
+        receipt={null}
+        offers={offers}
+        actions={actions}
+      />
     </div>
   )
 }

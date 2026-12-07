@@ -44,6 +44,7 @@ msgstr "(ìwọ)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[kò sí]"
@@ -51,14 +52,17 @@ msgstr "[kò sí]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} ń tẹ̀wé...} other {{2} ń tẹ̀wé...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} ń tẹ̀wé...} other {{3} ń tẹ̀wé...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, other {Pa ìfiránṣẹ́ # rẹ́?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Pa ìfiránṣẹ́ rẹ́?} other {Pa ìfiránṣẹ́ # rẹ́?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (pẹ̀lú rẹ)"
 msgid "{0} settings"
 msgstr "Àwọn ìṣètò {0}"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, other {A yan ìránṣẹ́ # tí ó tuntun jùlọ, èyí ni ó pọ̀ jù tí a lè fi ránṣẹ́ tàbí paarẹ́ lẹ́ẹ̀kan}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, other {O lè so fáìlì # mọ́ ìránṣẹ́ kan ní pípọ̀ jùlọ}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, other {Orúkọ gbọ́dọ̀ jẹ́ lẹ́tà # tàbí kéré}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, other {Orúkọ ìfọ̀rọ̀wérọ̀ lè jẹ́ àmì # ní pípọ̀ jùlọ}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#ọj} other {#ọj}}"
@@ -141,6 +161,10 @@ msgstr "láti {from} sí {to}"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, other {Fi fáìlì # mìíràn hàn}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, other {O lè dárúkọ ènìyàn # ní pípọ̀ jùlọ nínú ìránṣẹ́ kan}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "{name} gba ìfọ̀rọ̀wérọ̀ láti ọ̀dọ̀ àwọn ọ̀rẹ́ nìkan."
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, one {A fo fáìlì # tí kì í ṣe ohùn} other
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "A ti gbé {topicLabel} lọ sí ẹ̀ka {categoryLabel}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, other {A fi {count} kún un nínú # tí ó ṣẹ́kù}}; {failed, plural, other {# kò ṣeé fi kún un}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "Fi sí àwọn ìfitónilétí tó wà"
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "Fi ìran kún"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "A fi {added} kún un nínú {0} tí ó ṣẹ́kù; {1} kò ṣeé fi kún un"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "Kamẹra kò sí"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "Ìfọ̀rọ̀wérọ̀"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "A ti dá ìjíròrò"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "A ti pa ìjíròrò rẹ́"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "A ti sàmì sí ìfọ̀rọ̀wérọ̀ pé a kò tíì kà á"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Orúkọ ìjíròrò"
@@ -804,6 +830,11 @@ msgstr "Yan àkókò kan"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "Yan èdè"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Kilaasi"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "Dá ìjíròrò tuntun"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Dá ìjíròrò"
 
@@ -1053,6 +1085,7 @@ msgstr "A ṣẹ̀dá {field}"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Ń ṣẹ̀dá ìfọ̀rọ̀wérọ̀..."
 
@@ -1115,6 +1148,7 @@ msgstr "Ìtò àìyípadà"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "Pa rẹ́"
 msgid "Delete attachment"
 msgstr "Pa ìsomọ́ rẹ́"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "A parẹ́"
 msgid "Deleted {field}"
 msgstr "A parẹ́ {field}"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Ń pa ìfọ̀rọ̀wérọ̀ rẹ́..."
@@ -1303,6 +1339,10 @@ msgstr "Ìgbàsílẹ̀ kùnà"
 msgid "Draft"
 msgstr "Àkọsílẹ̀ àkọ́kọ́"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Ẹ̀dà nípasẹ̀"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "Ẹ̀dá lóàfin fún àìmoọ̀rọ̀"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Ṣàtúnṣe"
 
@@ -1405,6 +1446,10 @@ msgstr "Àṣìṣe"
 msgid "Every minute"
 msgstr "Ìṣẹ́jú kọ̀ọ̀kan"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Gbogbo àwọn yòókù ti fi ìjíròrò yìí sílẹ̀"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "Kò lè dàkọ ìfiránṣẹ́"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Kò lè dá ìfọ̀rọ̀wérọ̀"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Kò lè dá ohun"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "Kò lè kọ̀"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Kò lè parẹ́"
@@ -1474,6 +1525,7 @@ msgstr "Kò lè parẹ́"
 msgid "Failed to delete attachment"
 msgstr "Kò lè pa àfikún rẹ́"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Kò lè pa ìfọ̀rọ̀wérọ̀ rẹ́"
@@ -1486,6 +1538,7 @@ msgstr "Kò lè pa ọ̀rọ̀-ìṣàlàyé rẹ́"
 msgid "Failed to delete link"
 msgstr "Kò lè pa ìjápọ̀ rẹ́"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Kò ṣeé ṣe láti ṣàtúnṣe iṣẹ́ ránṣẹ́"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "Gbígbóná"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1905,10 @@ msgstr "Ń fi ìfọ̀rọ̀wérọ̀ sílẹ̀..."
 msgid "Left chat"
 msgstr "Tí ó kúrò nínú ìfọ̀rọ̀wérọ̀"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Àwọn lẹ́tà, nọ́mbà, àmì-ìsopọ̀ àti ìlà-ìsàlẹ̀ nìkan"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Àwọn lẹ́tà, nọ́mbà, àyè, ìlà-àsopọ̀, àti ìlà-ìtẹ̀gùn nìkan"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "Fẹran"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Àwọn ìjápọ̀"
@@ -2070,9 +2131,19 @@ msgstr "Ọjọ́ Ajé"
 msgid "Month"
 msgstr "Oṣù"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Awọn iṣẹ síwájú síi"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Àwọn àṣàyàn síwájú sí i"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Gbé lọ sí"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "Orúkọ kò lè ní àwọn lẹ́tà < tàbí >"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "A nílò orúkọ"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Orúkọ gbọ́dọ̀ jẹ́ lẹ́tà {CHAT_NAME_MAX_LENGTH} tàbí kéré"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "Kò sí ìwò"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "Ìránnilétí"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "Ó máa ń tún wáyé"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Dáhùn"
@@ -2766,7 +2836,7 @@ msgstr "Dáhùn"
 msgid "Reply in thread"
 msgstr "Dáhùn nínú òwò ìjíròrò"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "Dáhùn {0}"
@@ -2851,6 +2921,7 @@ msgstr "Ọjọ́ Àbámẹ́ta"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Fi pamọ́"
 
@@ -2994,10 +3065,6 @@ msgstr "Yan ènìyàn"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Yan káàdì tó wà ṣáájú"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "A yan ìránṣẹ́ {BULK_MESSAGES_MAX} tí ó tuntun jùlọ, èyí ni ó pọ̀ jù tí a lè fi ránṣẹ́ tàbí paarẹ́ lẹ́ẹ̀kan"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "A kò dáhùn ìbéèrè kámẹ́rà náà"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Orúkọ ìfọ̀rọ̀wérọ̀ lè jẹ́ àmì {CHAT_NAME_MAX_LENGTH} ní pípọ̀ jùlọ"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Orúkọ ìfọ̀rọ̀wérọ̀ kò lè ní < tàbí >"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Orúkọ ìfọ̀rọ̀wérọ̀ kò lè ní àwọn àmì ìṣètò tí a kò rí"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "ìbánisọ̀rọ̀ yìí"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Ìbánisọ̀rọ̀ yìí lè ti parẹ́ tàbí o kò ní àyè sí i"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Èyí yóò pa ìfiránṣẹ́ rẹ́ fún gbogbo ènìyàn, kò sì ṣeé dá padà."
@@ -3395,7 +3464,6 @@ msgstr "Ẹ̀rọ yìí (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "A ti pa ìfiránṣẹ́ yìí rẹ́"
 
@@ -3526,9 +3594,9 @@ msgstr "Orílẹ̀-èdè Amẹ́ríkà"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "O ti ní àwọn ìbánisọ̀rọ̀ pẹ̀lú:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "A ti pè ọ́ sí ìfọ̀rọ̀wérọ̀ yìí"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "O lè so fáìlì {CAPTIONS_MAX} mọ́ ìránṣẹ́ kan ní pípọ̀ jùlọ"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "O lè dárúkọ ènìyàn {MENTIONS_MAX} ní pípọ̀ jùlọ nínú ìránṣẹ́ kan"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

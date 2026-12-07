@@ -44,6 +44,7 @@ msgstr "(तपाईं)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[सेट छैन]"
@@ -51,14 +52,17 @@ msgstr "[सेट छैन]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} टाइप गर्दै हुनुहुन्छ...} other {{2} टाइप गर्दै हुनुहुन्छ...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} टाइप गर्दै हुनुहुन्छ...} one {{2} टाइप गर्दै हुनुहुन्छ...} other {{3} टाइप गर्दै हुनुहुन्छ...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {सन्देश मेटाउने हो?} other {# सन्देशहरू मेटाउने हो?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {सन्देश मेटाउने हो?} one {# सन्देशहरू मेटाउने हो?} other {# सन्देशहरू मेटाउने हो?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (तपाईंसहित)"
 msgid "{0} settings"
 msgstr "{0} सेटिङहरू"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {नवीनतम # सन्देश छानिए, एकैपटक फर्वार्ड वा मेटाउन सकिने अधिकतम} other {नवीनतम # सन्देश छानिए, एकैपटक फर्वार्ड वा मेटाउन सकिने अधिकतम}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {तपाईं एउटा सन्देशमा बढीमा # फाइल संलग्न गर्न सक्नुहुन्छ} other {तपाईं एउटा सन्देशमा बढीमा # फाइल संलग्न गर्न सक्नुहुन्छ}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {नाम # वर्ण वा सोभन्दा कम हुनुपर्छ} other {नाम # वर्ण वा सोभन्दा कम हुनुपर्छ}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {कुराकानीको नाम बढीमा # अक्षरको हुन सक्छ} other {कुराकानीको नाम बढीमा # अक्षरको हुन सक्छ}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#दि} other {#दि}}"
@@ -141,6 +161,10 @@ msgstr "{from} देखि {to} सम्म"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {थप # फाइल देखाउनुहोस्} other {थप # फाइलहरू देखाउनुहोस्}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {तपाईं एउटा सन्देशमा बढीमा # जनालाई उल्लेख गर्न सक्नुहुन्छ} other {तपाईं एउटा सन्देशमा बढीमा # जनालाई उल्लेख गर्न सक्नुहुन्छ}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "{name} साथीहरूबाट मात्र च्याट स्वीकार गर्नुहुन्छ।"
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, one {अडियो नभएको # फाइ�
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} {categoryLabel} श्रेणीमा सारियो"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {बाँकी # मध्ये {count} थपियो} other {बाँकी # मध्ये {count} थपियो}}; {failed, plural, one {# थप्न सकिएन} other {# थप्न सकिएन}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "अवस्थित सूचनाहरूमा थप्नुह�
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "दृश्य थप्नुहोस्"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "बाँकी {0} मध्ये {added} थपियो; {1} थप्न सकिएन"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "क्यामेरा उपलब्ध छैन"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "च्याट"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "च्याट सिर्जना गरियो"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "च्याट मेटाइयो"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "च्याट नपढिएको रूपमा चिन्ह लगाइयो"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "च्याटको नाम"
@@ -804,6 +830,11 @@ msgstr "समय छान्नुहोस्"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "भाषा छनोट गर्नुहोस्"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "वर्ग"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "नयाँ च्याट सिर्जना गर्नुहो
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "च्याट सिर्जना गर्नुहोस्"
 
@@ -1053,6 +1085,7 @@ msgstr "{field} सिर्जना गरियो"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "च्याट सिर्जना गर्दै..."
 
@@ -1115,6 +1148,7 @@ msgstr "पूर्वनिर्धारित क्रमबद्ध"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "मेटाउनुहोस्"
 msgid "Delete attachment"
 msgstr "एट्याचमेन्ट मेटाउनुहोस्"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "मेटाइयो"
 msgid "Deleted {field}"
 msgstr "{field} मेटाइयो"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "च्याट मेट्दै..."
@@ -1303,6 +1339,10 @@ msgstr "डाउनलोड असफल भयो"
 msgid "Draft"
 msgstr "मस्यौदा"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "द्वारा नक्कल गरिएको"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "डिस्लेक्सिया-मैत्रीपूर्ण"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "सम्पादन"
 
@@ -1405,6 +1446,10 @@ msgstr "त्रुटि"
 msgid "Every minute"
 msgstr "हरेक मिनेट"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "अरू सबैले यो च्याट छोडिसकेका छन्"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "सन्देश कपी गर्न सकिएन"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "च्याट सिर्जना गर्न असफल"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "वस्तु सिर्जना गर्न असफल"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "अस्वीकार गर्न असफल"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "मेटाउन असफल"
@@ -1474,6 +1525,7 @@ msgstr "मेटाउन असफल"
 msgid "Failed to delete attachment"
 msgstr "एट्याचमेन्ट मेटाउन असफल"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "च्याट मेटाउन असफल"
@@ -1486,6 +1538,7 @@ msgstr "टिप्पणी मेटाउन असफल"
 msgid "Failed to delete link"
 msgstr "लिङ्क मेटाउन असफल"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "सन्देश सम्पादन गर्न सकिएन"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "हट"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "आईडी"
 
@@ -1850,6 +1905,10 @@ msgstr "च्याट छोड्दै..."
 msgid "Left chat"
 msgstr "च्याट छोडियो"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "केवल अक्षर, अङ्क, हाइफन र अन्डरस्कोर"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "अक्षर, अङ्क, खाली ठाउँ, योजक चिह्न र स्ल्यास मात्र"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "मन पर्यो"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "लिङ्कहरू"
@@ -2070,9 +2131,19 @@ msgstr "सोमबार"
 msgid "Month"
 msgstr "महिना"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "थप कार्यहरू"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "थप विकल्पहरू"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "यहाँ सार्नुहोस्"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "नाममा < वा > वर्णहरू हुन सक्द�
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "नाम आवश्यक छ"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "नाम {CHAT_NAME_MAX_LENGTH} वर्ण वा सोभन्दा कम हुनुपर्छ"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "कुनै भ्यु छैन"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "सम्झना"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "दोहोरिन्छ"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "जवाफ दिनुहोस्"
@@ -2766,7 +2836,7 @@ msgstr "जवाफ दिनुहोस्"
 msgid "Reply in thread"
 msgstr "थ्रेडमा जवाफ दिनुहोस्"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "{0} लाई जवाफ"
@@ -2851,6 +2921,7 @@ msgstr "शनिबार"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "सुरक्षित गर्नुहोस्"
 
@@ -2994,10 +3065,6 @@ msgstr "व्यक्ति छान्नुहोस्"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "अघिल्लो कार्ड चयन गर्नुहोस्"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "नवीनतम {BULK_MESSAGES_MAX} सन्देश छानिए, एकैपटक फर्वार्ड वा मेटाउन सकिने अधिकतम"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "क्यामेरा अनुरोधको जवाफ आएन"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "कुराकानीको नाम बढीमा {CHAT_NAME_MAX_LENGTH} अक्षरको हुन सक्छ"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "कुराकानीको नाममा < वा > हुन सक्दैन"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "च्याटको नाममा अदृश्य ढाँचा वर्णहरू हुन सक्दैनन्"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "यो च्याट"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "यो च्याट मेटाइएको हुन सक्छ वा तपाईंसँग पहुँच छैन"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "यसले सबैका लागि सन्देश मेटाउँछ र पूर्ववत गर्न सकिँदैन।"
@@ -3395,7 +3464,6 @@ msgstr "यो उपकरण (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "यो सन्देश मेटाइयो"
 
@@ -3526,9 +3594,9 @@ msgstr "संयुक्त राज्य अमेरिका"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "तपाईंसँग पहिले नै यिनीहरूस
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "तपाईंलाई यो कुराकानीमा निमन्त्रणा गरिएको छ"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "तपाईं एउटा सन्देशमा बढीमा {CAPTIONS_MAX} फाइल संलग्न गर्न सक्नुहुन्छ"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "तपाईं एउटा सन्देशमा बढीमा {MENTIONS_MAX} जनालाई उल्लेख गर्न सक्नुहुन्छ"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

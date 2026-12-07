@@ -4,7 +4,14 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { useRef, useEffect } from 'react'
 import { useLingui } from '@lingui/react/macro'
-import { IconButton, Input, cn, getErrorMessage, useFormat } from '@mochi/web'
+import {
+  IconButton,
+  Input,
+  cn,
+  getErrorMessage,
+  isComposing,
+  useFormat,
+} from '@mochi/web'
 import { ChevronDown, ChevronUp, Search, X } from 'lucide-react'
 
 interface ChatSearchHeaderProps {
@@ -64,6 +71,8 @@ export function ChatSearchHeader({
             className='ps-10'
             autoFocus
             onKeyDown={(e) => {
+              // An Enter an input method is composing with is its own.
+              if (isComposing(e)) return
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()
                 onNewer()

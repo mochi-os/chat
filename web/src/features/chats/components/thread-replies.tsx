@@ -5,6 +5,7 @@
 import type { MouseEvent } from 'react'
 import { Plural } from '@lingui/react/macro'
 import type { ChatMessage } from '@/api/chats'
+import { mentionText } from '../utils'
 import { MessageAttachments } from './message-attachments'
 import { SealedText } from './sealed-text'
 
@@ -64,7 +65,7 @@ export function ThreadReplies({
             </span>
             {answer.body ? (
               <span className='block whitespace-pre-wrap'>
-                {answer.body.replace(/@\[([^\]]+)\]/g, '@$1')}
+                {mentionText(answer.body)}
               </span>
             ) : answer.encrypted && !answer.attachments?.length ? (
               <span className='block italic opacity-80'>

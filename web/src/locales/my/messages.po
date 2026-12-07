@@ -44,6 +44,7 @@ msgstr "(သင်)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[မသတ်မှတ်ရသေး]"
@@ -51,14 +52,17 @@ msgstr "[မသတ်မှတ်ရသေး]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} စာရိုက်နေသည်...} other {{2} စာရိုက်နေကြသည်...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} စာရိုက်နေသည်...} other {{3} စာရိုက်နေကြသည်...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, other {မက်ဆေ့ဂျ် # ခု ဖျက်မလား?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {မက်ဆေ့ဂျ်ကို ဖျက်မလား?} other {မက်ဆေ့ဂျ် # ခု ဖျက်မလား?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (သင့်အပါအဝင်)"
 msgid "{0} settings"
 msgstr "{0} ဆက်တင်များ"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, other {နောက်ဆုံး မက်ဆေ့ဂျ် # ခုကို ရွေးထားသည်၊ တစ်ကြိမ်တည်း ထပ်ဆင့်ပို့ သို့မဟုတ် ဖျက်နိုင်သည့် အများဆုံးဖြစ်သည်}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, other {မက်ဆေ့ဂျ်တစ်ခုတွင် အများဆုံး ဖိုင် # ခု ပူးတွဲနိုင်သည်}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, other {အမည်သည် စာလုံး # လုံး သို့မဟုတ် ထို့ထက်နည်းရမည်}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, other {စကားပြောခန်းအမည်သည် အများဆုံး စာလုံး # လုံး ဖြစ်နိုင်သည်}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#ရ} other {#ရ}}"
@@ -141,6 +161,10 @@ msgstr "{from} မှ {to}"
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, other {နောက်ထပ် ဖိုင် # ခု ပြရန်}}"
 
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, other {မက်ဆေ့ဂျ်တစ်ခုတွင် အများဆုံး # ဦးကို ဖော်ပြနိုင်သည်}}"
+
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
 msgstr "{name} သည် သူငယ်ချင်းများထံမှ ချတ်များကိုသာ လက်ခံသည်။"
@@ -170,6 +194,10 @@ msgstr "{skippedCount, plural, other {အသံမဟုတ်သော ဖိ�
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} ကို {categoryLabel} အမျိုးအစားသို့ ရွှေ့လိုက်ပါပြီ"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, other {ကျန်ရှိသော # ဦးအနက် {count} ဦး ထည့်ပြီး}}၊ {failed, plural, other {# ဦးကို မထည့်နိုင်ပါ}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -322,12 +350,6 @@ msgstr "ရှိပြီးသား အကြောင်းကြားခ�
 #: ../../../lib/web/src/components/view-tabs.tsx
 msgid "Add view"
 msgstr "ကြည့်ရှုမှု ထည့်မည်"
-
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "ကျန်ရှိသော {0} ဦးအနက် {added} ဦး ထည့်ပြီး၊ {1} ဦးကို မထည့်နိုင်ပါ"
 
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
@@ -631,6 +653,7 @@ msgstr "ကင်မရာ မရနိုင်ပါ"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +720,11 @@ msgid "Chat"
 msgstr "စကားပြောခန်း"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "စကားပြောခန်း ဖန်တီးပြီး"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "စကားပြောခန်း ဖျက်ပြီး"
@@ -717,6 +742,7 @@ msgid "Chat marked as unread"
 msgstr "ချတ်ကို မဖတ်ရသေးအဖြစ် မှတ်သားပြီးပါပြီ"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "စကားပြောခန်း အမည်"
@@ -804,6 +830,11 @@ msgstr "အချိန် ရွေးပါ"
 #: ../../../lib/web/src/components/language-picker.tsx
 msgid "Choose language"
 msgstr "ဘာသာစကား ရွေးချယ်ပါ"
+
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "အတန်းအစား"
 
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
@@ -1034,6 +1065,7 @@ msgstr "စကားပြောခန်းအသစ်တစ်ခု ဖန�
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "စကားပြောခန်း ဖန်တီးမည်"
 
@@ -1053,6 +1085,7 @@ msgstr "{field} ကို ဖန်တီးခဲ့သည်"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "ချတ် ဖန်တီးနေသည်..."
 
@@ -1115,6 +1148,7 @@ msgstr "မူရင်း စီစဉ်မှု"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1158,7 @@ msgstr "ဖျက်မည်"
 msgid "Delete attachment"
 msgstr "ပူးတွဲဖိုင် ဖျက်မည်"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1182,6 +1217,7 @@ msgstr "ဖျက်ခဲ့သည်"
 msgid "Deleted {field}"
 msgstr "{field} ကို ဖျက်ခဲ့သည်"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "ချတ်ကို ဖျက်နေသည်..."
@@ -1303,6 +1339,10 @@ msgstr "ဒေါင်းလုဒ် မအောင်မြင်ပါ"
 msgid "Draft"
 msgstr "မူကြမ်း"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "ထပ်ပွားသူ"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1360,7 @@ msgstr "စာဖတ်ရခက်သူများအတွက်ရိုး
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "တည်းဖြတ်"
 
@@ -1405,6 +1446,10 @@ msgstr "အမှား"
 msgid "Every minute"
 msgstr "မိနစ်တိုင်း"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "အခြားသူအားလုံး ဤချက်ကို ထွက်သွားပြီ"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1497,13 @@ msgstr "မက်ဆေ့ဂျ်ကို ကူးယူ၍ မရပါ"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "စကားပြော ဖန်တီး၍ မရပါ"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "ပစ္စည်း ဖန်တီး၍ မရပါ"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1516,7 @@ msgid "Failed to decline"
 msgstr "ငြင်းပယ်၍ မရပါ"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "ဖျက်၍ မရပါ"
@@ -1474,6 +1525,7 @@ msgstr "ဖျက်၍ မရပါ"
 msgid "Failed to delete attachment"
 msgstr "တွဲဖက်ဖိုင် ဖျက်၍ မရပါ"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "စကားပြော ဖျက်၍ မရပါ"
@@ -1486,6 +1538,7 @@ msgstr "မှတ်ချက် ဖျက်၍ မရပါ"
 msgid "Failed to delete link"
 msgstr "လင့် ဖျက်၍ မရပါ"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "စာကို ပြင်ဆင်၍မရပါ"
@@ -1726,6 +1779,8 @@ msgid "Hot"
 msgstr "လူကြိုက်များ"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1905,10 @@ msgstr "ချတ်မှ ထွက်နေသည်..."
 msgid "Left chat"
 msgstr "စကားပြောမှ ထွက်ပြီးပါပြီ"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "စာလုံး၊ ဂဏန်း၊ တုံးတို နှင့် အောက်မျဉ်းများသာ"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "စာလုံး၊ ဂဏန်း၊ နေရာလွတ်၊ တံစက်ခြစ် နှင့် မျဉ်းစောင်းများသာ"
@@ -1863,6 +1922,8 @@ msgid "Like"
 msgstr "နှစ်သက်"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "လင့်များ"
@@ -2070,9 +2131,19 @@ msgstr "တနင်္လာ"
 msgid "Month"
 msgstr "လ"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "ပိုလုပ်ဆောင်ချက်များ"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "နောက်ထပ် ရွေးချယ်စရာများ"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "သို့ ရွှေ့ရန်"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2105,10 +2176,6 @@ msgstr "အမည်တွင် < သို့မဟုတ် > စာလုံ
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "အမည် လိုအပ်သည်"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "အမည်သည် စာလုံး {CHAT_NAME_MAX_LENGTH} လုံး သို့မဟုတ် ထို့ထက်နည်းရမည်"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2286,6 +2353,7 @@ msgstr "view များ မရှိ"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2664,6 +2732,7 @@ msgstr "သတိပေးချက်"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2757,6 +2826,7 @@ msgstr "ထပ်ခါထပ်ခါ ဖြစ်သည်"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "ပြန်ကြား"
@@ -2766,7 +2836,7 @@ msgstr "ပြန်ကြား"
 msgid "Reply in thread"
 msgstr "စကားဝိုင်းတွင် ပြန်ကြားရန်"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "{0} သို့ ပြန်ကြား"
@@ -2851,6 +2921,7 @@ msgstr "စနေနေ့"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "သိမ်းမည်"
 
@@ -2994,10 +3065,6 @@ msgstr "လူရွေးပါ"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "ယခင်ကတ်ကို ရွေးပါ"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "နောက်ဆုံး မက်ဆေ့ဂျ် {BULK_MESSAGES_MAX} ခုကို ရွေးထားသည်၊ တစ်ကြိမ်တည်း ထပ်ဆင့်ပို့ သို့မဟုတ် ဖျက်နိုင်သည့် အများဆုံးဖြစ်သည်"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3295,13 +3362,14 @@ msgid "The camera request was not answered"
 msgstr "ကင်မရာ တောင်းဆိုမှုကို မဖြေကြားခဲ့ပါ"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "စကားပြောခန်းအမည်သည် အများဆုံး စာလုံး {CHAT_NAME_MAX_LENGTH} လုံး ဖြစ်နိုင်သည်"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "စကားပြောခန်းအမည်တွင် < သို့မဟုတ် > မပါဝင်ရ"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "ချက်အမည်တွင် မမြင်ရသော ဖော်မတ်စာလုံးများ မပါရပါ"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3377,6 +3445,7 @@ msgstr "ဤ chat"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "ဤ chat ကို ဖျက်ထားနိုင်သည် သို့မဟုတ် သင်ဝင်ခွင့်မရှိနိုင်ပါ"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "၎င်းသည် မက်ဆေ့ဂျ်ကို လူတိုင်းအတွက် ဖျက်ပစ်မည်ဖြစ်ပြီး ပြန်ပြင်၍ မရပါ။"
@@ -3395,7 +3464,6 @@ msgstr "ဤကိရိယာ (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "ဤမက်ဆေ့ဂျ်ကို ဖျက်လိုက်ပါပြီ"
 
@@ -3526,9 +3594,9 @@ msgstr "အမေရိကန်ပြည်ထောင်စု"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3712,14 +3780,6 @@ msgstr "သင် chat ရှိနှင့်ပြီး မိတ်ဆွ�
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "သင့်ကို ဤစကားပြောခန်းသို့ ဖိတ်ကြားထားသည်"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "မက်ဆေ့ဂျ်တစ်ခုတွင် အများဆုံး ဖိုင် {CAPTIONS_MAX} ခု ပူးတွဲနိုင်သည်"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "မက်ဆေ့ဂျ်တစ်ခုတွင် အများဆုံး {MENTIONS_MAX} ဦးကို ဖော်ပြနိုင်သည်"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

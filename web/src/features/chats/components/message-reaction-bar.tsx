@@ -58,7 +58,9 @@ export function MessageReactionPicker({
           ? createPortal(
               <div
                 aria-hidden='true'
-                className='fixed inset-0 z-[59] md:hidden'
+                // Under the picker, over any open modal (a thread panel, a
+                // dialog), so a tap beside the picker closes it there too.
+                className='fixed inset-0 z-[calc(var(--z-popover)-1)] md:hidden'
                 onPointerDown={(e) => {
                   e.preventDefault()
                   e.stopPropagation()

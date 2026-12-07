@@ -196,3 +196,68 @@ describe('a message read from a device to warn of', () => {
     expect(screen.getAllByText(/Sent from a device/)).toHaveLength(2)
   })
 })
+
+// A quote card's pictures come from this server, which fetched them, never
+// from the quoted post's host, which a reader's browser loading them would
+// tell who read the message and when (#690).
+describe('a mention of a name holding ] or a backslash', () => {
+  it('shows the name whole, in the bubble and in its thread replies', () => {
+    const token = '@[Ann \\] x\\\\y]'
+    const mentioning = {
+      ...root(1),
+      body: `${token} look`,
+      answers: [{ ...answer('r1', 1700000100), body: `${token} too` }],
+    } as ChatMessage
+    render(list([mentioning], () => {}))
+    expect(screen.getByText('@Ann ] x\\y')).toBeInTheDocument()
+    expect(screen.getByText('@Ann ] x\\y too')).toBeInTheDocument()
+  })
+})
+
+describe('the reaction picker', () => {
+  it('closes on a tap beside it from above an open modal, below the picker', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider i18n={i18n}>
+          <ChatMessageList
+            chatId='c1'
+            messagesQuery={query}
+            chatMessages={[message('m1', 'React to this')]}
+            isLoadingMessages={false}
+            messagesError={null}
+            currentUserIdentity='me'
+            isGroupChat={false}
+            onReact={() => {}}
+          />
+        </I18nProvider>
+      </QueryClientProvider>
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Add reaction' }))
+    const catcher = document.body.querySelector('[aria-hidden="true"].fixed.inset-0')
+    // The modal level is --z-modal (60), the picker's --z-popover (65).
+    expect(catcher?.className).toContain('z-[calc(var(--z-popover)-1)]')
+  })
+})
+
+describe('a quote card', () => {
+  it("draws its pictures from the chat's own address, not the post's host", () => {
+    const quoted = {
+      ...message('m9', 'see https://social.example/@ann/1'),
+      quote: {
+        network: 'fediverse',
+        url: 'https://social.example/@ann/1',
+        text: 'The quoted post',
+        image: 'https://media.example/picture.png',
+        author: {
+          name: 'Ann',
+          address: '@ann@social.example',
+          avatar: 'https://media.example/avatar.png',
+        },
+      },
+    } as unknown as ChatMessage
+    const { container } = render(list([quoted], () => {}))
+    expect(screen.getByText('The quoted post')).toBeInTheDocument()
+    expect(container.innerHTML).not.toContain('media.example')
+    expect(container.innerHTML).toContain('/c1/-/m9/quote/image')
+  })
+})
