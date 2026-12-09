@@ -850,10 +850,14 @@ export function Chats() {
   const { progress: sendProgress, upload } = useUploadProgress()
 
   const sendMessageMutation = useSendMessageMutation({
-    onError: (error) => {
+    onError: (error, sent) => {
       if (!isAttachmentPayloadTooLargeError(error)) return
       toast.error(
-        getSendAttachmentErrorMessage(error, sendAttachmentErrorMessages)
+        getSendAttachmentErrorMessage(
+          error,
+          sendAttachmentErrorMessages,
+          sent.attachments?.length ?? 0
+        )
       )
     },
   })
@@ -1128,7 +1132,8 @@ export function Chats() {
             key: unsentKey.current++,
             error: getSendAttachmentErrorMessage(
               error,
-              sendAttachmentErrorMessages
+              sendAttachmentErrorMessages,
+              outgoing.attachments.length
             ),
             encryption: extractStatus(error) === ENCRYPTION_REFUSED,
           },
@@ -1279,7 +1284,8 @@ export function Chats() {
   const sendAttachmentErrorMessage = sendMessageMutation.error
     ? getSendAttachmentErrorMessage(
         sendMessageMutation.error,
-        sendAttachmentErrorMessages
+        sendAttachmentErrorMessages,
+        sendMessageMutation.variables?.attachments?.length ?? 0
       )
     : null
   // A send refused for want of encryption, back in the composer, may go
