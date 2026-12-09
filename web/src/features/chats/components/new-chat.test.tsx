@@ -8,7 +8,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewChat, friendRequest, refusal, unset } from './new-chat'
 
-const STRANGER = '1sfEACmTnQhBVgquGhaCs8Jw4SXKF9XY2apnUwJ63duq2QSxh5'
+const STRANGER = '1TestEntityAbcdefghijkmnopqrstuvwxyz23456789ABCDEF'
 
 const calls = vi.hoisted(() => ({
   create: vi.fn(),

@@ -525,3 +525,38 @@ describe('signals and threads (phase 22)', () => {
     expect(invalidate).not.toHaveBeenCalled()
   })
 })
+
+// A thread open in its panel holds its replies in a query of its own: an edit
+// or a deletion of one of them reaches it there, not only the timeline (#691).
+describe('a thread open in its panel', () => {
+  const open = () => {
+    const client = seeded()
+    client.setQueryData(chatKeys.thread('c1', 'm1'), {
+      pages: [{ messages: [{ ...message('r1'), thread: 'm1' }], more: false, cursor: null }],
+      pageParams: [undefined],
+    })
+    return client
+  }
+  const reply = (client: QueryClient) =>
+    client.getQueryData<{ pages: GetMessagesResponse[] }>(chatKeys.thread('c1', 'm1'))?.pages[0]
+      .messages[0]
+
+  it('takes an edit of a reply', () => {
+    const client = open()
+    handleWebsocketEvent(
+      'c1',
+      { event: 'edit', message: 'r1', body: 'changed', edited: 5, thread: 'm1' },
+      client,
+      'me'
+    )
+    expect(reply(client)?.body).toBe('changed')
+    expect(reply(client)?.edited).toBe(5)
+  })
+
+  it('takes a deletion of a reply', () => {
+    const client = open()
+    handleWebsocketEvent('c1', { event: 'delete', message: 'r1', thread: 'm1' }, client, 'me')
+    expect(reply(client)?.deleted).toBe(true)
+    expect(reply(client)?.body).toBe('')
+  })
+})

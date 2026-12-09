@@ -44,6 +44,7 @@ msgstr "(та)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[тогтоогоогүй]"
@@ -51,14 +52,17 @@ msgstr "[тогтоогоогүй]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} бичиж байна...} other {{2} бичиж байна...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} бичиж байна...} one {{2} бичиж байна...} other {{3} бичиж байна...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {Мессежийг устгах уу?} other {# мессеж устгах уу?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Мессежийг устгах уу?} one {# мессеж устгах уу?} other {# мессеж устгах уу?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -75,7 +79,7 @@ msgstr "{0, plural, one {# мессежийн түлхүүр сэргээгдл�
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, one {# үр дүн} other {# үр дүн}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedIds.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (таныг оруулаад)"
 msgid "{0} settings"
 msgstr "{0}-н тохиргоо"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {Хамгийн сүүлийн # мессежийг сонголоо — нэг дор дамжуулах эсвэл устгах боломжтой дээд хэмжээ} other {Хамгийн сүүлийн # мессежийг сонголоо — нэг дор дамжуулах эсвэл устгах боломжтой дээд хэмжээ}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {Нэг мессежид хамгийн ихдээ # файл хавсаргаж болно} other {Нэг мессежид хамгийн ихдээ # файл хавсаргаж болно}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Нэр # тэмдэгтээс хэтрэхгүй байх ёстой} other {Нэр # тэмдэгтээс хэтрэхгүй байх ёстой}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Чатын нэр хамгийн ихдээ # тэмдэгт байж болно} other {Чатын нэр хамгийн ихдээ # тэмдэгт байж болно}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#ө} other {#ө}}"
@@ -127,10 +147,6 @@ msgstr "{day}, {from} - {to}"
 msgid "{earlier, plural, one {# earlier reply} other {# earlier replies}}"
 msgstr "{earlier, plural, one {# өмнөх хариу} other {# өмнөх хариу}}"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "{entityLabel} нэр"
-
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/tooltip.ts
@@ -140,6 +156,10 @@ msgstr "{from} - {to}"
 #: src/features/chats/components/message-attachments.tsx
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Дахиад # файл харуулах} other {Дахиад # файл харуулах}}"
+
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {Нэг мессежид хамгийн ихдээ # хүнийг дурдаж болно} other {Нэг мессежид хамгийн ихдээ # хүнийг дурдаж болно}}"
 
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
@@ -170,6 +190,10 @@ msgstr "{skippedCount, plural, one {Аудио биш # файлыг алгас�
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} {categoryLabel} ангилал руу шилжүүлэгдлээ"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {Үлдсэн # хүнээс {count}-г нэмлээ} other {Үлдсэн # хүнээс {count}-г нэмлээ}}; {failed, plural, one {#-г нэмж чадсангүй} other {#-г нэмж чадсангүй}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -323,12 +347,6 @@ msgstr "Одоогийн мэдэгдэлд нэмэх"
 msgid "Add view"
 msgstr "Харагдац нэмэх"
 
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Үлдсэн {0} хүнээс {added}-г нэмлээ; {1}-г нэмж чадсангүй"
-
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
 #: src/features/chats/components/new-chat.tsx
@@ -372,10 +390,6 @@ msgstr "Өдөржин"
 msgid "All your friends are already in this chat"
 msgstr "Бүх найзууд аль хэдийн энэ чатад байна"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "Хүн бүр {entityLabel} хайж болохыг зөвшөөрөх"
-
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Allow sort by"
 msgstr "Дараах байдлаар эрэмбэлэхийг зөвшөөрөх"
@@ -383,6 +397,11 @@ msgstr "Дараах байдлаар эрэмбэлэхийг зөвшөөрө�
 #: src/features/chats/constants/reactions.ts
 msgid "Amazed"
 msgstr "Гайхсан"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "Хув"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -558,10 +577,18 @@ msgstr "Хамгийн түрүүнд ямар нэг зүйл хэлээрэй!
 msgid "Binary file not shown"
 msgstr "Хоёртын файлыг харуулахгүй"
 
-#: ../../../lib/web/src/components/member-list.tsx
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "Хар"
+
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "{name}-г блоклох"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "Гишүүнийг блоклох"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -578,6 +605,11 @@ msgstr "Найдвартай биш холбоос руу шилжихийг б�
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "Блокууд"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "Хөх"
 
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
@@ -631,6 +663,7 @@ msgstr "Камер ашиглах боломжгүй"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +730,11 @@ msgid "Chat"
 msgstr "Чат"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Чат үүссэн"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Чат устгагдсан"
@@ -717,6 +752,7 @@ msgid "Chat marked as unread"
 msgstr "Чатыг уншаагүй гэж тэмдэглэлээ"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Чатын нэр"
@@ -805,9 +841,15 @@ msgstr "Цаг сонгох"
 msgid "Choose language"
 msgstr "Хэл сонгох"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Анги"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -815,10 +857,6 @@ msgstr "Хэл сонгох"
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Clear"
 msgstr "Цэвэрлэх"
-
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Clear all"
-msgstr "Бүгдийг цэвэрлэх"
 
 #: ../../../lib/web/src/components/search-input.tsx
 #: src/components/layout/chat-list-filters.tsx
@@ -839,13 +877,9 @@ msgstr "Хаах"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "Навигацийг хаах"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "Самбарыг хаах"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -944,10 +978,6 @@ msgstr "Агуулга олдсонгүй."
 msgid "Content not modified"
 msgstr "Агуулга өөрчлөгдөөгүй"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "Контекст мэдээлэл ба дэлгэрэнгүй."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "Үргэлжлүүлэх"
@@ -1024,16 +1054,13 @@ msgstr "Тэр бүртгэлээр баталгаажуулж чадсангү�
 msgid "Create"
 msgstr "Үүсгэх"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "{entityLabel} үүсгэх"
-
 #: src/features/chats/components/new-chat.tsx
 msgid "Create a new chat"
 msgstr "Шинэ чат үүсгэх"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Чат үүсгэх"
 
@@ -1053,17 +1080,19 @@ msgstr "{field} үүсгэсэн"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Чат үүсгэж байна..."
-
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "Одоогийн байршил"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "Захиалгат"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "Цэнхэр"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1115,6 +1144,7 @@ msgstr "Үндсэн эрэмбэлэлт"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1154,7 @@ msgstr "Устгах"
 msgid "Delete attachment"
 msgstr "Хавсралт устгах"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1183,6 +1214,7 @@ msgid "Deleted {field}"
 msgstr "{field} устгасан"
 
 #: src/features/chats/index.tsx
+#: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Чатыг устгаж байна..."
 
@@ -1202,10 +1234,6 @@ msgstr "Буурахаар"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Description"
 msgstr "Тайлбар"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "Дэлгэрэнгүй самбар"
 
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1303,6 +1331,10 @@ msgstr "Татаж чадсангүй"
 msgid "Draft"
 msgstr "Ноорог"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Давхардуулсан"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1352,7 @@ msgstr "Дислексид зориулсан"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Засах"
 
@@ -1405,6 +1438,10 @@ msgstr "Алдаа"
 msgid "Every minute"
 msgstr "Минут бүр"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Бусад бүгд энэ чатаас гарсан"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1489,13 @@ msgstr "Мессежийг хуулж чадсангүй"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Чат үүсгэж чадсангүй"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Зүйл үүсгэж чадсангүй"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1508,7 @@ msgid "Failed to decline"
 msgstr "Татгалзаж чадсангүй"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Устгаж чадсангүй"
@@ -1474,6 +1517,7 @@ msgstr "Устгаж чадсангүй"
 msgid "Failed to delete attachment"
 msgstr "Хавсралт устгаж чадсангүй"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Чат устгаж чадсангүй"
@@ -1486,6 +1530,7 @@ msgstr "Сэтгэгдэл устгаж чадсангүй"
 msgid "Failed to delete link"
 msgstr "Холбоос устгаж чадсангүй"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Мессежийг засаж чадсангүй"
@@ -1693,6 +1738,11 @@ msgstr "Ерөнхий"
 msgid "Go back"
 msgstr "Буцах"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "Ногоон"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "Бүлэг"
@@ -1710,6 +1760,10 @@ msgstr "Бүлэг: {0}"
 msgid "Groups"
 msgstr "Бүлгүүд"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "Арван зургаатын код"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "Түүх"
@@ -1726,6 +1780,8 @@ msgid "Hot"
 msgstr "Хот"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1906,10 @@ msgstr "Чатаас гарч байна..."
 msgid "Left chat"
 msgstr "Чатаас гарсан"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Зөвхөн үсэг, тоо, зураас болон доогуур зураас"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Зөвхөн үсэг, тоо, хоосон зай, зураас, ташуу зураас"
@@ -1863,6 +1923,8 @@ msgid "Like"
 msgstr "Таалагдсан"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Холбоосууд"
@@ -1967,6 +2029,7 @@ msgid "Members"
 msgstr "Гишүүд"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "Цэс"
 
@@ -2070,9 +2133,19 @@ msgstr "Даваа"
 msgid "Month"
 msgstr "Сар"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Илүү үйлдлүүд"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Бусад сонголтууд"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Шилжүүлэх"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2095,6 +2168,7 @@ msgstr "Хэд хэдэн хүн эдгээр нэртэй: {0}. Зөв хүнд
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name"
 msgstr "Нэр"
 
@@ -2105,10 +2179,6 @@ msgstr "Нэр < эсвэл > тэмдэгт агуулж болохгүй"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "Нэр шаардлагатай"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Нэр {CHAT_NAME_MAX_LENGTH} тэмдэгтээс хэтрэхгүй байх ёстой"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2282,6 +2352,7 @@ msgstr "Үзэлт алга"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2352,10 +2423,6 @@ msgstr "Дугаар"
 msgid "Older match"
 msgstr "Илүү хуучин илэрц"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "Асаалттай"
-
 #: src/features/chats/index.tsx
 msgctxt "presence"
 msgid "Online"
@@ -2381,7 +2448,6 @@ msgstr "Чатны үйлдлүүдийг нээх"
 msgid "Open menu"
 msgstr "Цэс нээх"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "Навигац нээх"
@@ -2416,6 +2482,11 @@ msgstr "Сонголтын нэр"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "Сонголтууд"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "Улбар шар"
 
 #: src/features/chats/components/message-quote.tsx
 msgid "Original message"
@@ -2484,6 +2555,11 @@ msgstr "Зураг эсвэл видео"
 msgid "Pin chat"
 msgstr "Чат бэхлэх"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "Ягаан"
+
 #: src/features/chats/components/audio-player.tsx
 msgid "Play audio"
 msgstr "Аудио тоглуулах"
@@ -2546,6 +2622,10 @@ msgstr "Нууцлал"
 #: ../../../lib/web/src/components/ui/upload-progress.tsx
 msgid "Processing…"
 msgstr "Боловсруулж байна…"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "Промпт анхдагчид буцаагдлаа"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
@@ -2623,6 +2703,11 @@ msgstr "Сэргээлтийг тохируулж чадсангүй"
 msgid "Recovery key"
 msgstr "Сэргээх түлхүүр"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "Улаан"
+
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
 msgstr "Нэвтрэх рүү дахин чиглүүлж байна."
@@ -2660,6 +2745,7 @@ msgstr "Сануулга"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2671,14 +2757,7 @@ msgstr "Хасах"
 msgid "Remove {0}"
 msgstr "{0} хасах"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "{0} шүүлтүүр хасах"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2721,6 +2800,10 @@ msgstr "Зүйл хасах"
 msgid "Remove link"
 msgstr "Холбоосыг хасах"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "Гишүүн хасах"
+
 #: src/features/chats/components/audio-player.tsx
 msgid "Remove voice note"
 msgstr "Дуут тэмдэглэлийг устгах"
@@ -2753,6 +2836,7 @@ msgstr "Давтагдана"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Хариулах"
@@ -2762,7 +2846,7 @@ msgstr "Хариулах"
 msgid "Reply in thread"
 msgstr "Хэлхээнд хариулах"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "{0}-д хариу"
@@ -2823,12 +2907,9 @@ msgid "RSS access revoked"
 msgstr "RSS хандалтыг хүчингүй болголоо"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "RSS фид"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "RSS URL түр санах ой руу хуулагдсан"
 
 #: src/features/chats/constants/reactions.ts
 msgid "Sad"
@@ -2847,6 +2928,7 @@ msgstr "Бямба"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Хадгалах"
 
@@ -2862,7 +2944,6 @@ msgstr "Хадгалж байна..."
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2989,10 +3070,6 @@ msgstr "Хүн сонгох"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Өмнөх карт сонгох"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "Хамгийн сүүлийн {BULK_MESSAGES_MAX} мессежийг сонголоо — нэг дор дамжуулах эсвэл устгах боломжтой дээд хэмжээ"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3154,6 +3231,11 @@ msgstr "Гарч байна..."
 msgid "Single line of text only"
 msgstr "Зөвхөн нэг мөр текст"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "Шифер саарал"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
@@ -3250,6 +3332,11 @@ msgstr "Шошго 50 тэмдэгтээс ихгүй байх ёстой"
 msgid "Tags"
 msgstr "Тэгүүд"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr ""
+
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
 msgid "Tentative"
@@ -3290,13 +3377,14 @@ msgid "The camera request was not answered"
 msgstr "Камерын хүсэлтэд хариу ирсэнгүй"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Чатын нэр хамгийн ихдээ {CHAT_NAME_MAX_LENGTH} тэмдэгт байж болно"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Чатын нэрэнд < эсвэл > байж болохгүй"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Чатын нэрэнд үл харагдах форматын тэмдэгт байж болохгүй"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3372,6 +3460,7 @@ msgstr "энэ чат"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Энэ чат устгагдсан байж болно эсвэл та хандах эрхгүй байна"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Энэ нь мессежийг бүх хүнээс устгах бөгөөд буцаах боломжгүй."
@@ -3390,7 +3479,6 @@ msgstr "Энэ төхөөрөмж (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Энэ мессеж устгагдсан"
 
@@ -3416,13 +3504,6 @@ msgstr "Хаашаа"
 #: ../../../lib/web/src/components/layout/nav-group.tsx
 msgid "Toggle section"
 msgstr "Хэсгийг сэлгэх"
-
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "Хажуугийн самбарыг солих"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
@@ -3517,9 +3598,10 @@ msgstr "АНУ"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3627,6 +3709,11 @@ msgstr "Зүйлийн дэлгэрэнгүйг үзэх, засварлах"
 msgid "View controls"
 msgstr "Хяналт үзэх"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr ""
+
 #: src/features/chats/roles.ts
 msgid "Visitor"
 msgstr "Зочин"
@@ -3663,7 +3750,6 @@ msgid "Watch"
 msgstr "Үзэх"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "Үзсэн"
 
@@ -3679,6 +3765,11 @@ msgstr "Бид <0>{0}</0> хаяг руу баталгаажуулах код и
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "Лхагва гараг"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "Цагаан"
 
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
@@ -3703,14 +3794,6 @@ msgstr "Та аль хэдийн чаттай байна:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Таныг энэ ярианд урьсан байна"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Нэг мессежид хамгийн ихдээ {CAPTIONS_MAX} файл хавсаргаж болно"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "Нэг мессежид хамгийн ихдээ {MENTIONS_MAX} хүнийг дурдаж болно"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

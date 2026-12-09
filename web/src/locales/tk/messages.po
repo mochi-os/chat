@@ -44,6 +44,7 @@ msgstr "(siz)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[bellenilmedik]"
@@ -51,14 +52,17 @@ msgstr "[bellenilmedik]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} ýazýar...} other {{2} ýazýarlar...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} ýazýar...} one {{2} ýazýarlar...} other {{3} ýazýarlar...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {Habar pozulsynmy?} other {# habar pozulsynmy?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Habar pozulsynmy?} one {# habar pozulsynmy?} other {# habar pozulsynmy?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -75,7 +79,7 @@ msgstr "{0, plural, one {# habar açary dikeldildi} other {# habar açary dikeld
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, one {# netije} other {# netije}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedIds.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (sizi hem öz içine alýar)"
 msgid "{0} settings"
 msgstr "{0} sazlamalary"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {Iň täze # habar saýlandy, bu bir wagtda ugradyp ýa-da pozup boljak iň köp sany} other {Iň täze # habar saýlandy, bu bir wagtda ugradyp ýa-da pozup boljak iň köp sany}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {Bir habara iň köp # faýl goşup bilersiňiz} other {Bir habara iň köp # faýl goşup bilersiňiz}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {At iň köp # nyşandan ybarat bolmaly} other {At iň köp # nyşandan ybarat bolmaly}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {Söhbetiň ady iň köp # harp bolup biler} other {Söhbetiň ady iň köp # harp bolup biler}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#gün} other {#gün}}"
@@ -127,10 +147,6 @@ msgstr "{day}, {from} bilen {to} aralygy"
 msgid "{earlier, plural, one {# earlier reply} other {# earlier replies}}"
 msgstr "{earlier, plural, one {# öňki jogap} other {# öňki jogap}}"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "{entityLabel} ady"
-
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/tooltip.ts
@@ -140,6 +156,10 @@ msgstr "{from} bilen {to} aralygy"
 #: src/features/chats/components/message-attachments.tsx
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {Ýene # faýly görkez} other {Ýene # faýly görkez}}"
+
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {Bir habarda iň köp # adamy agzap bilersiňiz} other {Bir habarda iň köp # adamy agzap bilersiňiz}}"
 
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
@@ -170,6 +190,10 @@ msgstr "{skippedCount, plural, one {Audio bolmadyk # faýl geçirildi} other {Au
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} {categoryLabel} kategoriýasyna geçirildi"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {Galan # adamdan {count} goşuldy} other {Galan # adamdan {count} goşuldy}}; {failed, plural, one {# goşup bolmady} other {# goşup bolmady}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -323,12 +347,6 @@ msgstr "Bar bolan bildirişlere goşmak"
 msgid "Add view"
 msgstr "Görnüş goşmak"
 
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Galan {0} adamdan {added} goşuldy; {1} goşup bolmady"
-
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
 #: src/features/chats/components/new-chat.tsx
@@ -372,10 +390,6 @@ msgstr "Bütin gün"
 msgid "All your friends are already in this chat"
 msgstr "Ähli dostlaryňyz eýýäm bu söhbetdeşlikde"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "Islendik adama {entityLabel} gözlemäge rugsat ber"
-
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Allow sort by"
 msgstr "Tertipleşdirmäge rugsat bermek"
@@ -383,6 +397,11 @@ msgstr "Tertipleşdirmäge rugsat bermek"
 #: src/features/chats/constants/reactions.ts
 msgid "Amazed"
 msgstr "Geň galdy"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "Kähryba"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -558,10 +577,18 @@ msgstr "Ilkinji bolup bir zat ýazyň!"
 msgid "Binary file not shown"
 msgstr "Ikilik faýl görkezilmeýär"
 
-#: ../../../lib/web/src/components/member-list.tsx
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "Gara"
+
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "{name} petiklemek"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "Agzany petiklemek"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -578,6 +605,11 @@ msgstr "Ynamsyz baglanyşyga geçiş gabsaldy"
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "Bloklar"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "Gök"
 
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
@@ -631,6 +663,7 @@ msgstr "Kamera elýeterli däl"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +730,11 @@ msgid "Chat"
 msgstr "Söhbetdeşlik"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Söhbetdeşlik döredildi"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Söhbetdeşlik pozuldy"
@@ -717,6 +752,7 @@ msgid "Chat marked as unread"
 msgstr "Çat okalmadyk diýlip bellendi"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Söhbetdeşlik ady"
@@ -805,9 +841,15 @@ msgstr "Wagty saýlaň"
 msgid "Choose language"
 msgstr "Dil saýlaň"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Klass"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -815,10 +857,6 @@ msgstr "Dil saýlaň"
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Clear"
 msgstr "Arassalamak"
-
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Clear all"
-msgstr "Hemmesini arassalamak"
 
 #: ../../../lib/web/src/components/search-input.tsx
 #: src/components/layout/chat-list-filters.tsx
@@ -839,13 +877,9 @@ msgstr "Ýapmak"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "Nawigasiýany ýapmak"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "Paneli ýap"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -944,10 +978,6 @@ msgstr "Mazmun tapylmady."
 msgid "Content not modified"
 msgstr "Mazmun üýtgemedi"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "Kontekstual maglumat we jikme-jiklikler."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "Dowam etmek"
@@ -1024,16 +1054,13 @@ msgstr "Şol hasap bilen barlap bolmady. Täzeden synanyşyň."
 msgid "Create"
 msgstr "Döretmek"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "{entityLabel} döret"
-
 #: src/features/chats/components/new-chat.tsx
 msgid "Create a new chat"
 msgstr "Täze söhbetdeşlik döretmek"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Söhbetdeşlik döretmek"
 
@@ -1053,17 +1080,19 @@ msgstr "{field} döredildi"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Söhbet döredilýär..."
-
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "Häzirki ýer"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "Hususy"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "Açyk gök"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1115,6 +1144,7 @@ msgstr "Adaty tertipleşdirme"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1154,7 @@ msgstr "Pozmak"
 msgid "Delete attachment"
 msgstr "Goşundy pozmak"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1183,6 +1214,7 @@ msgid "Deleted {field}"
 msgstr "{field} pozuldy"
 
 #: src/features/chats/index.tsx
+#: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Söhbet pozulýar..."
 
@@ -1202,10 +1234,6 @@ msgstr "Kemelýän tertipde"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Description"
 msgstr "Düşündiriş"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "Jikme-jiklikler paneli"
 
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1303,6 +1331,10 @@ msgstr "Ýükläp almak başartmady"
 msgid "Draft"
 msgstr "Taslama"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Gaýtalanan tarapyndan"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1352,7 @@ msgstr "Disleksiýa uýgunlaşan"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "Düzet"
 
@@ -1405,6 +1438,10 @@ msgstr "Ýalňyşlyk"
 msgid "Every minute"
 msgstr "Her minut"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Beýlekileriň hemmesi bu söhbetdeşlikden çykdy"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1489,13 @@ msgstr "Habary göçürip bolmady"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Çat döredilmedi"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Element döredilmedi"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1508,7 @@ msgid "Failed to decline"
 msgstr "Ret edip bolmady"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "Pozulmady"
@@ -1474,6 +1517,7 @@ msgstr "Pozulmady"
 msgid "Failed to delete attachment"
 msgstr "Goşundy pozulmady"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Çat pozulmady"
@@ -1486,6 +1530,7 @@ msgstr "Teswir pozulmady"
 msgid "Failed to delete link"
 msgstr "Baglanyşyk pozulmady"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "Habary üýtgedip bolmady"
@@ -1693,6 +1738,11 @@ msgstr "Umumy"
 msgid "Go back"
 msgstr "Yza"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "Ýaşyl"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "Topar"
@@ -1710,6 +1760,10 @@ msgstr "Topar: {0}"
 msgid "Groups"
 msgstr "Toparlar"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "On altylyk kod"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "Taryh"
@@ -1726,6 +1780,8 @@ msgid "Hot"
 msgstr "Gyzgyn"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1850,6 +1906,10 @@ msgstr "Söhbetden çykylýar..."
 msgid "Left chat"
 msgstr "Çatdan çykyldy"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Diňe harplar, sanlar, defisler we aşaky çyzyklar"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Diňe harplar, sanlar, boşluklar, defisler we kese çyzyklar"
@@ -1863,6 +1923,8 @@ msgid "Like"
 msgstr "Halaýaryn"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Baglanyşyklar"
@@ -1967,6 +2029,7 @@ msgid "Members"
 msgstr "Agzalar"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "Menýu"
 
@@ -2070,9 +2133,19 @@ msgstr "Duşenbe"
 msgid "Month"
 msgstr "Aý"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Has köp hereket"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Goşmaça opsiýalar"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Göçür"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2095,6 +2168,7 @@ msgstr "Birnäçe adamda bu atlar bar: {0}. Dogry adama habar barmagy üçin ola
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name"
 msgstr "At"
 
@@ -2105,10 +2179,6 @@ msgstr "At < ýa-da > nyşanlaryny saklap bilmez"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "At hökmandyr"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "At {CHAT_NAME_MAX_LENGTH} nyşandan az bolmaly"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2282,6 +2352,7 @@ msgstr "Görnüşler ýok"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2352,10 +2423,6 @@ msgstr "Belgi"
 msgid "Older match"
 msgstr "Has köne netije"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "Açyk"
-
 #: src/features/chats/index.tsx
 msgctxt "presence"
 msgid "Online"
@@ -2381,7 +2448,6 @@ msgstr "Söhbet hereketlerini aç"
 msgid "Open menu"
 msgstr "Menýuny aç"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "Nawigasiýany aç"
@@ -2416,6 +2482,11 @@ msgstr "Wariantyň ady"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "Wariantlar"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "Mämişi"
 
 #: src/features/chats/components/message-quote.tsx
 msgid "Original message"
@@ -2484,6 +2555,11 @@ msgstr "Surat ýa-da wideo"
 msgid "Pin chat"
 msgstr "Çaty berkit"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "Gülgüne"
+
 #: src/features/chats/components/audio-player.tsx
 msgid "Play audio"
 msgstr "Audiony çal"
@@ -2546,6 +2622,10 @@ msgstr "Gizlinlik"
 #: ../../../lib/web/src/components/ui/upload-progress.tsx
 msgid "Processing…"
 msgstr "Işlenýär…"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "Soraw deslapky baha gaýtaryldy"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
@@ -2623,6 +2703,11 @@ msgstr "Dikeldişi sazlap bolmady"
 msgid "Recovery key"
 msgstr "Dikeldiş açary"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "Gyzyl"
+
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
 msgstr "Girişe gönükdirilýär."
@@ -2660,6 +2745,7 @@ msgstr "Ýatladyş"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2671,14 +2757,7 @@ msgstr "Aýyr"
 msgid "Remove {0}"
 msgstr "{0} aýyr"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "{0} süzgüjini aýyr"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2721,6 +2800,10 @@ msgstr "Elementi aýyr"
 msgid "Remove link"
 msgstr "Baglanyşygy aýyr"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "Agzany aýyr"
+
 #: src/features/chats/components/audio-player.tsx
 msgid "Remove voice note"
 msgstr "Ses belligini aýyr"
@@ -2753,6 +2836,7 @@ msgstr "Gaýtalanýar"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Jogap"
@@ -2762,7 +2846,7 @@ msgstr "Jogap"
 msgid "Reply in thread"
 msgstr "Pikir alyşmada jogap ber"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "{0} jogap ber"
@@ -2823,12 +2907,9 @@ msgid "RSS access revoked"
 msgstr "RSS elýeterliligi yzyna alyndy"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "RSS akymy"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "RSS URL bufer ýadyna göçürildi"
 
 #: src/features/chats/constants/reactions.ts
 msgid "Sad"
@@ -2847,6 +2928,7 @@ msgstr "Şenbe"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Saklamak"
 
@@ -2862,7 +2944,6 @@ msgstr "Saklanýar..."
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2989,10 +3070,6 @@ msgstr "Adam saýlaň"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Öňki kartoçkany saýla"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "Iň täze {BULK_MESSAGES_MAX} habar saýlandy, bu bir wagtda ugradyp ýa-da pozup boljak iň köp sany"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3154,6 +3231,11 @@ msgstr "Çykylýar..."
 msgid "Single line of text only"
 msgstr "Diňe bir setir tekst"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "Şifer çal"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
@@ -3250,6 +3332,11 @@ msgstr "Bellik iň köp 50 harp bolmaly"
 msgid "Tags"
 msgstr "Bellikler"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr ""
+
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
 msgid "Tentative"
@@ -3290,13 +3377,14 @@ msgid "The camera request was not answered"
 msgstr "Kamera haýyşyna jogap berilmedi"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Söhbetiň ady iň köp {CHAT_NAME_MAX_LENGTH} harp bolup biler"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Söhbetiň adynda < ýa-da > bolup bilmez"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Söhbetiň adynda görünmeýän formatlaýyş nyşanlary bolup bilmez"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3372,6 +3460,7 @@ msgstr "bu söhbetdeşlik"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Bu söhbetdeşlik pozulan bolup biler ýa-da rugsadyň ýok"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Bu habary hemmeler üçin pozýar we yzyna gaýtaryp bolmaýar."
@@ -3390,7 +3479,6 @@ msgstr "Bu enjam (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Bu habar pozuldy"
 
@@ -3416,13 +3504,6 @@ msgstr "Nirä"
 #: ../../../lib/web/src/components/layout/nav-group.tsx
 msgid "Toggle section"
 msgstr "Bölümi açyp/ýap"
-
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "Gapdal paneli çalşyr"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
@@ -3517,9 +3598,10 @@ msgstr "Birleşen Ştatlar"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3627,6 +3709,11 @@ msgstr "Element jikme-jikliklerini görkez we redaktirle"
 msgid "View controls"
 msgstr "Görnüş dolandyryşlary"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr ""
+
 #: src/features/chats/roles.ts
 msgid "Visitor"
 msgstr "Myhman"
@@ -3663,7 +3750,6 @@ msgid "Watch"
 msgstr "Synla"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "Synlandy"
 
@@ -3679,6 +3765,11 @@ msgstr "Biz <0>{0}</0> salgysyna tassyklaýyş kody iberdik. E-poçta salgyňyzy
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "Çarşenbe"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "Ak"
 
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
@@ -3703,14 +3794,6 @@ msgstr "Şular bilen eýýäm söhbetdeşlikleriň bar:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Siz bu söhbetdeşlige çagyryldyňyz"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Bir habara iň köp {CAPTIONS_MAX} faýl goşup bilersiňiz"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "Bir habarda iň köp {MENTIONS_MAX} adamy agzap bilersiňiz"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

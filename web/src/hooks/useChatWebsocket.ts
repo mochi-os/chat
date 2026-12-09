@@ -22,7 +22,11 @@ import {
   type ChatWebsocketMessagePayload,
   type WebsocketConnectionStatus,
 } from '@/lib/websocket-manager'
-import { chatKeys, invalidateChatsExceptChat } from '@/hooks/useChats'
+import {
+  chatKeys,
+  invalidateChatsExceptChat,
+  patchThreadMessages,
+} from '@/hooks/useChats'
 import { useWebsocketManager } from '@/hooks/useWebsocketManager'
 import { isReactionId } from '@/features/chats/constants/reactions'
 import { applyMessageEditLWW } from '@/features/chats/utils/message-edit-lww'
@@ -214,7 +218,7 @@ const patchMessageReactionFromWebsocket = (
 
 // How many of a thread's replies its root's bubble shows: the newest, as the
 // server sends them (THREAD_SHOWN in chat.star).
-export const THREAD_SHOWN = 3
+const THREAD_SHOWN = 3
 
 // Whether a root has earlier replies than its bubble shows.
 const capped = (message: ChatMessage) =>
@@ -327,6 +331,19 @@ const markMessageDeletedFromWebsocket = (
   if (reread) {
     void queryClient.invalidateQueries({ queryKey: chatKeys.messages(chatId) })
   }
+  // A thread open in its panel holds the message apart from the timeline.
+  patchThreadMessages(queryClient, chatId, (message) =>
+    message.id === messageId
+      ? {
+          ...message,
+          deleted: true,
+          body: '',
+          attachments: [],
+          reactions: {},
+          reaction: null,
+        }
+      : message
+  )
 }
 
 const patchMessageEditFromWebsocket = (
@@ -375,6 +392,12 @@ const patchMessageEditFromWebsocket = (
 
       return found ? { ...current, pages } : current
     }
+  )
+  // A thread open in its panel holds the message apart from the timeline.
+  patchThreadMessages(queryClient, chatId, (message) =>
+    message.id === messageId
+      ? applyMessageEditLWW(message, { body, edited, warning })
+      : message
   )
 }
 

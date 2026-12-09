@@ -9,8 +9,12 @@ import {
   useQuery,
 } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chatsApi } from '@/api/chats'
+import {
+  READ_SETTLE,
+  useChatRead,
+} from '@/features/chats/hooks/use-chat-read'
 import { useMarkChatReadMutation } from './useChats'
 
 vi.mock('@/api/chats', async (importOriginal) => {
@@ -235,5 +239,65 @@ describe('useMarkChatReadMutation', () => {
     expect(Object.getPrototypeOf(mutation.state.context)).not.toBe(
       Object.prototype
     )
+  })
+})
+
+// An open chat in a page nobody can see - a background tab, a minimised
+// window - reads nothing, and tells no sender a message was displayed; the
+// read waits for the page to be shown (#671).
+describe('useChatRead', () => {
+  function show(state: DocumentVisibilityState) {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => state,
+    })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    show('visible')
+  })
+
+  function mount(newest: number) {
+    const mark = vi.fn()
+    const clear = vi.fn()
+    const view = renderHook(
+      ({ newest }) =>
+        useChatRead({ chatId: 'c1', active: true, atBottom: true, newest, clear, mark }),
+      { initialProps: { newest } }
+    )
+    return { mark, view }
+  }
+
+  it('reads nothing while the page is hidden, and reads on its showing', () => {
+    show('hidden')
+    const { mark, view } = mount(100)
+    view.rerender({ newest: 200 })
+    act(() => {
+      vi.advanceTimersByTime(READ_SETTLE * 2)
+    })
+    expect(mark).not.toHaveBeenCalled()
+    act(() => show('visible'))
+    expect(mark).toHaveBeenCalledWith({ chatId: 'c1' })
+    act(() => {
+      vi.advanceTimersByTime(READ_SETTLE)
+    })
+    expect(mark).toHaveBeenLastCalledWith({ chatId: 'c1', read: 200 })
+  })
+
+  it('reads a message that arrives while the page is seen', () => {
+    show('visible')
+    const { mark, view } = mount(100)
+    expect(mark).toHaveBeenCalledWith({ chatId: 'c1' })
+    view.rerender({ newest: 200 })
+    act(() => {
+      vi.advanceTimersByTime(READ_SETTLE)
+    })
+    expect(mark).toHaveBeenLastCalledWith({ chatId: 'c1', read: 200 })
   })
 })

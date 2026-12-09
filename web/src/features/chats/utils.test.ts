@@ -6,8 +6,11 @@ import { describe, it, expect } from 'vitest'
 import {
   formatCountBadge,
   heldRoot,
+  keptMentions,
   matchRoot,
   matrixAddress,
+  mentionParts,
+  mentionText,
   resolveChatView,
   restoresInto,
   sendRefusal,
@@ -15,6 +18,35 @@ import {
   xmppAddress,
 } from './utils'
 import { MESSAGE_MAX_LENGTH, messageLength } from './constants/limits'
+
+// A name holding ] and a backslash, as its token writes it.
+const odd = { id: 'a', name: 'Ann ] x\\y' }
+const oddToken = '@[Ann \\] x\\\\y]'
+
+describe('mentions with ] or a backslash in the name', () => {
+  it('keeps a pick while the text holds its escaped token', () => {
+    const bob = { id: 'b', name: 'Bob' }
+    expect(keptMentions(`hi ${oddToken} and @[Bob]`, [odd, bob])).toEqual([
+      odd,
+      bob,
+    ])
+    expect(keptMentions('hi @[Bob]', [odd, bob])).toEqual([bob])
+  })
+
+  it('reads each name to its first unescaped ], escapes undone', () => {
+    expect(mentionParts(`${oddToken} hi @[Bob]!`)).toEqual([
+      { mention: 'Ann ] x\\y' },
+      { text: ' hi ' },
+      { mention: 'Bob' },
+      { text: '!' },
+    ])
+    expect(mentionText(`${oddToken} hi`)).toBe('@Ann ] x\\y hi')
+  })
+
+  it('reads a token from before the escapes as it did', () => {
+    expect(mentionText('@[Sub] look here')).toBe('@Sub look here')
+  })
+})
 
 describe('sendRefusal', () => {
   it('refuses a body over the maximum, which the Enter path used to skip', () => {

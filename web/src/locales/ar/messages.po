@@ -44,6 +44,7 @@ msgstr "(أنت)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[غير محدد]"
@@ -51,14 +52,17 @@ msgstr "[غير محدد]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, zero {{2} يكتبون...} =1 {{1} يكتب...} two {{2} يكتبان...} few {{2} يكتبون...} many {{2} يكتبون...} other {{2} يكتبون...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} يكتب...} zero {{3} يكتبون...} one {{2} يكتبون...} two {{3} يكتبان...} few {{3} يكتبون...} many {{3} يكتبون...} other {{3} يكتبون...}}"
 
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {حذف الرسالة؟} zero {حذف # رسالة؟} two {حذف رسالتين؟} few {حذف # رسائل؟} many {حذف # رسالة؟} other {حذف # رسالة؟}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {حذف الرسالة؟} zero {حذف # رسالة؟} one {حذف # رسالة؟} two {حذف رسالتين؟} few {حذف # رسائل؟} many {حذف # رسالة؟} other {حذف # رسالة؟}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -75,7 +79,7 @@ msgstr "{0, plural, zero {لم تتم استعادة أي مفتاح رسائل}
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, zero {لا توجد نتائج} one {نتيجة واحدة} two {نتيجتان} few {# نتائج} many {# نتيجة} other {# نتيجة}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedIds.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -102,6 +106,22 @@ msgstr "{0} (يشملك)"
 msgid "{0} settings"
 msgstr "إعدادات {0}"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, zero {تم تحديد أحدث # رسالة، وهو أقصى ما يمكن إعادة توجيهه أو حذفه دفعة واحدة} one {تم تحديد أحدث # رسالة، وهو أقصى ما يمكن إعادة توجيهه أو حذفه دفعة واحدة} two {تم تحديد أحدث رسالتين، وهو أقصى ما يمكن إعادة توجيهه أو حذفه دفعة واحدة} few {تم تحديد أحدث # رسائل، وهو أقصى ما يمكن إعادة توجيهه أو حذفه دفعة واحدة} many {تم تحديد أحدث # رسالة، وهو أقصى ما يمكن إعادة توجيهه أو حذفه دفعة واحدة} other {تم تحديد أحدث # رسالة، وهو أقصى ما يمكن إعادة توجيهه أو حذفه دفعة واحدة}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, zero {يمكنك إرفاق # ملف كحد أقصى بالرسالة} one {يمكنك إرفاق ملف واحد كحد أقصى بالرسالة} two {يمكنك إرفاق ملفين كحد أقصى بالرسالة} few {يمكنك إرفاق # ملفات كحد أقصى بالرسالة} many {يمكنك إرفاق # ملف كحد أقصى بالرسالة} other {يمكنك إرفاق # ملف كحد أقصى بالرسالة}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, zero {يجب ألا يتجاوز الاسم # حرف} one {يجب ألا يتجاوز الاسم حرفًا واحدًا} two {يجب ألا يتجاوز الاسم حرفين} few {يجب ألا يتجاوز الاسم # أحرف} many {يجب ألا يتجاوز الاسم # حرف} other {يجب ألا يتجاوز الاسم # حرف}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, zero {يمكن أن يصل اسم المحادثة إلى # حرف كحد أقصى} one {يمكن أن يصل اسم المحادثة إلى حرف واحد كحد أقصى} two {يمكن أن يصل اسم المحادثة إلى حرفين كحد أقصى} few {يمكن أن يصل اسم المحادثة إلى # أحرف كحد أقصى} many {يمكن أن يصل اسم المحادثة إلى # حرف كحد أقصى} other {يمكن أن يصل اسم المحادثة إلى # حرف كحد أقصى}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#ي} other {#ي}}"
@@ -127,10 +147,6 @@ msgstr "{day}، {from} إلى {to}"
 msgid "{earlier, plural, one {# earlier reply} other {# earlier replies}}"
 msgstr "{earlier, plural, zero {# ردود سابقة} one {رد سابق واحد} two {ردان سابقان} few {# ردود سابقة} many {# ردًا سابقًا} other {# رد سابق}}"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "اسم {entityLabel}"
-
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/tooltip.ts
@@ -140,6 +156,10 @@ msgstr "{from} إلى {to}"
 #: src/features/chats/components/message-attachments.tsx
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, zero {عرض # ملف إضافي} one {عرض ملف إضافي واحد} two {عرض ملفين إضافيين} few {عرض # ملفات إضافية} many {عرض # ملفًا إضافيًا} other {عرض # ملف إضافي}}"
+
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, zero {يمكنك ذكر # شخص كحد أقصى في الرسالة} one {يمكنك ذكر شخص واحد كحد أقصى في الرسالة} two {يمكنك ذكر شخصين كحد أقصى في الرسالة} few {يمكنك ذكر # أشخاص كحد أقصى في الرسالة} many {يمكنك ذكر # شخص كحد أقصى في الرسالة} other {يمكنك ذكر # شخص كحد أقصى في الرسالة}}"
 
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
@@ -170,6 +190,10 @@ msgstr "{skippedCount, plural, zero {لم يتم تخطي أي ملف} one {تم
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "تم نقل {topicLabel} إلى فئة {categoryLabel}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, zero {تمت إضافة {count} من # شخص متبقٍ} one {تمت إضافة {count} من # شخص متبقٍ} two {تمت إضافة {count} من # شخص متبقٍ} few {تمت إضافة {count} من # أشخاص متبقين} many {تمت إضافة {count} من # شخص متبقٍ} other {تمت إضافة {count} من # شخص متبقٍ}}؛ {failed, plural, zero {تعذّرت إضافة #} one {تعذّرت إضافة #} two {تعذّرت إضافة #} few {تعذّرت إضافة #} many {تعذّرت إضافة #} other {تعذّرت إضافة #}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -323,12 +347,6 @@ msgstr "إضافة إلى الإشعارات الحالية"
 msgid "Add view"
 msgstr "إضافة عرض"
 
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "تمت إضافة {added} من {0} شخص متبقٍ؛ تعذّرت إضافة {1}"
-
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
 #: src/features/chats/components/new-chat.tsx
@@ -372,10 +390,6 @@ msgstr "طوال اليوم"
 msgid "All your friends are already in this chat"
 msgstr "جميع أصدقائك موجودون بالفعل في هذه الدردشة"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "السماح لأي شخص بالبحث عن {entityLabel}"
-
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Allow sort by"
 msgstr "السماح بالترتيب حسب"
@@ -383,6 +397,11 @@ msgstr "السماح بالترتيب حسب"
 #: src/features/chats/constants/reactions.ts
 msgid "Amazed"
 msgstr "مندهش"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "كهرماني"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -558,10 +577,18 @@ msgstr "كن أول من يقول شيئًا!"
 msgid "Binary file not shown"
 msgstr "الملف الثنائي غير معروض"
 
-#: ../../../lib/web/src/components/member-list.tsx
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "أسود"
+
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "حظر {name}"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "حظر العضو"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -578,6 +605,11 @@ msgstr "تم حظر الانتقال إلى رابط غير موثوق"
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "يحظر"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "أزرق"
 
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
@@ -631,6 +663,7 @@ msgstr "الكاميرا غير متاحة"
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/components/verification-watcher.tsx
 #: src/features/chats/index.tsx
@@ -697,9 +730,11 @@ msgid "Chat"
 msgstr "الدردشة"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "تم إنشاء الدردشة"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "تم حذف الدردشة"
@@ -717,6 +752,7 @@ msgid "Chat marked as unread"
 msgstr "تم تعليم الدردشة كغير مقروءة"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "اسم الدردشة"
@@ -805,9 +841,15 @@ msgstr "اختر وقتًا"
 msgid "Choose language"
 msgstr "اختر اللغة"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "فئة"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -815,10 +857,6 @@ msgstr "اختر اللغة"
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Clear"
 msgstr "مسح"
-
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Clear all"
-msgstr "مسح الكل"
 
 #: ../../../lib/web/src/components/search-input.tsx
 #: src/components/layout/chat-list-filters.tsx
@@ -839,13 +877,9 @@ msgstr "إغلاق"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "إغلاق التنقل"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "إغلاق اللوحة"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -944,10 +978,6 @@ msgstr "لم يتم العثور على المحتوى."
 msgid "Content not modified"
 msgstr "لم يتم تعديل المحتوى"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "معلومات وتفاصيل سياقية."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "متابعة"
@@ -1024,16 +1054,13 @@ msgstr "تعذّر التحقق باستخدام هذا الحساب. يرجى �
 msgid "Create"
 msgstr "إنشاء"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "إنشاء {entityLabel}"
-
 #: src/features/chats/components/new-chat.tsx
 msgid "Create a new chat"
 msgstr "إنشاء دردشة جديدة"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "إنشاء دردشة"
 
@@ -1053,17 +1080,19 @@ msgstr "تم إنشاء {field}"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "جارٍ إنشاء محادثة..."
-
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "الموقع الحالي"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "مخصص"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "سماوي"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1115,6 +1144,7 @@ msgstr "الترتيب الافتراضي"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete"
@@ -1124,6 +1154,7 @@ msgstr "حذف"
 msgid "Delete attachment"
 msgstr "حذف المرفق"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1183,6 +1214,7 @@ msgid "Deleted {field}"
 msgstr "تم حذف {field}"
 
 #: src/features/chats/index.tsx
+#: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "جارٍ حذف المحادثة..."
 
@@ -1202,10 +1234,6 @@ msgstr "تنازلي"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Description"
 msgstr "الوصف"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "لوحة التفاصيل"
 
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1303,6 +1331,10 @@ msgstr "فشل التنزيل"
 msgid "Draft"
 msgstr "مسودة"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "مكرر بواسطة"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
@@ -1320,6 +1352,7 @@ msgstr "مناسب لعسر القراءة"
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
 msgstr "تعديل"
 
@@ -1405,6 +1438,10 @@ msgstr "خطأ"
 msgid "Every minute"
 msgstr "كل دقيقة"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "غادر الجميع هذه الدردشة"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1452,8 +1489,13 @@ msgstr "تعذر نسخ الرسالة"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "فشل إنشاء المحادثة"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "فشل إنشاء العنصر"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1466,6 +1508,7 @@ msgid "Failed to decline"
 msgstr "فشل الرفض"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete"
 msgstr "فشل الحذف"
@@ -1474,6 +1517,7 @@ msgstr "فشل الحذف"
 msgid "Failed to delete attachment"
 msgstr "فشل حذف المرفق"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "فشل حذف المحادثة"
@@ -1486,6 +1530,7 @@ msgstr "فشل حذف التعليق"
 msgid "Failed to delete link"
 msgstr "فشل حذف الرابط"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to edit message"
 msgstr "تعذّر تعديل الرسالة"
@@ -1693,6 +1738,11 @@ msgstr "عام"
 msgid "Go back"
 msgstr "رجوع"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "أخضر"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "مجموعة"
@@ -1710,6 +1760,10 @@ msgstr "المجموعة: {0}"
 msgid "Groups"
 msgstr "المجموعات"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "الرمز الست عشري"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "السجل"
@@ -1726,6 +1780,8 @@ msgid "Hot"
 msgstr "رائج"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "المعرّف"
 
@@ -1850,6 +1906,10 @@ msgstr "جارٍ مغادرة المحادثة..."
 msgid "Left chat"
 msgstr "غادر المحادثة"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "الأحرف والأرقام والشرطات والشرطات السفلية فقط"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "الحروف والأرقام والمسافات والشرطات والشرطات المائلة فقط"
@@ -1863,6 +1923,8 @@ msgid "Like"
 msgstr "إعجاب"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "الروابط"
@@ -1967,6 +2029,7 @@ msgid "Members"
 msgstr "الأعضاء"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "القائمة"
 
@@ -2070,9 +2133,19 @@ msgstr "الاثنين"
 msgid "Month"
 msgstr "شهر"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "المزيد من الإجراءات"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "خيارات أخرى"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "نقل إلى"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2095,6 +2168,7 @@ msgstr "عدة أشخاص يتشاركون هذه الأسماء: {0}. اختر�
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name"
 msgstr "الاسم"
 
@@ -2105,10 +2179,6 @@ msgstr "لا يمكن أن يحتوي الاسم على حرفي < أو >"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "الاسم مطلوب"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "يجب ألا يتجاوز الاسم {CHAT_NAME_MAX_LENGTH} حرف"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2282,6 +2352,7 @@ msgstr "لا توجد عروض"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2352,10 +2423,6 @@ msgstr "الرقم"
 msgid "Older match"
 msgstr "نتيجة أقدم"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "مفعّل"
-
 #: src/features/chats/index.tsx
 msgctxt "presence"
 msgid "Online"
@@ -2381,7 +2448,6 @@ msgstr "فتح إجراءات المحادثة"
 msgid "Open menu"
 msgstr "فتح القائمة"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "فتح التنقل"
@@ -2416,6 +2482,11 @@ msgstr "اسم الخيار"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "خيارات"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "برتقالي"
 
 #: src/features/chats/components/message-quote.tsx
 msgid "Original message"
@@ -2484,6 +2555,11 @@ msgstr "صورة أو فيديو"
 msgid "Pin chat"
 msgstr "تثبيت الدردشة"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "وردي"
+
 #: src/features/chats/components/audio-player.tsx
 msgid "Play audio"
 msgstr "تشغيل الصوت"
@@ -2546,6 +2622,10 @@ msgstr "الخصوصية"
 #: ../../../lib/web/src/components/ui/upload-progress.tsx
 msgid "Processing…"
 msgstr "جارٍ المعالجة…"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "تمت إعادة تعيين الموجه إلى الافتراضي"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
@@ -2623,6 +2703,11 @@ msgstr "تعذر إعداد الاسترداد"
 msgid "Recovery key"
 msgstr "مفتاح الاسترداد"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "أحمر"
+
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
 msgstr "جاري إعادة التوجيه إلى تسجيل الدخول."
@@ -2660,6 +2745,7 @@ msgstr "التذكير"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
@@ -2671,14 +2757,7 @@ msgstr "إزالة"
 msgid "Remove {0}"
 msgstr "إزالة {0}"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "إزالة فلتر {0}"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2721,6 +2800,10 @@ msgstr "إزالة العنصر"
 msgid "Remove link"
 msgstr "إزالة الرابط"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "إزالة العضو"
+
 #: src/features/chats/components/audio-player.tsx
 msgid "Remove voice note"
 msgstr "إزالة الرسالة الصوتية"
@@ -2753,6 +2836,7 @@ msgstr "يتكرر"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "رد"
@@ -2762,7 +2846,7 @@ msgstr "رد"
 msgid "Reply in thread"
 msgstr "الرد في الموضوع"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "الرد على {0}"
@@ -2823,12 +2907,9 @@ msgid "RSS access revoked"
 msgstr "تم إبطال وصول RSS"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "موجز RSS"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "تم نسخ URL RSS إلى الحافظة"
 
 #: src/features/chats/constants/reactions.ts
 msgid "Sad"
@@ -2847,6 +2928,7 @@ msgstr "السبت"
 #: ../../../lib/web/src/components/ui/secret-field.tsx
 #: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "حفظ"
 
@@ -2862,7 +2944,6 @@ msgstr "جاري الحفظ..."
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2989,10 +3070,6 @@ msgstr "اختر شخصًا"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "تحديد البطاقة السابقة"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "تم تحديد أحدث {BULK_MESSAGES_MAX} رسالة، وهو أقصى ما يمكن إعادة توجيهه أو حذفه دفعة واحدة"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3154,6 +3231,11 @@ msgstr "جاري تسجيل الخروج..."
 msgid "Single line of text only"
 msgstr "سطر واحد من النص فقط"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "رمادي أردوازي"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
@@ -3250,6 +3332,11 @@ msgstr "يجب ألا يزيد الوسم عن 50 حرفًا"
 msgid "Tags"
 msgstr "الوسوم"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr ""
+
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
 msgid "Tentative"
@@ -3290,13 +3377,14 @@ msgid "The camera request was not answered"
 msgstr "لم تتم الإجابة على طلب الكاميرا"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "يمكن أن يصل اسم المحادثة إلى {CHAT_NAME_MAX_LENGTH} حرف كحد أقصى"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "لا يمكن أن يحتوي اسم المحادثة على < أو >"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "لا يمكن أن يحتوي اسم المحادثة على أحرف تنسيق غير مرئية"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3372,6 +3460,7 @@ msgstr "هذه المحادثة"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "ربما تم حذف هذه المحادثة أو ليس لديك صلاحية الوصول إليها"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "سيؤدي هذا إلى حذف الرسالة لدى الجميع ولا يمكن التراجع عنه."
@@ -3390,7 +3479,6 @@ msgstr "هذا الجهاز (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "تم حذف هذه الرسالة"
 
@@ -3416,13 +3504,6 @@ msgstr "إلى"
 #: ../../../lib/web/src/components/layout/nav-group.tsx
 msgid "Toggle section"
 msgstr "تبديل القسم"
-
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "تبديل الشريط الجانبي"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
@@ -3517,9 +3598,10 @@ msgstr "الولايات المتحدة"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3627,6 +3709,11 @@ msgstr "عرض وتعديل تفاصيل العنصر"
 msgid "View controls"
 msgstr "عناصر تحكم العرض"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr ""
+
 #: src/features/chats/roles.ts
 msgid "Visitor"
 msgstr "زائر"
@@ -3663,7 +3750,6 @@ msgid "Watch"
 msgstr "متابعة"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "مراقَب"
 
@@ -3679,6 +3765,11 @@ msgstr "أرسلنا رمز تحقق إلى <0>{0}</0>. أدخل الرمز أد
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "الأربعاء"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "أبيض"
 
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
@@ -3703,14 +3794,6 @@ msgstr "لديك بالفعل محادثات مع:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "أنت مدعو إلى هذه المحادثة"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "يمكنك إرفاق {CAPTIONS_MAX} ملف كحد أقصى بالرسالة"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "يمكنك ذكر {MENTIONS_MAX} شخص كحد أقصى في الرسالة"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

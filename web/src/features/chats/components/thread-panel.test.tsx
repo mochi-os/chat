@@ -5,16 +5,24 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { chatsApi } from '@/api/chats'
 import type { ChatMessage } from '@/api/types/chats'
 import { ThreadPanel } from './thread-panel'
 
+const state = vi.hoisted(() => ({ replies: [] as unknown[] }))
+
 vi.mock('@/hooks/useChats', async (original) => ({
   ...(await original<typeof import('@/hooks/useChats')>()),
   useThreadMessagesQuery: () => ({
-    data: { pages: [{ messages: [] }] },
+    data: { pages: [{ messages: state.replies }] },
     hasNextPage: false,
     isFetchingNextPage: false,
     isLoading: false,
@@ -115,5 +123,67 @@ describe('ThreadPanel reply refused for want of encryption', () => {
     expect(
       screen.queryByRole('button', { name: 'Send unencrypted' })
     ).toBeNull()
+  })
+})
+
+// A reply the user wrote in a thread is edited and deleted where it is shown,
+// as a message of the timeline is (#692).
+describe('ThreadPanel own replies', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    state.replies = []
+  })
+
+  const mine = {
+    id: 'r1',
+    chat: 'c1',
+    member: 'me',
+    name: 'Me',
+    body: 'my reply',
+    created: 1700000100,
+    attachments: [],
+    deleted: false,
+    thread: 'm1',
+  }
+
+  const menu = (item: string) => {
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Message actions' }), {
+      key: 'Enter',
+    })
+    fireEvent.click(screen.getByRole('menuitem', { name: item }))
+  }
+
+  it('edits one', async () => {
+    state.replies = [mine]
+    const edit = vi
+      .spyOn(chatsApi, 'editMessage')
+      .mockResolvedValue({ id: 'r1', edited: 1700000200 } as never)
+    panel(root(false))
+    menu('Edit')
+    fireEvent.change(screen.getByLabelText('Edit'), {
+      target: { value: 'my reply, fixed' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(edit).toHaveBeenCalledWith('c1', 'r1', 'my reply, fixed')
+    )
+  })
+
+  it('deletes one', async () => {
+    state.replies = [mine]
+    const remove = vi
+      .spyOn(chatsApi, 'deleteMessages')
+      .mockResolvedValue({ deleted: ['r1'] } as never)
+    panel(root(false))
+    menu('Delete')
+    const dialog = await screen.findByRole('dialog', { name: /Delete message/ })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('c1', ['r1']))
+  })
+
+  it("offers nothing on another member's reply", () => {
+    state.replies = [{ ...mine, member: 'dave', name: 'Dave' }]
+    panel(root(false))
+    expect(screen.queryByRole('button', { name: 'Message actions' })).toBeNull()
   })
 })

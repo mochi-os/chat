@@ -31,6 +31,18 @@ export const messageAsset = (message: {
     () => `${getAppPath()}/${path`${message.chat}/-/${message.id}/asset`}`
   )
 
+/** A picture of a message's quote card - the quoted post's image or its
+ * author's avatar - which the server fetched and serves, so the reader's
+ * browser never reaches the post's host. */
+export const quotePicture = (
+  message: { chat: string; id: string },
+  picture: 'image' | 'avatar'
+): string | undefined =>
+  tryPath(
+    () =>
+      `${getAppPath()}/${path`${message.chat}/-/${message.id}/quote/${picture}`}`
+  )
+
 /** A person's avatar or style, served through this app. */
 export const personAsset = (
   person: string,

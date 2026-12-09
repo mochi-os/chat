@@ -4,6 +4,12 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 
 import { plural } from '@lingui/core/macro'
+import {
+  extractMentionDisplayNames,
+  mentionDisplayTokenPattern,
+  mentionIds,
+  type MentionUser,
+} from '@mochi/web'
 import { messageLength } from './constants/limits'
 
 type AttachmentKind = 'image' | 'video' | 'file'
@@ -16,6 +22,8 @@ export interface PendingAttachment {
   duration?: number
   /** Mic voice note vs paperclip Audio. Undefined = document/media file card. */
   playable?: 'voice' | 'audio'
+  /** A recorded note's waveform (0..1), sent in its caption. */
+  peaks?: number[]
 }
 
 const IMAGE_EXTENSIONS = new Set([
@@ -208,13 +216,53 @@ function fold(value: string): string {
     .toLocaleLowerCase()
 }
 
+/** The people picked in the composer whose `@[Name]` token the text still holds. */
+export function keptMentions<T extends MentionUser>(
+  text: string,
+  picked: T[]
+): T[] {
+  const ids = mentionIds(text, picked)
+  return picked.filter((person) => ids.includes(person.id))
+}
+
+/**
+ * A message's text as plain stretches and the names of its `@[Name]` tokens,
+ * in order, read as lib/web reads them: a `]` or backslash within a name is
+ * escaped, and the name runs to the first `]` that is not.
+ */
+export function mentionParts(
+  text: string
+): ({ text: string } | { mention: string })[] {
+  const names = extractMentionDisplayNames(text)
+  const parts: ({ text: string } | { mention: string })[] = []
+  let last = 0
+  let index = 0
+  for (const match of text.matchAll(
+    new RegExp(mentionDisplayTokenPattern.source, 'g')
+  )) {
+    const start = match.index ?? 0
+    if (start > last) parts.push({ text: text.slice(last, start) })
+    parts.push({ mention: names[index++] ?? '' })
+    last = start + match[0].length
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) })
+  return parts
+}
+
+/** A message's text with each mention as the clients show it, @Name. */
+export function mentionText(text: string): string {
+  return mentionParts(text)
+    .map((part) => ('mention' in part ? `@${part.mention}` : part.text))
+    .join('')
+}
+
 /**
  * Why a message cannot be sent as it stands, or null when it can. One rule
  * for the send button and the composer's Enter and submit paths: the length
  * check lived only on the button, so Enter sent a body the server then refused
  * after the attachments had already gone up.
  */
-export type SendRefusal = 'empty' | 'length'
+type SendRefusal = 'empty' | 'length'
 
 /**
  * Whether a message whose send failed goes back into the composer: only into
@@ -293,7 +341,7 @@ export function sendRefusal(
  * the list is still (re)fetching: the new-chat dialog navigates to a freshly
  * created id before the invalidated list has landed.
  */
-export type ChatView = 'skeleton' | 'notfound' | 'picker' | 'chat'
+type ChatView = 'skeleton' | 'notfound' | 'picker' | 'chat'
 
 export function resolveChatView(input: {
   selectedChatId: string | undefined

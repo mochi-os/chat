@@ -1,4 +1,4 @@
-// Copyright © 2026 Mochi OÜ
+// Copyright © 2026 Mochisoft OÜ
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
@@ -21,7 +21,12 @@ import {
 } from '@mochi/web'
 import { Headphones, Pause, Play, X } from 'lucide-react'
 import { claimActiveAudio, releaseActiveAudio } from '../utils/active-audio'
-import { extractAudioPeaks, placeholderPeaks } from '../utils/audio-peaks'
+import {
+  PEAK_BARS,
+  PEAK_DECODE_LIMIT,
+  extractAudioPeaks,
+  placeholderPeaks,
+} from '../utils/audio-peaks'
 import { VoiceWaveform } from './voice-waveform'
 
 type PlayableAudioKind = 'voice' | 'audio'
@@ -33,8 +38,12 @@ interface VoiceNotePlayerProps {
   kind?: PlayableAudioKind
   /** Visual treatment */
   variant?: 'composer' | 'sent' | 'received'
-  /** Optional precomputed peaks (0..1); otherwise placeholder then lazy decode */
+  /** The waveform's heights (0..1) the recorder sent with the note; without
+   *  them a placeholder, decoded from the note on its first play. */
   peaks?: number[]
+  /** The note's size: one without peaks is decoded only up to
+   *  PEAK_DECODE_LIMIT, and one of no known size not at all. */
+  size?: number
   /** Shown under audio-file chrome (filename). */
   title?: string
   onRemove?: () => void
@@ -46,8 +55,6 @@ interface VoiceNotePlayerProps {
 function formatTime(seconds: number) {
   return formatVideoDuration(Math.max(0, seconds))
 }
-
-const PREVIEW_BAR_COUNT = 36
 
 function seekRatioFromClientX(el: HTMLElement, clientX: number): number {
   const rect = el.getBoundingClientRect()
@@ -61,6 +68,7 @@ export function VoiceNotePlayer({
   kind = 'voice',
   variant = 'received',
   peaks: peaksProp,
+  size,
   title,
   onRemove,
   className,
@@ -74,26 +82,35 @@ export function VoiceNotePlayer({
   const [peaks, setPeaks] = useState<number[]>(
     () =>
       peaksProp ??
-      placeholderPeaks(PREVIEW_BAR_COUNT, Math.round(durationSecs * 10) || 7)
+      placeholderPeaks(PEAK_BARS, Math.round(durationSecs * 10) || 7)
   )
 
   const isAudioFile = kind === 'audio'
 
   useEffect(() => {
-    if (isAudioFile) return
-    if (peaksProp) {
-      setPeaks(peaksProp)
-      return
-    }
-    if (!src) return
-    let cancelled = false
-    void extractAudioPeaks(src, PREVIEW_BAR_COUNT).then((next) => {
-      if (!cancelled && next.length > 0) setPeaks(next)
-    })
+    if (peaksProp) setPeaks(peaksProp)
+  }, [peaksProp])
+
+  // A note that came without its waveform is fetched and decoded for one
+  // only when it is played, never as it is drawn: what a voice note is, and
+  // how large, is its sender's word, and a page of them each fetched and
+  // decoded whole stalled the tab. Once, and only under the recorder's cap.
+  const decoded = useRef(false)
+  const unmounted = useRef(false)
+  useEffect(() => {
+    unmounted.current = false
     return () => {
-      cancelled = true
+      unmounted.current = true
     }
-  }, [src, peaksProp, isAudioFile])
+  }, [])
+  const decode = () => {
+    if (isAudioFile || peaksProp || decoded.current || !src) return
+    if (size === undefined || size > PEAK_DECODE_LIMIT) return
+    decoded.current = true
+    void extractAudioPeaks(src, PEAK_BARS).then((next) => {
+      if (!unmounted.current && next.length > 0) setPeaks(next)
+    })
+  }
 
   useEffect(() => {
     setDuration(Math.max(1, durationSecs))
@@ -140,6 +157,7 @@ export function VoiceNotePlayer({
       setIsPlaying(false)
       releaseActiveAudio(audio)
     } else {
+      decode()
       claimActiveAudio(audio)
       void audio.play().then(
         () => setIsPlaying(true),
