@@ -43,9 +43,9 @@ export const quotePicture = (
       `${getAppPath()}/${path`${message.chat}/-/${message.id}/quote/${picture}`}`
   )
 
-/** A person's avatar or style, served through this app. The route serves a
- * Mochi identity, by its id or fingerprint, so a person on another network has
- * no address and shows their initials. */
+/** A person's avatar or style, served through this app, for the new-chat
+ * picker. The picker lists Mochi people alone (friends and the directory), so
+ * an id of any other shape is no one it shows and is given no address. */
 export const personAsset = (
   person: string,
   asset: string

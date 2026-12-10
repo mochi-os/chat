@@ -34,9 +34,8 @@ describe('chat addresses', () => {
     )
   })
 
-  // The route serves a Mochi identity only: a person on another network is
-  // given no address, and shows their initials, rather than a request the
-  // route refuses.
+  // The picker lists Mochi people alone: an id of another shape is given no
+  // address, and shows initials.
   it.each([
     ['a fediverse actor', 'https://example.org/users/u'],
     ['a Bluesky identity', 'did:plc:abc'],

@@ -1000,6 +1000,22 @@ def fail(a, failure):
 # chat URL discloses about its participants for no caller that wants them.
 _PERSON_ASSETS = ("avatar", "style")
 
+# A person's avatar or style, once the caller has been allowed to see it. A
+# member on another network has no Mochi server to stream from: their avatar is
+# where their network keeps it, which the lookup answers, and they have no style.
+def person_asset(a, person, asset):
+	if person and not mochi.text.valid(person, "entity") and not mochi.text.valid(person, "fingerprint"):
+		found = mochi.account.resolve(person) if asset == "avatar" else None
+		avatar = quote_web_link(found.get("avatar")) if found else ""
+		if avatar:
+			a.header("Cache-Control", "private, max-age=300")
+			a.redirect(avatar)
+			return None
+		a.error.label(404, "errors.asset_not_set", asset=asset, log=False)
+		return None
+	# attachment-ok: a wrapper; this gate checks each person_asset call for its own gate
+	return asset_serve(a, person, "people", asset)
+
 # Proxy a message sender's person asset. Not public: the caller must be able to
 # read the chat, so a leaked URL cannot confirm a message exists. The web client
 # appends the app token (authenticatedUrl) since cookies do not survive the
@@ -1027,7 +1043,7 @@ def action_message_asset(a):
 	# Bind the message to the route chat so this can't be used to resolve a
 	# message (and its author) in a chat the URL doesn't name.
 	row = mochi.db.row("select member from messages where id=? and chat=?", a.input("message"), a.input("chat"))
-	return asset_serve(a, row["member"] if row else "", "people", asset)
+	return person_asset(a, row["member"] if row else "", asset)
 
 # Serves a person's avatar or style through THIS app, so the SPA never fetches
 # /people/<id>/-/avatar itself. A cross-app image request carries Origin: null
@@ -1058,7 +1074,7 @@ def action_person_asset(a):
 		a.error.label(403, "errors.asset_unavailable", asset=asset)
 		return
 
-	return asset_serve(a, person, "people", asset)
+	return person_asset(a, person, asset)
 
 # Whom may start a chat with this user: friends only (default) or anyone.
 _VALID_CHAT_POLICIES = ("friends", "anyone")
