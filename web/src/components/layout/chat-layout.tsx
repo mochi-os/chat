@@ -10,10 +10,14 @@ import {
   useSidebar,
   AuthenticatedLayout,
   EntityAvatar,
+  connectionErrorMessage,
   getErrorMessage,
+  lazyPart,
   toast,
   toastAction,
   useFormat,
+  useLazyPart,
+  usePreloadWhenIdle,
   type NavMenuItem,
   type SidebarData,
 } from '@mochi/web'
@@ -36,7 +40,6 @@ import {
   useMarkChatReadMutation,
 } from '@/hooks/useChats'
 import { ChatSettingsDialog } from '@/features/chats/components/chat-settings-dialog'
-import { NewChat } from '@/features/chats/components/new-chat'
 import { VerificationWatcher } from '@/features/chats/components/verification-watcher'
 import { formatCountBadge } from '@/features/chats/utils'
 import {
@@ -168,7 +171,9 @@ function ChatLayoutInner() {
   const { formatNumber } = useFormat()
   // Current from the user's own socket; on a timer only while it is down.
   const listLive = useChatListLive()
-  const chatsQuery = useChatsQuery({ refetchInterval: listLive ? false : 60_000 })
+  const chatsQuery = useChatsQuery({
+    refetchInterval: listLive ? false : 60_000,
+  })
   const chats = useMemo(
     () => chatsQuery.data?.chats ?? [],
     [chatsQuery.data?.chats]
@@ -404,11 +409,29 @@ function ChatLayoutInner() {
   )
 }
 
+// The new chat dialog loads when it first opens, or once the page has
+// settled, not with every page: the layout mounts it closed, and it brings the
+// friend picker (cmdk) and Radix select with it.
+const newChat = lazyPart(() => import('@/features/chats/components/new-chat'))
+
+function LazyNewChat() {
+  const { newChatDialogOpen, closeNewChatDialog } = useSidebarContext()
+  usePreloadWhenIdle(newChat)
+  // The dialog cannot open without its code. It stays closed and says why,
+  // and the next open asks again.
+  const failed = useCallback(() => {
+    closeNewChatDialog()
+    toast.error(connectionErrorMessage())
+  }, [closeNewChatDialog])
+  const loaded = useLazyPart(newChat, newChatDialogOpen, failed)
+  return loaded ? <loaded.NewChat /> : null
+}
+
 export function ChatLayout() {
   return (
     <SidebarProvider>
       <ChatLayoutInner />
-      <NewChat />
+      <LazyNewChat />
     </SidebarProvider>
   )
 }
