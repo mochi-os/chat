@@ -64,7 +64,7 @@ export function ThreadPage({ chatId, messageId }: ThreadPageProps) {
             canWrite={chat ? chatActive(chat) : false}
             onForward={(message) => setForwardIds([message.id])}
             draft={draft}
-            onDraftChange={(next) => setDraft(next)}
+            onDraftChange={setDraft}
           />
         </div>
       </div>

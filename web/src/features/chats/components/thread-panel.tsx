@@ -9,8 +9,14 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type Dispatch,
+  type SetStateAction,
 } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -33,7 +39,6 @@ import {
   extractStatus,
   getErrorMessage,
   shellClipboardWrite,
-  shellOpenExternal,
   toast,
   useFormat,
 } from '@mochi/web'
@@ -106,10 +111,13 @@ export const ThreadPanel = memo(function ThreadPanel({
   // sliding. One per thread: docked, the conversation stays usable, so
   // another thread can open with a reply half typed in the first.
   const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const draft = root ? (drafts[root.id] ?? '') : ''
-  const setDraft = (next: string, thread: string) =>
+  const thread = root ? `${chatId}/${root.id}` : ''
+  const draft = drafts[thread] ?? ''
+  const setDraft: Dispatch<SetStateAction<string>> = (update) =>
     setDrafts((prev) => {
-      if ((prev[thread] ?? '') === next) return prev
+      const current = prev[thread] ?? ''
+      const next = typeof update === 'function' ? update(current) : update
+      if (current === next) return prev
       const { [thread]: _, ...rest } = prev
       return next ? { ...rest, [thread]: next } : rest
     })
@@ -136,6 +144,7 @@ export const ThreadPanel = memo(function ThreadPanel({
       </SidePanelHeader>
       {root ? (
         <ThreadView
+          key={thread}
           layout='panel'
           chatId={chatId}
           rootId={root.id}
@@ -187,13 +196,17 @@ function ThreadMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
         <DropdownMenuItem
-          onSelect={() => {
-            // The thread goes to its own window, so it leaves this one.
-            if (shellOpenExternal(url())) onOpened()
+          asChild
+          onSelect={(event) => {
+            // Keep the menu mounted until the browser follows the link.
+            event.preventDefault()
+            window.setTimeout(onOpened, 0)
           }}
         >
-          <ExternalLink className='me-2 size-4' />
-          <Trans>Open in new window</Trans>
+          <a href={url()} target='_blank' rel='noopener noreferrer'>
+            <ExternalLink className='me-2 size-4' />
+            <Trans>Open in new window</Trans>
+          </a>
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
@@ -222,10 +235,9 @@ interface ThreadViewProps {
   currentUserIdentity: string
   canWrite: boolean
   onForward?: (message: ChatMessage) => void
-  // The reply being typed, and the thread it belongs to: a send can finish
-  // after another thread has opened, and clears the thread it went to.
+  // A send can finish after the draft has changed or its thread has closed.
   draft: string
-  onDraftChange: (draft: string, rootId: string) => void
+  onDraftChange: Dispatch<SetStateAction<string>>
 }
 
 /**
@@ -244,7 +256,6 @@ export function ThreadView({
   draft: body,
   onDraftChange,
 }: ThreadViewProps) {
-  const setBody = (next: string) => onDraftChange(next, rootId)
   const { t } = useLingui()
   const { formatNumber } = useFormat()
   const queryClient = useQueryClient()
@@ -384,30 +395,35 @@ export function ThreadView({
       />
     )
 
-  // The thread travels with the send rather than being read from root, which
-  // is null once the panel closes and another message once a different thread
-  // opens: the grace check below runs after both can have happened.
+  // Each view is keyed by its thread. The request and eventual cache refresh
+  // keep that thread even if the view is closed before the reply arrives.
+  const sendKey = [...chatKeys.thread(chatId, rootId), 'send']
+  const sending = useIsMutating({ mutationKey: sendKey, exact: true }) > 0
   const send = useMutation({
+    mutationKey: sendKey,
     mutationFn: ({
-      text,
-      thread,
+      draft,
       unencrypted,
     }: {
-      text: string
-      thread: string
+      draft: string
       unencrypted: boolean
-    }) => chatsApi.sendMessage(chatId, { body: text, thread, unencrypted }),
-    onSuccess: (data, { thread }) => {
-      onDraftChange('', thread)
+    }) =>
+      chatsApi.sendMessage(chatId, {
+        body: draft.trim(),
+        thread: rootId,
+        unencrypted,
+      }),
+    onSuccess: (data, { draft }) => {
+      onDraftChange((current) => (current === draft ? '' : current))
       window.setTimeout(() => {
         const delivered = queryClient
           .getQueryData<{ pages: { messages: ChatMessage[] }[] }>(
-            chatKeys.thread(chatId, thread)
+            chatKeys.thread(chatId, rootId)
           )
           ?.pages.some((page) => page.messages.some((m) => m.id === data.id))
         if (!delivered) {
           void queryClient.invalidateQueries({
-            queryKey: chatKeys.thread(chatId, thread),
+            queryKey: chatKeys.thread(chatId, rootId),
           })
         }
       }, SOCKET_DELIVERY_GRACE)
@@ -417,11 +433,14 @@ export function ThreadView({
     },
   })
 
-  // The reply goes unencrypted only by the user's choice, after the send
-  // refused it for want of encryption.
+  // Consent applies to the text that was refused in this thread.
+  const refused =
+    extractStatus(send.error) === ENCRYPTION_REFUSED &&
+    send.variables?.unencrypted === false &&
+    send.variables.draft.trim() === body.trim()
   const reply = (unencrypted: boolean) => {
     const text = body.trim()
-    if (!text || send.isPending) return
+    if (!text || sending || (unencrypted && !refused)) return
     // The main composer's rule: the server counts the body in code points.
     if (messageLength(text) > MESSAGE_MAX_LENGTH) {
       toast.error(
@@ -429,9 +448,8 @@ export function ThreadView({
       )
       return
     }
-    send.mutate({ text, thread: rootId, unencrypted })
+    send.mutate({ draft: body, unencrypted })
   }
-  const refused = extractStatus(send.error) === ENCRYPTION_REFUSED
 
   const submit = (event?: React.FormEvent) => {
     event?.preventDefault()
@@ -440,7 +458,7 @@ export function ThreadView({
 
   const { editor: replyEditor } = useMessageEditor({
     value: body,
-    onValueChange: setBody,
+    onValueChange: onDraftChange,
     onSubmit: () => submit(),
     ariaLabel: t`Reply in thread`,
     className: 'max-h-40',
@@ -505,7 +523,7 @@ export function ThreadView({
               <Button
                 type='submit'
                 disabled={!body.trim()}
-                loading={send.isPending}
+                loading={sending}
                 icon={<Send className='size-4' />}
               >
                 <Trans>Send</Trans>
@@ -519,7 +537,7 @@ export function ThreadView({
                 variant='ghost'
                 size='sm'
                 onClick={() => reply(true)}
-                disabled={!body.trim() || send.isPending}
+                disabled={sending}
               >
                 <LockOpen className='size-4' />
                 <Trans>Send unencrypted</Trans>

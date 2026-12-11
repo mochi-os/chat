@@ -30,7 +30,6 @@ const calls = vi.hoisted(() => ({
   // The thread's replies, as its query answers them.
   replies: [] as unknown[],
   copy: vi.fn(),
-  open: vi.fn(),
   close: vi.fn(),
 }))
 
@@ -65,7 +64,6 @@ vi.mock('@mochi/web', async (importOriginal) => {
     }),
     toast: { error: calls.error, success: vi.fn() },
     shellClipboardWrite: calls.copy,
-    shellOpenExternal: calls.open,
   }
 })
 // The thread's address, as the router builds it.
@@ -226,6 +224,59 @@ describe('ThreadPanel', () => {
     expect(box()).toHaveTextContent('Still typing')
     open(root)
     expect(box()).toHaveTextContent(/^$/)
+  })
+
+  it('keeps text typed into the same thread while a send is pending', async () => {
+    let answer: (value: { id: string }) => void = () => {}
+    calls.send.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve
+      })
+    )
+    setup()
+    const box = () => screen.getByLabelText('Reply in thread')
+    const button = screen.getByRole('button', { name: 'Send' })
+    type(box(), 'First reply')
+    fireEvent.click(button)
+    await waitFor(() => expect(button).toBeDisabled())
+    type(box(), 'Next reply')
+    await act(async () => {
+      answer({ id: 'a1' })
+    })
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(box()).toHaveTextContent('Next reply')
+  })
+
+  it('allows sending in another thread while the first is pending', async () => {
+    let answer: (value: { id: string }) => void = () => {}
+    calls.send
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve
+        })
+      )
+      .mockResolvedValueOnce({ id: 'a2' })
+    const { open } = setup()
+    const box = () => screen.getByLabelText('Reply in thread')
+    const send = () => screen.getByRole('button', { name: 'Send' })
+    type(box(), 'For the first')
+    fireEvent.click(send())
+    await waitFor(() => expect(send()).toBeDisabled())
+    open(other)
+    type(box(), 'For the second')
+    fireEvent.click(send())
+    await waitFor(() => expect(calls.send).toHaveBeenCalledTimes(2))
+    expect(calls.send).toHaveBeenLastCalledWith('c1', {
+      body: 'For the second',
+      thread: 'r2',
+      unencrypted: false,
+    })
+    open(root)
+    expect(send()).toBeDisabled()
+    await act(async () => {
+      answer({ id: 'a1' })
+    })
+    await waitFor(() => expect(box()).toHaveTextContent(/^$/))
   })
 
   it('refuses a reply over the server limit in code points', () => {
@@ -427,27 +478,18 @@ describe('ThreadPanel menu', () => {
     expect(calls.copy).toHaveBeenCalledWith(address)
   })
 
-  it('opens the thread in a new window and closes the panel', () => {
-    calls.open.mockReturnValue(true)
+  it('uses a browser link for the new window and closes the panel after activation', async () => {
     calls.close.mockClear()
     setup()
     menu()
-    fireEvent.click(
-      screen.getByRole('menuitem', { name: 'Open in new window' })
-    )
-    expect(calls.open).toHaveBeenCalledWith(address)
-    expect(calls.close).toHaveBeenCalledOnce()
-  })
-
-  it('keeps the panel when the browser blocks the window', () => {
-    calls.open.mockReturnValue(false)
-    calls.close.mockClear()
-    setup()
-    menu()
-    fireEvent.click(
-      screen.getByRole('menuitem', { name: 'Open in new window' })
-    )
+    const link = screen.getByRole('menuitem', { name: 'Open in new window' })
+    expect(link).toHaveAttribute('href', address)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(fireEvent.click(link)).toBe(true)
+    expect(link).toBeInTheDocument()
     expect(calls.close).not.toHaveBeenCalled()
+    await waitFor(() => expect(calls.close).toHaveBeenCalledOnce())
   })
 })
 
@@ -539,9 +581,10 @@ describe('ThreadPanel reply refused for want of encryption', () => {
         Object.assign(new Error('refused'), { response: { status } })
       )
       .mockResolvedValue({ id: 'a1' })
-    setup()
+    const panel = setup()
     type(screen.getByLabelText('Reply in thread'), 'Psst')
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    return panel
   }
 
   it('offers Send unencrypted, and sends unencrypted only when chosen', async () => {
@@ -572,5 +615,32 @@ describe('ThreadPanel reply refused for want of encryption', () => {
     expect(
       screen.queryByRole('button', { name: 'Send unencrypted' })
     ).toBeNull()
+  })
+
+  it('does not offer an unencrypted send in another thread', async () => {
+    const { open } = refuse(409)
+    await screen.findByRole('button', { name: 'Send unencrypted' })
+    open(other)
+    type(screen.getByLabelText('Reply in thread'), 'Psst')
+    expect(
+      screen.queryByRole('button', { name: 'Send unencrypted' })
+    ).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(calls.send).toHaveBeenCalledTimes(2))
+    expect(calls.send).toHaveBeenLastCalledWith('c1', {
+      body: 'Psst',
+      thread: 'r2',
+      unencrypted: false,
+    })
+  })
+
+  it('requires a new encrypted attempt if the refused text changes', async () => {
+    refuse(409)
+    await screen.findByRole('button', { name: 'Send unencrypted' })
+    type(screen.getByLabelText('Reply in thread'), 'Different text')
+    expect(
+      screen.queryByRole('button', { name: 'Send unencrypted' })
+    ).toBeNull()
+    expect(calls.send).toHaveBeenCalledTimes(1)
   })
 })

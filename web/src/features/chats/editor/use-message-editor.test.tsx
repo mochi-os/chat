@@ -66,6 +66,29 @@ describe('useMessageEditor', () => {
     expect(onValueChange).toHaveBeenLastCalledWith('- one\n- two')
   })
 
+  it.each([false, true])(
+    'leaves Tab to browser focus in lists with shift=%s',
+    (shiftKey) => {
+      const { editor } = setup('- one\n- two')
+      act(() => {
+        editor.commands.setTextSelection(editor.state.doc.content.size - 3)
+      })
+      expect(editor.isActive('listItem')).toBe(true)
+      const before = editor.getJSON()
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      })
+      act(() => {
+        editor.view.dom.dispatchEvent(event)
+      })
+      expect(event.defaultPrevented).toBe(false)
+      expect(editor.getJSON()).toEqual(before)
+    }
+  )
+
   it('reports formatting as Markdown', () => {
     const { editor, onValueChange } = setup('make bold')
     act(() => {

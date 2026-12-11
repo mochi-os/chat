@@ -10,6 +10,7 @@ import { useThreadRoot } from './use-thread-root'
 
 const messages = vi.hoisted(() => vi.fn())
 vi.mock('@/api/chats', () => ({ chatsApi: { messages } }))
+const rootId = '0123456789abcdef0123456789abcdef'
 
 const page = (ids: string[], cursor: string | null) => ({
   messages: ids.map((id) => ({ id, chat: 'c1', member: 'm', created: 1 })),
@@ -29,12 +30,12 @@ describe('useThreadRoot', () => {
     messages.mockReset()
     messages
       .mockResolvedValueOnce(page(['n1', 'n2'], 'p2'))
-      .mockResolvedValueOnce(page(['o1', 'root'], 'p3'))
-    const { result } = renderHook(() => useThreadRoot('c1', 'root'), {
+      .mockResolvedValueOnce(page(['o1', rootId], 'p3'))
+    const { result } = renderHook(() => useThreadRoot('c1', rootId), {
       wrapper,
     })
     expect(result.current).toBeUndefined()
-    await waitFor(() => expect(result.current?.id).toBe('root'))
+    await waitFor(() => expect(result.current?.id).toBe(rootId))
     // Found on the second page: the third is never asked for.
     expect(messages).toHaveBeenCalledTimes(2)
   })
@@ -44,25 +45,40 @@ describe('useThreadRoot', () => {
     messages
       .mockResolvedValueOnce(page(['n1'], 'p2'))
       .mockResolvedValueOnce(page(['o1'], null))
-    const { result } = renderHook(() => useThreadRoot('c1', 'root'), {
+    const { result } = renderHook(() => useThreadRoot('c1', rootId), {
       wrapper,
     })
     await waitFor(() => expect(result.current).toBeNull())
     expect(messages).toHaveBeenCalledTimes(2)
   })
 
-  it('stops after 20 pages, as the timeline does', async () => {
+  it('finds a root beyond the timeline search limit', async () => {
     messages.mockReset()
     let n = 0
     messages.mockImplementation(() => {
       n++
-      return Promise.resolve(page([`m${n}`], `p${n + 1}`))
+      return Promise.resolve(page([n === 21 ? rootId : `m${n}`], `p${n + 1}`))
     })
-    const { result } = renderHook(() => useThreadRoot('c1', 'root'), {
+    const { result } = renderHook(() => useThreadRoot('c1', rootId), {
       wrapper,
     })
     // Twenty pages one after another take longer than waitFor's default.
-    await waitFor(() => expect(result.current).toBeNull(), { timeout: 5000 })
-    expect(messages).toHaveBeenCalledTimes(20)
+    await waitFor(() => expect(result.current?.id).toBe(rootId), {
+      timeout: 5000,
+    })
+    expect(messages).toHaveBeenCalledTimes(21)
+    expect(messages).toHaveBeenNthCalledWith(21, 'c1', {
+      cursor: 'p21',
+      limit: 100,
+    })
+  })
+
+  it('skips the history lookup for a malformed message id', () => {
+    messages.mockReset()
+    const { result } = renderHook(() => useThreadRoot('c1', 'bad-id'), {
+      wrapper,
+    })
+    expect(result.current).toBeNull()
+    expect(messages).not.toHaveBeenCalled()
   })
 })

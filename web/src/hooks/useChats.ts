@@ -216,6 +216,7 @@ export const useInfiniteMessagesQuery = (
   chatId?: string,
   options?: {
     enabled?: boolean
+    pageSize?: number
   }
 ) =>
   useInfiniteQueryWithError<
@@ -224,6 +225,9 @@ export const useInfiniteMessagesQuery = (
     InfiniteData<GetMessagesResponse>,
     ReturnType<typeof chatKeys.messages>,
     MessagesPageParam
+    // The page size only controls how many rows each request brings back.
+    // The websocket updates one timeline cache for the chat.
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps
   >({
     queryKey: chatKeys.messages(chatId ?? 'unknown'),
     enabled: Boolean(chatId) && (options?.enabled ?? true),
@@ -234,7 +238,7 @@ export const useInfiniteMessagesQuery = (
       }
       return chatsApi.messages(chatId, {
         cursor: pageParam,
-        limit: DEFAULT_PAGE_SIZE,
+        limit: options?.pageSize ?? DEFAULT_PAGE_SIZE,
       })
     },
     getNextPageParam: (lastPage, _allPages, _lastPageParam, allPageParams) =>

@@ -211,10 +211,6 @@ export function useMessageEditor(options: MessageEditorOptions): {
                 linkOpeners.get(editor)?.()
                 return true
               },
-              // The stored format has no nested lists, so Tab does not
-              // indent an item. Outside a list it moves focus as usual.
-              Tab: ({ editor }) => editor.isActive('listItem'),
-              'Shift-Tab': ({ editor }) => editor.isActive('listItem'),
             }
           },
         }),
@@ -223,6 +219,14 @@ export function useMessageEditor(options: MessageEditorOptions): {
       autofocus: options.autoFocus ? 'end' : false,
       shouldRerenderOnTransaction: false,
       editorProps: {
+        handleDOMEvents: {
+          // Skip the list extension's indent shortcuts and leave Tab to the
+          // browser. An open mention menu can still use it for selection.
+          keydown: (_view, event) =>
+            event.key === 'Tab' &&
+            !menuOpen() &&
+            Boolean(editorRef.current?.isActive('listItem')),
+        },
         attributes: {
           class: cn(EDITOR_CLASS, options.className),
           'aria-label': options.ariaLabel,

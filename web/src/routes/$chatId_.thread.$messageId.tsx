@@ -12,6 +12,12 @@ export const Route = createFileRoute('/$chatId_/thread/$messageId')({
   beforeLoad: ensureAuth,
   component: function ThreadRoute() {
     const { chatId, messageId } = Route.useParams()
-    return <ThreadPage chatId={chatId} messageId={messageId} />
+    return (
+      <ThreadPage
+        key={`${chatId}/${messageId}`}
+        chatId={chatId}
+        messageId={messageId}
+      />
+    )
   },
 })

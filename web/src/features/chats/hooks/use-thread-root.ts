@@ -6,43 +6,54 @@ import { useEffect, useMemo } from 'react'
 import type { ChatMessage } from '@/api/chats'
 import { useInfiniteMessagesQuery } from '@/hooks/useChats'
 
-// As far back as the timeline goes to find a message it was asked to show
-// (ensureMatchVisible in features/chats/index.tsx).
-const MAX_PAGES = 20
+// The largest page the messages endpoint serves. A standalone thread can
+// be deep in the timeline, so look through it with fewer round trips.
+const ROOT_SEARCH_PAGE_SIZE = 100
 
 /**
  * A thread's root message, found in the conversation's own timeline: the
  * server returns a thread's replies but never its root, and has no way to
- * ask for one message. Undefined while it is still being looked for, null
- * once the timeline ran out or was searched as far as it goes.
+ * ask for one message. Undefined while looking, null when the history is
+ * exhausted or the request fails.
  */
 export function useThreadRoot(
   chatId: string,
   messageId: string
 ): ChatMessage | null | undefined {
-  const query = useInfiniteMessagesQuery(chatId)
+  const validId = /^[0-9a-z]{32}$/.test(messageId)
+  const query = useInfiniteMessagesQuery(chatId, {
+    enabled: validId,
+    pageSize: ROOT_SEARCH_PAGE_SIZE,
+  })
   const pages = query.data?.pages
-  const found = useMemo(
-    () =>
-      pages
-        ?.flatMap((page) => page.messages)
-        .find((message) => message.id === messageId),
-    [pages, messageId]
-  )
+  const found = useMemo(() => {
+    for (const page of pages ?? []) {
+      const message = page.messages.find((item) => item.id === messageId)
+      if (message) return message
+    }
+  }, [pages, messageId])
   const searched = pages?.length ?? 0
-  const more = Boolean(query.hasNextPage) && searched < MAX_PAGES
-  const { isSuccess, isFetchingNextPage, fetchNextPage } = query
+  const { hasNextPage, isSuccess, isFetching, fetchNextPage } = query
 
   // Keyed on the number of pages too: a page that arrives quickly can come
   // and go without a render showing it being fetched, and then nothing else
   // here changes to ask for the next one.
   useEffect(() => {
-    if (found || !isSuccess || isFetchingNextPage || !more) return
+    if (!validId || found || !isSuccess || isFetching || !hasNextPage) return
     void fetchNextPage()
-  }, [found, isSuccess, isFetchingNextPage, more, searched, fetchNextPage])
+  }, [
+    validId,
+    found,
+    isSuccess,
+    isFetching,
+    hasNextPage,
+    searched,
+    fetchNextPage,
+  ])
 
+  if (!validId) return null
   if (found) return found
   if (query.isError) return null
-  if (query.isPending || isFetchingNextPage || more) return undefined
+  if (query.isPending || hasNextPage) return undefined
   return null
 }
