@@ -6,7 +6,14 @@ import type { ComponentProps, ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import type { Editor } from '@tiptap/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '@/api/chats'
@@ -19,6 +26,7 @@ const calls = vi.hoisted(() => ({
   edit: vi.fn(),
   forward: vi.fn(),
   remove: vi.fn(),
+  react: vi.fn(),
   // The thread's replies, as its query answers them.
   replies: [] as unknown[],
   copy: vi.fn(),
@@ -50,7 +58,11 @@ vi.mock('@mochi/web', async (importOriginal) => {
       <div data-testid='thread-body' {...props} />
     ),
     SidePanelFooter: Pass,
-    useFormat: () => ({ formatTimestamp: String, formatNumber: String }),
+    useFormat: () => ({
+      formatTimestamp: String,
+      formatNumber: String,
+      formatTime: String,
+    }),
     toast: { error: calls.error, success: vi.fn() },
     shellClipboardWrite: calls.copy,
     shellOpenExternal: calls.open,
@@ -73,7 +85,9 @@ vi.mock('@/hooks/useChats', () => ({
   chatKeys: {
     thread: (chat: string, root: string) => ['chats', chat, 'thread', root],
   },
+  patchThreadMessages: vi.fn(),
   useEditMessageMutation: () => ({ mutate: calls.edit, isPending: false }),
+  useDeleteMessagesMutation: () => ({ mutate: calls.remove, isPending: false }),
   useThreadMessagesQuery: vi.fn(() => ({
     data: { pages: [{ messages: calls.replies }] },
     isLoading: false,
@@ -81,6 +95,10 @@ vi.mock('@/hooks/useChats', () => ({
     error: null,
     hasNextPage: false,
   })),
+}))
+
+vi.mock('@/hooks/use-message-reactions', () => ({
+  useReactToMessageMutation: () => ({ mutate: calls.react, isPending: false }),
 }))
 
 const root = {
@@ -115,7 +133,6 @@ function setup() {
           canWrite
           onClose={calls.close}
           onForward={calls.forward}
-          onDelete={calls.remove}
         />
       </I18nProvider>
     </QueryClientProvider>
@@ -142,6 +159,7 @@ describe('ThreadPanel', () => {
     calls.edit.mockReset()
     calls.forward.mockReset()
     calls.remove.mockReset()
+    calls.react.mockReset()
     calls.send.mockReset()
     calls.error.mockReset()
   })
@@ -233,40 +251,44 @@ describe('ThreadPanel', () => {
       thread: 'r1',
     }) as ChatMessage
 
-  // Radix opens a menu from the keyboard; jsdom has no pointer events.
-  const menu = (index: number) =>
+  // Radix opens a menu from the keyboard; jsdom has no pointer events. The
+  // menu of the message showing text.
+  const menu = (text: string) =>
     fireEvent.keyDown(
-      screen.getAllByRole('button', { name: 'Message actions' })[index],
+      within(
+        screen.getByText(text).closest<HTMLElement>('[data-slot="bubble"]')!
+      ).getByRole('button', { name: 'Message actions' }),
       { key: 'Enter' }
     )
 
-  it("offers the timeline's actions on a reply, and none on the root", () => {
-    calls.replies = [reply('a1', 'me', 'Mine'), reply('a2', 'tien', 'Theirs')]
+  it('edits and deletes the user’s own reply, with its own confirmation', () => {
+    calls.replies = [reply('a1', 'me', 'Mine')]
     setup()
-    // THE POINT: one menu per reply; the root's actions are on its bubble.
-    expect(
-      screen.getAllByRole('button', { name: 'Message actions' })
-    ).toHaveLength(2)
-    menu(0)
+    menu('Mine')
     expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
-    expect(calls.remove).toHaveBeenCalledWith(calls.replies[0])
+    const dialog = screen.getByRole('dialog', { name: /Delete message/ })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    expect(calls.remove).toHaveBeenCalledWith({
+      chatId: 'c1',
+      messageIds: ['a1'],
+    })
   })
 
   it("lets the user forward another member's reply but not edit or delete it", () => {
     calls.replies = [reply('a2', 'tien', 'Theirs')]
     setup()
-    menu(0)
+    menu('Theirs')
     expect(screen.queryByRole('menuitem', { name: 'Edit' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Forward' }))
     expect(calls.forward).toHaveBeenCalledWith(calls.replies[0])
   })
 
-  it('edits a reply in place', () => {
+  it('edits a reply in place, with the formatting editor', () => {
     calls.replies = [reply('a1', 'me', 'Mine')]
     setup()
-    menu(0)
+    menu('Mine')
     fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
     type(screen.getByRole('textbox', { name: 'Edit' }), 'Mine, edited')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -277,16 +299,40 @@ describe('ThreadPanel', () => {
     })
   })
 
-  it("holds a reply's reactions and actions in the timeline's pill", () => {
+  it("reacts to a reply and shows its reactions in the timeline's pill", () => {
     calls.replies = [
       { ...reply('a1', 'tien', 'Theirs'), reactions: { like: 2 } },
     ]
     setup()
-    const pill = screen
-      .getByRole('button', { name: 'Message actions' })
-      .closest('[data-slot="bubble-reactions"]')
-    expect(pill).not.toBeNull()
-    expect(pill).toHaveTextContent('2')
+    const bubble = screen
+      .getByText('Theirs')
+      .closest<HTMLElement>('[data-slot="bubble"]')!
+    expect(
+      bubble.querySelector('[data-slot="bubble-reactions"]')
+    ).toHaveTextContent('2')
+    expect(
+      within(bubble).getByRole('button', { name: 'Add reaction' })
+    ).toBeInTheDocument()
+  })
+
+  it('offers no actions where the user can no longer write', () => {
+    calls.replies = [reply('a1', 'me', 'Mine')]
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider i18n={i18n}>
+          <ThreadPanel
+            chatId='c1'
+            root={root}
+            currentUserIdentity='me'
+            canWrite={false}
+            onClose={calls.close}
+            onForward={calls.forward}
+          />
+        </I18nProvider>
+      </QueryClientProvider>
+    )
+    expect(screen.queryByRole('button', { name: 'Message actions' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add reaction' })).toBeNull()
   })
 })
 

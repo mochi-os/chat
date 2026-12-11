@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-
 // Matrix's emoji verification, which the server runs for the device it holds
 // on each of the user's Matrix accounts: a request from someone or from the
 // user's other clients, the emoji to compare, and how it ended. Read while
 // the user has a Matrix conversation: once, and again whenever the user's own
 // websocket says one changed. Only while that socket is down is it asked for
 // on a timer.
-
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trans, useLingui } from '@lingui/react/macro'

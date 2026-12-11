@@ -4,6 +4,7 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   Button,
@@ -31,18 +32,24 @@ import {
   shellNavigateExternal,
   type Person,
   naturalCompare,
+  useFormat,
 } from '@mochi/web'
 import { MessageCircle, UserPlus } from 'lucide-react'
 import { chatsApi } from '@/api/chats'
 import type { ChatAccount, ChatNetwork } from '@/api/types/chats'
-import { useSidebarContext } from '@/context/sidebar-context'
+import {
+  useSidebarContext,
+  type NewChatProposal,
+} from '@/context/sidebar-context'
 import { useNewChatFriendsQuery, useCreateChatMutation } from '@/hooks/useChats'
 import { personAsset } from '../addresses'
 import {
   CHAT_NAME_FORBIDDEN,
+  CHAT_NAME_FORMAT,
   CHAT_NAME_MAX_LENGTH,
   CREATE_NON_FRIENDS_MAX,
 } from '../constants/limits'
+import { proposed } from '../hooks/use-chat-link'
 
 // The networks a linked account is on, by the names they go by: brand and
 // protocol names, the same in every language.
@@ -95,11 +102,13 @@ export function friendRequest(person: string): string {
 
 export function NewChat() {
   const { t } = useLingui()
+  const { formatNumber } = useFormat()
   const navigate = useNavigate()
   const {
     newChatDialogOpen: open,
     closeNewChatDialog,
     newChatChosen,
+    newChatProposal: proposal,
   } = useSidebarContext()
   const onOpenChange = (isOpen: boolean) => {
     if (!isOpen) closeNewChatDialog()
@@ -279,7 +288,19 @@ export function NewChat() {
 
     if (trimmedChatName.length > CHAT_NAME_MAX_LENGTH) {
       toast.error(
-        t`The chat name can be at most ${CHAT_NAME_MAX_LENGTH} characters`
+        plural(CHAT_NAME_MAX_LENGTH, {
+          one: 'The chat name can be at most # character',
+          other: 'The chat name can be at most # characters',
+        })
+      )
+      return
+    }
+
+    // Every member's server drops a name with an invisible format character
+    // (CHAT_NAME_FORMAT), so it is refused here, where the creator sees why.
+    if (CHAT_NAME_FORMAT.test(trimmedChatName)) {
+      toast.error(
+        t`The chat name cannot contain invisible formatting characters`
       )
       return
     }
@@ -336,8 +357,17 @@ export function NewChat() {
         }
         setAddingRemainder(null)
         if (refused.length > 0) {
+          const total = remainder.length
+          const failed = refused.length
+          const count = formatNumber(added)
           toast.warning(
-            t`Added ${added} of ${remainder.length} remaining people; ${refused.length} could not be added`
+            t`${plural(total, {
+              one: `Added ${count} of # remaining person`,
+              other: `Added ${count} of # remaining people`,
+            })}; ${plural(failed, {
+              one: '# could not be added',
+              other: '# could not be added',
+            })}`
           )
         }
       }
@@ -372,14 +402,35 @@ export function NewChat() {
     }
   }, [open])
 
-  // Auto-open friends picker when dialog opens and friends are loaded
+  // A link's proposal fills the form in once, after the name autofill has run
+  // over the loaded friends; the chat is made only by Create chat.
+  const filled = useRef<NewChatProposal | null>(null)
   useEffect(() => {
-    if (open && !isLoading) {
+    if (!open || !proposal || !data || filled.current === proposal) return
+    filled.current = proposal
+    const fill = proposed(proposal, data)
+    if (!fill) return
+    if ('chat' in fill) {
+      closeNewChatDialog()
+      void navigate({ to: '/$chatId', params: { chatId: fill.chat } })
+    } else if ('friend' in fill) {
+      setSelectedFriends([fill.friend])
+    } else {
+      setAccount(fill.account)
+      setAddresses(fill.address)
+      setChatName(fill.name.slice(0, CHAT_NAME_MAX_LENGTH))
+    }
+  }, [open, proposal, data, closeNewChatDialog, navigate])
+
+  // Auto-open friends picker when dialog opens and friends are loaded, unless
+  // a link filled the form in.
+  useEffect(() => {
+    if (open && !isLoading && !proposal) {
       // Small delay to ensure dialog is rendered
       const timer = setTimeout(() => setFriendsPickerOpen(true), 50)
       return () => clearTimeout(timer)
     }
-  }, [open, isLoading, friends.length])
+  }, [open, isLoading, friends.length, proposal])
 
   return (
     <ResponsiveDialog
@@ -455,6 +506,7 @@ export function NewChat() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      {/* jsx-text-ok: the network's brand name, the same in every language */}
                       <SelectItem value='mochi'>Mochi</SelectItem>
                       {accounts.map((option) => (
                         <SelectItem key={option.id} value={option.id}>

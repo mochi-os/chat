@@ -5,7 +5,7 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 
 {
-	"version": "3.1",
+	"version": "3.3",
 	"label": "app.name",
 	"classes": ["chat"],
 	"paths": ["chat"],
@@ -13,10 +13,10 @@
 
 	"architecture": {"engine": "starlark", "version": 4},
 	"execute": ["lib/attachments.star", "lib/content.star", "lib/assets.star", "chat.star", "direct.star"],
-	"require": {"version": {"minimum": "2.0.19"}},
+	"require": {"version": {"minimum": "2.0.26"}},
 
 	"database": {
-		"schema": 18,
+		"schema": 23,
 		"file": "chat.db",
 		"create": {"function": "database_create"},
 		"upgrade": {"function": "database_upgrade"},
@@ -31,15 +31,15 @@
 		"linked/receive": {"function": "function_linked_receive"},
 		// Whether a stranger may write to a hosted account, asked by core's
 		// XMPP engine under the acceptance rule (phase 25).
-		"linked/accept": {"function": "function_linked_accept", "permission": "friends/read"},
+		"linked/accept": {"function": "function_linked_accept"},
 		// A page of a hosted XMPP account's archive, which core's engine
 		// answers its clients' archive queries from (phase 26).
 		"linked/archive": {"function": "function_linked_archive"},
-		"reachable": {"function": "function_reachable"},
+		"reachable": {"function": "function_reachable", "permission": "accounts/read"},
 		// What the people from Matrix do in a room this server relays for a
 		// group, and the people on Matrix a search finds, for people (phase 24).
 		"bridge/receive": {"function": "function_bridge_receive"},
-		"directory": {"function": "function_directory"},
+		"directory": {"function": "function_directory", "permission": "accounts/read"},
 		// A hosted fediverse account's direct conversations, for core's
 		// Mastodon and Lemmy interfaces (phase 28).
 		"direct/conversations": {"function": "function_direct_conversations"},
@@ -71,7 +71,6 @@
 
 		":chat": {"file": "web/dist/index.html"},
 		":chat/-/view": {"function": "action_view", "read": true},
-		":chat/-/resync": {"function": "action_resync"},
 		":chat/-/messages": {"function": "action_messages", "read": true},
 		":chat/-/messages/delete": {"function": "action_messages_delete"},
 		":chat/-/messages/edit": {"function": "action_message_edit"},
@@ -101,6 +100,7 @@
 		":chat/-/attachments/:id/thumbnail": {"function": "action_attachment_thumbnail", "asset": true},
 		":chat/-/attachments/:id/preview": {"function": "action_attachment_preview", "asset": true},
 		":chat/-/:message/asset/:asset": {"function": "action_message_asset", "asset": true},
+		":chat/-/:message/quote/:picture": {"function": "action_message_quote", "asset": true},
 		":chat/settings": {"file": "web/dist/index.html"},
 		":chat/settings/assets": {"files": "web/dist/assets"},
 		":chat/settings/images": {"files": "web/dist/images"},
@@ -110,6 +110,7 @@
 
 	"errors": {
 
+		"broadcast/gap": {"function": "error_broadcast_gap"},
 		"message/timeout": {"function": "error_message_timeout"}
 
 	},
@@ -125,7 +126,9 @@
 		"receipt": {"function": "event_receipt"},
 		"typing": {"function": "event_typing"},
 		"new": {"function": "event_new"},
+		"head": {"function": "event_head"},
 		"info": {"function": "event_info"},
+		"history": {"function": "event_history"},
 		"rename": {"function": "event_rename"},
 		"leave": {"function": "event_leave"},
 		"member/add": {"function": "event_member_add"},

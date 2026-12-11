@@ -11,11 +11,14 @@ import {
   QuoteCard,
   actionPillExpandMaxWidthMap,
   actionPillExpandOpacityMap,
+  authenticatedUrl,
   cn,
   useFormat,
+  type Quote,
 } from '@mochi/web'
 import { Check, CheckCheck, ShieldAlert } from 'lucide-react'
 import type { ChatMessage } from '@/api/chats'
+import { quotePicture } from '../addresses'
 import type { ReactionId } from '../constants/reactions'
 import {
   CHAT_MEDIA_BUBBLE_CLASS,
@@ -28,16 +31,38 @@ import { MessageAttachments } from './message-attachments'
 import { MessageBody } from './message-body'
 import { MessageHoverActions } from './message-hover-actions'
 import { MessageQuote } from './message-quote'
-import { SealedText } from './sealed-text'
 import {
   MessageReactionPicker,
   MessageReactionSummary,
 } from './message-reaction-bar'
 import { MessageText } from './message-text'
+import { SealedText } from './sealed-text'
 import { ThreadReplies } from './thread-replies'
 
+/** A message's quote card with its pictures served by this server
+ * (quotePicture), which fetched them: an address of the post's host in the
+ * page would tell that host who read the message, and when. */
+function servedQuote(message: ChatMessage, quote: Quote): Quote {
+  const served = (picture: 'image' | 'avatar') => {
+    const address = quotePicture(message, picture)
+    return address
+      ? new URL(authenticatedUrl(address), window.location.href).href
+      : undefined
+  }
+  return {
+    ...quote,
+    image: quote.image ? served('image') : undefined,
+    author: quote.author
+      ? {
+          ...quote.author,
+          avatar: quote.author.avatar ? served('avatar') : undefined,
+        }
+      : undefined,
+  }
+}
+
 /** Edit = body text only. Media-only / deleted / others' messages stay non-editable. */
-export function canEditMessage(message: ChatMessage, isOwn: boolean): boolean {
+function canEditMessage(message: ChatMessage, isOwn: boolean): boolean {
   return isOwn && message.deleted !== true && Boolean(message.body?.trim())
 }
 
@@ -203,7 +228,7 @@ export const MessageBubble = memo(function MessageBubble({
 
             {message.quote ? (
               <QuoteCard
-                quote={message.quote}
+                quote={servedQuote(message, message.quote)}
                 className={cn(
                   'mt-2',
                   isSent &&
@@ -275,10 +300,17 @@ export const MessageBubble = memo(function MessageBubble({
                 className='!opacity-100'
               />
             )}
-            {offers.reply && (
+            {/* The actions menu, wherever there is one to offer: a thread's
+                panel offers forward, and the user's own messages' edit and
+                delete. */}
+            {(offers.reply || offers.forward || (offers.remove && isSent)) && (
               <MessageHoverActions
                 message={message}
-                onReply={(replied) => actions.current.onReply?.(replied)}
+                onReply={
+                  offers.reply
+                    ? (replied) => actions.current.onReply?.(replied)
+                    : undefined
+                }
                 onThread={
                   offers.thread && !message.deleted
                     ? () => actions.current.onThread?.(message)

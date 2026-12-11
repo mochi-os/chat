@@ -20,7 +20,6 @@ msgstr "Gwiriwch eich cysylltiad rhyngrwyd a rhowch gynnig arall arni."
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-bubble.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "(edited)"
 msgstr "(golygwyd)"
 
@@ -45,6 +44,7 @@ msgstr "(chi)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[heb ei osod]"
@@ -52,16 +52,17 @@ msgstr "[heb ei osod]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, zero {Mae {2} yn teipio...} =1 {Mae {1} yn teipio...} two {Mae {2} yn teipio...} few {Mae {2} yn teipio...} many {Mae {2} yn teipio...} other {Mae {2} yn teipio...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {Mae {1} yn teipio...} zero {Mae {3} yn teipio...} one {Mae {2} yn teipio...} two {Mae {3} yn teipio...} few {Mae {3} yn teipio...} many {Mae {3} yn teipio...} other {Mae {3} yn teipio...}}"
 
-#. placeholder {0}: deleteIds?.length ?? 0
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {Dileu'r neges?} zero {Dileu # negeseuon?} two {Dileu # neges?} few {Dileu # neges?} many {Dileu # neges?} other {Dileu # neges?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {Dileu'r neges?} zero {Dileu # neges?} one {Dileu # neges?} two {Dileu # neges?} few {Dileu # neges?} many {Dileu # neges?} other {Dileu # neges?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -78,7 +79,7 @@ msgstr "{0, plural, zero {# allwedd neges wedi'u hadfer} one {# allwedd neges we
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, zero {# canlyniad} one {# canlyniad} two {# ganlyniad} few {# chanlyniad} many {# chanlyniad} other {# canlyniad}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedIds.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -105,6 +106,22 @@ msgstr "{0} (yn eich cynnwys chi)"
 msgid "{0} settings"
 msgstr "Gosodiadau {0}"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, zero {Dewiswyd y # neges ddiweddaraf, y mwyaf y gellir eu hanfon ymlaen neu eu dileu ar unwaith} one {Dewiswyd y # neges ddiweddaraf, y mwyaf y gellir eu hanfon ymlaen neu eu dileu ar unwaith} two {Dewiswyd y # neges ddiweddaraf, y mwyaf y gellir eu hanfon ymlaen neu eu dileu ar unwaith} few {Dewiswyd y # neges ddiweddaraf, y mwyaf y gellir eu hanfon ymlaen neu eu dileu ar unwaith} many {Dewiswyd y # neges ddiweddaraf, y mwyaf y gellir eu hanfon ymlaen neu eu dileu ar unwaith} other {Dewiswyd y # neges ddiweddaraf, y mwyaf y gellir eu hanfon ymlaen neu eu dileu ar unwaith}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, zero {Gallwch atodi hyd at # ffeil at neges} one {Gallwch atodi hyd at # ffeil at neges} two {Gallwch atodi hyd at # ffeil at neges} few {Gallwch atodi hyd at # ffeil at neges} many {Gallwch atodi hyd at # ffeil at neges} other {Gallwch atodi hyd at # ffeil at neges}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, zero {Rhaid i'r enw fod yn # nod neu lai} one {Rhaid i'r enw fod yn # nod neu lai} two {Rhaid i'r enw fod yn # nod neu lai} few {Rhaid i'r enw fod yn # nod neu lai} many {Rhaid i'r enw fod yn # nod neu lai} other {Rhaid i'r enw fod yn # nod neu lai}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, zero {Gall enw'r sgwrs fod hyd at # nod} one {Gall enw'r sgwrs fod hyd at # nod} two {Gall enw'r sgwrs fod hyd at # nod} few {Gall enw'r sgwrs fod hyd at # nod} many {Gall enw'r sgwrs fod hyd at # nod} other {Gall enw'r sgwrs fod hyd at # nod}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#dydd} other {#dydd}}"
@@ -130,10 +147,6 @@ msgstr "{day}, {from} i {to}"
 msgid "{earlier, plural, one {# earlier reply} other {# earlier replies}}"
 msgstr "{earlier, plural, zero {# ateb cynharach} one {# ateb cynharach} two {# ateb cynharach} few {# ateb cynharach} many {# ateb cynharach} other {# ateb cynharach}}"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "Enw {entityLabel}"
-
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/tooltip.ts
@@ -143,6 +156,10 @@ msgstr "{from} i {to}"
 #: src/features/chats/components/message-attachments.tsx
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, zero {Dangos # ffeiliau eraill} one {Dangos # ffeil arall} two {Dangos # ffeil arall} few {Dangos # ffeil arall} many {Dangos # ffeil arall} other {Dangos # ffeil arall}}"
+
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, zero {Gallwch grybwyll hyd at # person mewn neges} one {Gallwch grybwyll hyd at # person mewn neges} two {Gallwch grybwyll hyd at # person mewn neges} few {Gallwch grybwyll hyd at # person mewn neges} many {Gallwch grybwyll hyd at # person mewn neges} other {Gallwch grybwyll hyd at # person mewn neges}}"
 
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
@@ -173,6 +190,10 @@ msgstr "{skippedCount, plural, zero {Hepgorwyd # ffeil nad ydynt yn sain} one {H
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "Symudwyd {topicLabel} i'r categori {categoryLabel}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, zero {Ychwanegwyd {count} o # sy'n weddill} one {Ychwanegwyd {count} o # sy'n weddill} two {Ychwanegwyd {count} o # sy'n weddill} few {Ychwanegwyd {count} o # sy'n weddill} many {Ychwanegwyd {count} o # sy'n weddill} other {Ychwanegwyd {count} o # sy'n weddill}}; {failed, plural, zero {Ni ellid ychwanegu #} one {Ni ellid ychwanegu #} two {Ni ellid ychwanegu #} few {Ni ellid ychwanegu #} many {Ni ellid ychwanegu #} other {Ni ellid ychwanegu #}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -327,12 +348,6 @@ msgstr "Ychwanegu at hysbysiadau presennol"
 msgid "Add view"
 msgstr "Ychwanegu golwg"
 
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "Ychwanegwyd {added} o {0} sy'n weddill; ni ellid ychwanegu {1}"
-
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
 #: src/features/chats/components/new-chat.tsx
@@ -376,10 +391,6 @@ msgstr "Trwy'r dydd"
 msgid "All your friends are already in this chat"
 msgstr "Mae'ch holl gyfeillion eisoes yn y sgwrs hon"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "Caniatáu i unrhyw un chwilio am {entityLabel}"
-
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Allow sort by"
 msgstr "Caniatáu trefnu yn ôl"
@@ -387,6 +398,11 @@ msgstr "Caniatáu trefnu yn ôl"
 #: src/features/chats/constants/reactions.ts
 msgid "Amazed"
 msgstr "Wedi rhyfeddu"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "Ambr"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -562,10 +578,18 @@ msgstr "Byddwch y cyntaf i ddweud rhywbeth!"
 msgid "Binary file not shown"
 msgstr "Ni ddangosir y ffeil ddeuaidd"
 
-#: ../../../lib/web/src/components/member-list.tsx
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "Du"
+
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "Blocio {name}"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "Blocio aelod"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -582,6 +606,11 @@ msgstr "Llywio at ddolen heb ymddiriedaeth wedi'i blocio"
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "Blociau"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "Glas"
 
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
@@ -707,15 +736,15 @@ msgstr "Achlysur wedi'i newid"
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
-#: src/features/chats/index.tsx
-#: src/features/chats/index.tsx
 msgid "Chat"
 msgstr "Sgwrs"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "Sgwrs wedi'i chreu"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "Sgwrs wedi'i dileu"
@@ -733,6 +762,7 @@ msgid "Chat marked as unread"
 msgstr "Sgwrs wedi'i nodi fel heb ei darllen"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "Enw'r sgwrs"
@@ -821,9 +851,15 @@ msgstr "Dewiswch amser"
 msgid "Choose language"
 msgstr "Dewiswch iaith"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Dosbarth"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -831,10 +867,6 @@ msgstr "Dewiswch iaith"
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Clear"
 msgstr "Clirio"
-
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Clear all"
-msgstr "Clirio popeth"
 
 #: ../../../lib/web/src/components/search-input.tsx
 #: src/components/layout/chat-list-filters.tsx
@@ -855,13 +887,9 @@ msgstr "Cau"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "Cau llywio"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "Cau’r panel"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -968,10 +996,6 @@ msgstr "Ni chanfuwyd y cynnwys."
 msgid "Content not modified"
 msgstr "Cynnwys heb ei addasu"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "Gwybodaeth a manylion cyd-destunol."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "Parhau"
@@ -1053,16 +1077,13 @@ msgstr "Methwyd dilysu gyda'r cyfrif hwnnw. Rhowch gynnig arall arni."
 msgid "Create"
 msgstr "Creu"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "Creu {entityLabel}"
-
 #: src/features/chats/components/new-chat.tsx
 msgid "Create a new chat"
 msgstr "Creu sgwrs newydd"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "Creu sgwrs"
 
@@ -1082,17 +1103,19 @@ msgstr "Crëwyd {field}"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "Yn creu sgwrs..."
-
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "Lleoliad presennol"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "Wedi'i addasu"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "Seian"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1144,9 +1167,9 @@ msgstr "Trefnu diofyn"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
 msgid "Delete"
 msgstr "Dileu"
 
@@ -1154,6 +1177,7 @@ msgstr "Dileu"
 msgid "Delete attachment"
 msgstr "Dileu atodiad"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1213,11 +1237,11 @@ msgid "Deleted {field}"
 msgstr "Dilëwyd {field}"
 
 #: src/features/chats/index.tsx
+#: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "Yn dileu sgwrs..."
 
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
 msgid "Deleting..."
 msgstr "Yn dileu..."
 
@@ -1233,10 +1257,6 @@ msgstr "Disgynnol"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Description"
 msgstr "Disgrifiad"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "Panel manylion"
 
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1333,6 +1353,10 @@ msgstr "Methwyd â lawrlwytho"
 #: src/components/layout/chat-layout.tsx
 msgid "Draft"
 msgstr "Drafft"
+
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Wedi'i ddyblygu gan"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -1442,6 +1466,10 @@ msgstr "Gwall"
 msgid "Every minute"
 msgstr "Pob munud"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "Mae pawb arall wedi gadael y sgwrs hon"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1490,8 +1518,13 @@ msgstr "Methwyd copïo'r neges"
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "Methwyd creu sgwrs"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Methwyd creu eitem"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1504,8 +1537,8 @@ msgid "Failed to decline"
 msgstr "Methwyd gwrthod"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
 msgid "Failed to delete"
 msgstr "Methwyd dileu"
 
@@ -1513,6 +1546,7 @@ msgstr "Methwyd dileu"
 msgid "Failed to delete attachment"
 msgstr "Methwyd dileu'r atodiad"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "Methwyd dileu'r sgwrs"
@@ -1633,11 +1667,6 @@ msgstr "Methwyd cadw'r anogiad"
 msgid "Failed to send message"
 msgstr "Methwyd anfon y neges"
 
-#: src/features/chats/index.tsx
-#: src/features/chats/index.tsx
-msgid "Failed to start chat"
-msgstr "Methwyd cychwyn sgwrs"
-
 #: ../../../lib/web/src/components/banner-section.tsx
 msgid "Failed to update banner"
 msgstr "Methwyd diweddaru'r faner"
@@ -1743,6 +1772,11 @@ msgstr "Cyffredinol"
 msgid "Go back"
 msgstr "Yn ôl"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "Gwyrdd"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "Grŵp"
@@ -1760,6 +1794,10 @@ msgstr "Grŵp: {0}"
 msgid "Groups"
 msgstr "Grwpiau"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "Cod hecs"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "Hanes"
@@ -1776,6 +1814,8 @@ msgid "Hot"
 msgstr "Poeth"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1904,6 +1944,10 @@ msgstr "Yn gadael y sgwrs..."
 msgid "Left chat"
 msgstr "Wedi gadael y sgwrs"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Llythrennau, rhifau, cysylltnodau a thanlinellau yn unig"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Llythrennau, rhifau, bylchau, cysylltnodau a slaesau yn unig"
@@ -1919,9 +1963,11 @@ msgstr "Hoffi"
 #: src/features/chats/components/formatting-toolbar.tsx
 #: src/features/chats/components/link-dialog.tsx
 msgid "Link"
-msgstr "Dolen"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Dolenni"
@@ -2026,6 +2072,7 @@ msgid "Members"
 msgstr "Aelodau"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "Dewislen"
 
@@ -2050,7 +2097,6 @@ msgid "Message could not be sent. Attachments may be too large, or your connecti
 msgstr "Ni ellid anfon y neges. Efallai bod yr atodiadau'n rhy fawr, neu fe fethodd eich cysylltiad. Rhowch gynnig ar ffeiliau llai."
 
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
 msgid "Message deleted"
 msgstr "Dilëwyd y neges"
 
@@ -2131,9 +2177,19 @@ msgstr "Dydd Llun"
 msgid "Month"
 msgstr "Mis"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Mwy o weithrediadau"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "Rhagor o opsiynau"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Symud i"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2156,6 +2212,7 @@ msgstr "Mae sawl person yn rhannu'r enwau hyn: {0}. Dewiswch nhw o'r rhestr @ fe
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name"
 msgstr "Enw"
 
@@ -2166,10 +2223,6 @@ msgstr "Ni all yr enw gynnwys nodau < neu >"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "Mae angen enw"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "Rhaid i'r enw fod yn {CHAT_NAME_MAX_LENGTH} o nodau neu lai"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2319,10 +2372,6 @@ msgstr "Dim canlyniadau"
 msgid "No results found"
 msgstr "Ni chanfuwyd canlyniadau"
 
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "No results found."
-msgstr "Heb ddod o hyd i ganlyniadau."
-
 #: ../../../lib/web/src/components/timezone-select.tsx
 msgid "No time zone found."
 msgstr "Heb ddod o hyd i barth amser."
@@ -2347,6 +2396,7 @@ msgstr "Dim golygiadau"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2421,10 +2471,6 @@ msgstr ""
 msgid "Older match"
 msgstr "Canlyniad hŷn"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "Ymlaen"
-
 #: src/features/chats/index.tsx
 msgctxt "presence"
 msgid "Online"
@@ -2454,7 +2500,6 @@ msgstr ""
 msgid "Open menu"
 msgstr "Agor dewislen"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "Agor llywio"
@@ -2489,6 +2534,11 @@ msgstr "Enw'r opsiwn"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "Opsiynau"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "Oren"
 
 #: src/features/chats/components/message-quote.tsx
 msgid "Original message"
@@ -2557,6 +2607,11 @@ msgstr "Llun neu fideo"
 msgid "Pin chat"
 msgstr "Pinio'r sgwrs"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "Pinc"
+
 #: src/features/chats/components/audio-player.tsx
 msgid "Play audio"
 msgstr "Chwarae'r sain"
@@ -2619,6 +2674,10 @@ msgstr "Preifatrwydd"
 #: ../../../lib/web/src/components/ui/upload-progress.tsx
 msgid "Processing…"
 msgstr "Wrthi'n prosesu…"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "Anogiad wedi'i ailosod i'r diofyn"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
@@ -2700,6 +2759,11 @@ msgstr "Methwyd gosod adfer"
 msgid "Recovery key"
 msgstr "Allwedd adfer"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "Coch"
+
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
 msgstr "Yn ailgyfeirio i'r mewngofnodi."
@@ -2737,6 +2801,7 @@ msgstr "Nodyn atgoffa"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/features/chats/components/link-dialog.tsx
@@ -2749,14 +2814,7 @@ msgstr "Tynnu"
 msgid "Remove {0}"
 msgstr "Tynnu {0}"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "Tynnu hidlydd {0}"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2799,6 +2857,10 @@ msgstr "Tynnu eitem"
 msgid "Remove link"
 msgstr "Tynnu dolen"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "Tynnu aelod"
+
 #: src/features/chats/components/audio-player.tsx
 msgid "Remove voice note"
 msgstr "Tynnu'r nodyn llais"
@@ -2831,6 +2893,7 @@ msgstr "Yn ailadrodd"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "Ymateb"
@@ -2840,7 +2903,7 @@ msgstr "Ymateb"
 msgid "Reply in thread"
 msgstr "Ymateb yn yr edau"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "Ymateb i {0}"
@@ -2905,12 +2968,9 @@ msgid "RSS access revoked"
 msgstr "Mynediad RSS wedi'i ddirymu"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "Porthwr RSS"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "URL RSS wedi'i gopïo i'r clipfwrdd"
 
 #: src/features/chats/constants/reactions.ts
 msgid "Sad"
@@ -2946,12 +3006,10 @@ msgstr "Yn cadw..."
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/search-entity-page.tsx
-#: ../../../lib/web/src/components/search.tsx
 msgid "Search"
 msgstr "Chwilio"
 
@@ -3074,10 +3132,6 @@ msgstr "Dewiswch berson"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "Dewis y cerdyn blaenorol"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "Dewiswyd y {BULK_MESSAGES_MAX} neges ddiweddaraf, y mwyaf y gellir eu hanfon ymlaen neu eu dileu ar unwaith"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3239,10 +3293,23 @@ msgstr "Yn allgofnodi..."
 msgid "Single line of text only"
 msgstr "Un llinell o destun yn unig"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "Llechlwyd"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
 msgstr "Bach"
+
+#: src/features/chats/components/chat-message-list.tsx
+msgid "Some messages could not be received"
+msgstr "Nid oedd modd derbyn rhai negeseuon"
+
+#: src/features/chats/components/chat-message-list.tsx
+msgid "Some messages from {name} could not be received"
+msgstr "Nid oedd modd derbyn rhai negeseuon gan {name}"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 msgid "Sort"
@@ -3267,11 +3334,6 @@ msgstr "Cychwyn sgwrs"
 #: ../../../lib/web/src/components/entity/entity-comment-list.tsx
 msgid "Start the discussion by adding the first comment."
 msgstr "Cychwynnwch y drafodaeth drwy ychwanegu'r sylw cyntaf."
-
-#: src/features/chats/index.tsx
-#: src/features/chats/index.tsx
-msgid "Starting chat..."
-msgstr "Yn dechrau sgwrs..."
 
 #: src/features/chats/components/chat-input.tsx
 #: src/features/chats/components/chat-input.tsx
@@ -3336,6 +3398,11 @@ msgstr "Rhaid i'r tag fod yn 50 nod neu lai"
 msgid "Tags"
 msgstr "Tagiau"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr ""
+
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
 msgid "Tentative"
@@ -3377,13 +3444,14 @@ msgid "The camera request was not answered"
 msgstr "Ni chafodd y cais camera ei ateb"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "Gall enw'r sgwrs fod hyd at {CHAT_NAME_MAX_LENGTH} nod"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "Ni all enw'r sgwrs gynnwys < na >"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "Ni all enw'r sgwrs gynnwys nodau fformatio anweledig"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3459,8 +3527,8 @@ msgstr "y sgwrs hon"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "Efallai bod y sgwrs hon wedi'i dileu neu nad oes gennych fynediad iddi"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "Mae hyn yn dileu'r neges i bawb ac ni ellir ei ddadwneud."
 
@@ -3478,7 +3546,6 @@ msgstr "Y ddyfais hon (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "Cafodd y neges hon ei dileu"
 
@@ -3515,13 +3582,6 @@ msgstr "I"
 #: ../../../lib/web/src/components/layout/nav-group.tsx
 msgid "Toggle section"
 msgstr "Toglo'r adran"
-
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "Toglo’r bar ochr"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
@@ -3568,10 +3628,6 @@ msgstr "Dydd Mawrth"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Type"
 msgstr "Math"
-
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "Type a command or search"
-msgstr "Teipiwch orchymyn neu chwilio"
 
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Type a message"
@@ -3620,9 +3676,10 @@ msgstr "Yr Unol Daleithiau"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3730,6 +3787,11 @@ msgstr "Gweld a golygu manylion eitem"
 msgid "View controls"
 msgstr "Rheolaethau golwg"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr ""
+
 #: src/features/chats/roles.ts
 msgid "Visitor"
 msgstr "Ymwelydd"
@@ -3766,7 +3828,6 @@ msgid "Watch"
 msgstr "Gwylio"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "Wedi'i wylio"
 
@@ -3782,6 +3843,11 @@ msgstr "Rydym wedi anfon cod dilysu i <0>{0}</0>. Rhowch y cod isod i ddilysu ei
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "Dydd Mercher"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "Gwyn"
 
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
@@ -3806,14 +3872,6 @@ msgstr "Mae gennych sgyrsiau eisoes gyda:"
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "Rydych wedi cael gwahoddiad i'r sgwrs hon"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "Gallwch atodi hyd at {CAPTIONS_MAX} ffeil at neges"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "Gallwch grybwyll hyd at {MENTIONS_MAX} o bobl mewn neges"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

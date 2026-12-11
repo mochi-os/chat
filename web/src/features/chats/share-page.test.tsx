@@ -118,10 +118,17 @@ describe('Send in a chat', () => {
       '',
       '/chat/share?text=Launch+party&url=https%3A%2F%2Fexample.org%2Fe1'
     )
+    // The page as core serves it: storage outside the shell keys on the app
+    // id the page names, and keeps nothing without one.
+    const meta = document.createElement('meta')
+    meta.name = 'mochi:app:identifier'
+    meta.content = '1chat'
+    document.head.append(meta)
   })
 
   afterEach(() => {
     window.history.replaceState(null, '', '/')
+    document.head.querySelector('meta[name="mochi:app:identifier"]')?.remove()
   })
 
   it('offers the chats a message may be written in, pinned first, then the most recent', () => {

@@ -20,7 +20,6 @@ msgstr "దయచేసి మీ ఇంటర్నెట్ కనెక్ష
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-bubble.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "(edited)"
 msgstr "(సవరించబడింది)"
 
@@ -45,6 +44,7 @@ msgstr "(మీరు)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[సెట్ చేయలేదు]"
@@ -52,16 +52,17 @@ msgstr "[సెట్ చేయలేదు]"
 #. placeholder {0}: typingNames.length
 #. placeholder {1}: typingNames[0]
 #. placeholder {2}: formatList(typingNames)
+#. placeholder {3}: formatList(typingNames)
 #: src/features/chats/index.tsx
-msgid "{0, plural, =1 {{1} is typing...} other {{2} are typing...}}"
-msgstr "{0, plural, =1 {{1} టైప్ చేస్తున్నారు...} other {{2} టైప్ చేస్తున్నారు...}}"
+msgid "{0, plural, =1 {{1} is typing...} one {{2} are typing...} other {{3} are typing...}}"
+msgstr "{0, plural, =1 {{1} టైప్ చేస్తున్నారు...} one {{2} టైప్ చేస్తున్నారు...} other {{3} టైప్ చేస్తున్నారు...}}"
 
-#. placeholder {0}: deleteIds?.length ?? 0
+#. placeholder {0}: 1
 #. placeholder {0}: deleteTargetIds?.length ?? 0
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
-msgid "{0, plural, =1 {Delete message?} other {Delete # messages?}}"
-msgstr "{0, plural, =1 {సందేశాన్ని తొలగించాలా?} other {# సందేశాలను తొలగించాలా?}}"
+msgid "{0, plural, =1 {Delete message?} one {Delete # message?} other {Delete # messages?}}"
+msgstr "{0, plural, =1 {సందేశాన్ని తొలగించాలా?} one {# సందేశాలను తొలగించాలా?} other {# సందేశాలను తొలగించాలా?}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -78,7 +79,7 @@ msgstr "{0, plural, one {# సందేశ కీ పునరుద్ధరి
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, one {# ఫలితం} other {# ఫలితాలు}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedIds.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -105,6 +106,22 @@ msgstr "{0} (మిమ్మల్ని కలిపి)"
 msgid "{0} settings"
 msgstr "{0} సెట్టింగ్‌లు"
 
+#: src/features/chats/index.tsx
+msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
+msgstr "{BULK_MESSAGES_MAX, plural, one {సరికొత్త # సందేశాలు ఎంపికయ్యాయి, ఒకేసారి ఫార్వర్డ్ చేయగల లేదా తొలగించగల గరిష్ఠ సంఖ్య} other {సరికొత్త # సందేశాలు ఎంపికయ్యాయి, ఒకేసారి ఫార్వర్డ్ చేయగల లేదా తొలగించగల గరిష్ఠ సంఖ్య}}"
+
+#: src/features/chats/index.tsx
+msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
+msgstr "{CAPTIONS_MAX, plural, one {ఒక సందేశానికి గరిష్ఠంగా # ఫైళ్లను జతచేయవచ్చు} other {ఒక సందేశానికి గరిష్ఠంగా # ఫైళ్లను జతచేయవచ్చు}}"
+
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {Name must be # character or less} other {Name must be # characters or less}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {పేరు # క్యారెక్టర్‌లు లేదా అంతకంటే తక్కువ ఉండాలి} other {పేరు # క్యారెక్టర్‌లు లేదా అంతకంటే తక్కువ ఉండాలి}}"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{CHAT_NAME_MAX_LENGTH, plural, one {The chat name can be at most # character} other {The chat name can be at most # characters}}"
+msgstr "{CHAT_NAME_MAX_LENGTH, plural, one {చాట్ పేరు గరిష్ఠంగా # అక్షరాలు ఉండవచ్చు} other {చాట్ పేరు గరిష్ఠంగా # అక్షరాలు ఉండవచ్చు}}"
+
 #: ../../../lib/web/src/lib/locale-format.ts
 msgid "{count, plural, one {#d} other {#d}}"
 msgstr "{count, plural, one {#రో} other {#రో}}"
@@ -130,10 +147,6 @@ msgstr "{day}, {from} నుండి {to} వరకు"
 msgid "{earlier, plural, one {# earlier reply} other {# earlier replies}}"
 msgstr "{earlier, plural, one {# మునుపటి ప్రత్యుత్తరం} other {# మునుపటి ప్రత్యుత్తరాలు}}"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "{entityLabel} పేరు"
-
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/tooltip.ts
@@ -143,6 +156,10 @@ msgstr "{from} నుండి {to} వరకు"
 #: src/features/chats/components/message-attachments.tsx
 msgid "{hiddenCount, plural, one {Show # more file} other {Show # more files}}"
 msgstr "{hiddenCount, plural, one {మరో # ఫైల్‌ను చూపించండి} other {మరో # ఫైళ్లను చూపించండి}}"
+
+#: src/features/chats/index.tsx
+msgid "{MENTIONS_MAX, plural, one {You can mention at most # person in a message} other {You can mention at most # people in a message}}"
+msgstr "{MENTIONS_MAX, plural, one {ఒక సందేశంలో గరిష్ఠంగా # మందిని పేర్కొనవచ్చు} other {ఒక సందేశంలో గరిష్ఠంగా # మందిని పేర్కొనవచ్చు}}"
 
 #: src/features/chats/components/new-chat.tsx
 msgid "{name} only accepts chats from friends."
@@ -173,6 +190,10 @@ msgstr "{skippedCount, plural, one {ఆడియో కాని # ఫైల్ 
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "{topicLabel} moved to the {categoryLabel} category"
 msgstr "{topicLabel} {categoryLabel} వర్గానికి తరలించబడింది"
+
+#: src/features/chats/components/new-chat.tsx
+msgid "{total, plural, one {Added {count} of # remaining person} other {Added {count} of # remaining people}}; {failed, plural, one {# could not be added} other {# could not be added}}"
+msgstr "{total, plural, one {మిగిలిన # లో {count} జోడించబడ్డాయి} other {మిగిలిన # లో {count} జోడించబడ్డాయి}}; {failed, plural, one {# జోడించలేకపోయాం} other {# జోడించలేకపోయాం}}"
 
 #: ../../../lib/web/src/components/entity/entity-board-column.tsx
 msgid "{totalCount, plural, one {# item} other {# items}}"
@@ -327,12 +348,6 @@ msgstr "ప్రస్తుత నోటిఫికేషన్‌లకు �
 msgid "Add view"
 msgstr "వీక్షణను జోడించండి"
 
-#. placeholder {0}: remainder.length
-#. placeholder {1}: refused.length
-#: src/features/chats/components/new-chat.tsx
-msgid "Added {added} of {0} remaining people; {1} could not be added"
-msgstr "మిగిలిన {0} లో {added} జోడించబడ్డాయి; {1} జోడించలేకపోయాం"
-
 #. placeholder {0}: addingRemainder.done
 #. placeholder {1}: addingRemainder.total
 #: src/features/chats/components/new-chat.tsx
@@ -376,10 +391,6 @@ msgstr "రోజంతా"
 msgid "All your friends are already in this chat"
 msgstr "మీ స్నేహితులందరూ ఇప్పటికే ఈ చాట్‌లో ఉన్నారు"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "{entityLabel} కోసం వెతకడానికి ఎవరినైనా అనుమతించు"
-
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Allow sort by"
 msgstr "వీటి ద్వారా క్రమబద్ధీకరణను అనుమతించండి"
@@ -387,6 +398,11 @@ msgstr "వీటి ద్వారా క్రమబద్ధీకరణన�
 #: src/features/chats/constants/reactions.ts
 msgid "Amazed"
 msgstr "ఆశ్చర్యపోయాను"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "అంబర్"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -562,10 +578,18 @@ msgstr "ఏదైనా చెప్పే మొదటి వ్యక్తి
 msgid "Binary file not shown"
 msgstr "బైనరీ ఫైల్ చూపబడలేదు"
 
-#: ../../../lib/web/src/components/member-list.tsx
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "నలుపు"
+
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "{name}ని బ్లాక్ చేయండి"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "సభ్యుడిని బ్లాక్ చేయండి"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -582,6 +606,11 @@ msgstr "నమ్మదగని లింక్‌కి నావిగేష�
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "నిరోధిస్తుంది"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "నీలం"
 
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
@@ -707,15 +736,15 @@ msgstr "మార్చిన పునరావృత్తి"
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
-#: src/features/chats/index.tsx
-#: src/features/chats/index.tsx
 msgid "Chat"
 msgstr "చాట్"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat created"
 msgstr "చాట్ సృష్టించబడింది"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Chat deleted"
 msgstr "చాట్ తొలగించబడింది"
@@ -733,6 +762,7 @@ msgid "Chat marked as unread"
 msgstr "చాట్ చదవనట్లుగా గుర్తు పెట్టబడింది"
 
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Chat name"
 msgstr "చాట్ పేరు"
@@ -821,9 +851,15 @@ msgstr "సమయాన్ని ఎంచుకోండి"
 msgid "Choose language"
 msgstr "భాషను ఎంచుకోండి"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "తరగతి"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -831,10 +867,6 @@ msgstr "భాషను ఎంచుకోండి"
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Clear"
 msgstr "క్లియర్ చేయండి"
-
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Clear all"
-msgstr "అన్నీ క్లియర్ చేయండి"
 
 #: ../../../lib/web/src/components/search-input.tsx
 #: src/components/layout/chat-list-filters.tsx
@@ -855,13 +887,9 @@ msgstr "మూసివేయండి"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "నావిగేషన్‌ను మూసివేయండి"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "ప్యానెల్‌ను మూసివేయండి"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -968,10 +996,6 @@ msgstr "కంటెంట్ కనుగొనబడలేదు."
 msgid "Content not modified"
 msgstr "కంటెంట్ సవరించబడలేదు"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "సందర్భోచిత సమాచారం మరియు వివరాలు."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "కొనసాగించండి"
@@ -1053,16 +1077,13 @@ msgstr "ఆ ఖాతాతో ధృవీకరించడం సాధ్య
 msgid "Create"
 msgstr "సృష్టించండి"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "{entityLabel} సృష్టించు"
-
 #: src/features/chats/components/new-chat.tsx
 msgid "Create a new chat"
 msgstr "కొత్త చాట్‌ను సృష్టించండి"
 
 #: src/components/layout/chat-layout.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Create chat"
 msgstr "చాట్‌ను సృష్టించండి"
 
@@ -1082,17 +1103,19 @@ msgstr "{field} సృష్టించబడింది"
 
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Creating chat..."
 msgstr "చాట్‌ను సృష్టిస్తోంది..."
-
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "ప్రస్తుత స్థానం"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "అనుకూల"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "సయాన్"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1144,9 +1167,9 @@ msgstr "డిఫాల్ట్ క్రమబద్ధీకరణ"
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 #: src/features/chats/components/message-hover-actions.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
 msgid "Delete"
 msgstr "తొలగించండి"
 
@@ -1154,6 +1177,7 @@ msgstr "తొలగించండి"
 msgid "Delete attachment"
 msgstr "అటాచ్‌మెంట్‌ను తొలగించండి"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Delete chat"
@@ -1213,11 +1237,11 @@ msgid "Deleted {field}"
 msgstr "{field} తొలగించబడింది"
 
 #: src/features/chats/index.tsx
+#: src/features/chats/index.tsx
 msgid "Deleting chat..."
 msgstr "చాట్‌ను తొలగిస్తోంది..."
 
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
 msgid "Deleting..."
 msgstr "తొలగిస్తోంది..."
 
@@ -1233,10 +1257,6 @@ msgstr "అవరోహణ"
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Description"
 msgstr "వివరణ"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "వివరాల ప్యానెల్"
 
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1333,6 +1353,10 @@ msgstr "డౌన్‌లోడ్ విఫలమైంది"
 #: src/components/layout/chat-layout.tsx
 msgid "Draft"
 msgstr "డ్రాఫ్ట్"
+
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "నకలు చేసినది"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -1442,6 +1466,10 @@ msgstr "లోపం"
 msgid "Every minute"
 msgstr "ప్రతి నిమిషం"
 
+#: src/features/chats/index.tsx
+msgid "Everyone else has left this chat"
+msgstr "మిగతా అందరూ ఈ చాట్ నుండి వెళ్లిపోయారు"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1490,8 +1518,13 @@ msgstr "సందేశాన్ని కాపీ చేయడం విఫల
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Failed to create chat"
 msgstr "చాట్‌ను సృష్టించడంలో విఫలమైంది"
+
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "అంశాన్ని సృష్టించడంలో విఫలమైంది"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1504,8 +1537,8 @@ msgid "Failed to decline"
 msgstr "తిరస్కరించడంలో విఫలమైంది"
 
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
 msgid "Failed to delete"
 msgstr "తొలగించడంలో విఫలమైంది"
 
@@ -1513,6 +1546,7 @@ msgstr "తొలగించడంలో విఫలమైంది"
 msgid "Failed to delete attachment"
 msgstr "జోడింపును తొలగించడంలో విఫలమైంది"
 
+#: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to delete chat"
 msgstr "చాట్‌ను తొలగించడంలో విఫలమైంది"
@@ -1633,11 +1667,6 @@ msgstr "ప్రాంప్ట్‌ను సేవ్ చేయడంలో 
 msgid "Failed to send message"
 msgstr "సందేశాన్ని పంపడంలో విఫలమైంది"
 
-#: src/features/chats/index.tsx
-#: src/features/chats/index.tsx
-msgid "Failed to start chat"
-msgstr "చాట్‌ను ప్రారంభించడంలో విఫలమైంది"
-
 #: ../../../lib/web/src/components/banner-section.tsx
 msgid "Failed to update banner"
 msgstr "బ్యానర్‌ను నవీకరించడంలో విఫలమైంది"
@@ -1743,6 +1772,11 @@ msgstr "సాధారణం"
 msgid "Go back"
 msgstr "వెనక్కి వెళ్ళండి"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "ఆకుపచ్చ"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "గ్రూప్"
@@ -1760,6 +1794,10 @@ msgstr "సమూహం: {0}"
 msgid "Groups"
 msgstr "గ్రూపులు"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "హెక్స్ కోడ్"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "చరిత్ర"
@@ -1776,6 +1814,8 @@ msgid "Hot"
 msgstr "హాట్"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ఐడీ"
 
@@ -1904,6 +1944,10 @@ msgstr "చాట్ నుండి నిష్క్రమిస్తోం�
 msgid "Left chat"
 msgstr "చాట్ నుండి బయటపడ్డారు"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "అక్షరాలు, సంఖ్యలు, హైఫన్‌లు, అండర్‌స్కోర్‌లు మాత్రమే"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "అక్షరాలు, సంఖ్యలు, ఖాళీలు, హైఫన్‌లు, స్లాష్‌లు మాత్రమే"
@@ -1919,9 +1963,11 @@ msgstr "ఇష్టం"
 #: src/features/chats/components/formatting-toolbar.tsx
 #: src/features/chats/components/link-dialog.tsx
 msgid "Link"
-msgstr "లింక్"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "లింక్‌లు"
@@ -2026,6 +2072,7 @@ msgid "Members"
 msgstr "సభ్యులు"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "మెనూ"
 
@@ -2050,7 +2097,6 @@ msgid "Message could not be sent. Attachments may be too large, or your connecti
 msgstr "సందేశాన్ని పంపడం సాధ్యం కాలేదు. అటాచ్‌మెంట్‌లు చాలా పెద్దగా ఉండవచ్చు లేదా మీ కనెక్షన్ విఫలమై ఉండవచ్చు. చిన్న ఫైళ్లతో ప్రయత్నించండి."
 
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
 msgid "Message deleted"
 msgstr "సందేశం తొలగించబడింది"
 
@@ -2131,9 +2177,19 @@ msgstr "సోమవారం"
 msgid "Month"
 msgstr "నెల"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "మరిన్ని చర్యలు"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 msgid "More options"
 msgstr "మరిన్ని ఎంపికలు"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "దీనికి తరలించు"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2156,6 +2212,7 @@ msgstr "చాలామందికి ఈ పేర్లు ఉన్నాయ
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name"
 msgstr "పేరు"
 
@@ -2166,10 +2223,6 @@ msgstr "పేరులో < లేదా > క్యారెక్టర్‌
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name is required"
 msgstr "పేరు అవసరం"
-
-#: src/routes/_authenticated/$chatId_.settings.tsx
-msgid "Name must be {CHAT_NAME_MAX_LENGTH} characters or less"
-msgstr "పేరు {CHAT_NAME_MAX_LENGTH} క్యారెక్టర్‌లు లేదా అంతకంటే తక్కువ ఉండాలి"
 
 #: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 msgid "Name must be 1000 characters or less"
@@ -2319,10 +2372,6 @@ msgstr "ఫలితాలు లేవు"
 msgid "No results found"
 msgstr "ఫలితాలు కనుగొనబడలేదు"
 
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "No results found."
-msgstr "ఫలితాలు ఏవీ కనుగొనబడలేదు."
-
 #: ../../../lib/web/src/components/timezone-select.tsx
 msgid "No time zone found."
 msgstr "టైం జోన్ కనుగొనబడలేదు."
@@ -2347,6 +2396,7 @@ msgstr "వ్యూస్ లేవు"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2421,10 +2471,6 @@ msgstr ""
 msgid "Older match"
 msgstr "పాత సరిపోలిక"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "ఆన్"
-
 #: src/features/chats/index.tsx
 msgctxt "presence"
 msgid "Online"
@@ -2454,7 +2500,6 @@ msgstr ""
 msgid "Open menu"
 msgstr "మెనుని ఓపెన్ చేయండి"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "నావిగేషన్‌ను ఓపెన్ చేయండి"
@@ -2489,6 +2534,11 @@ msgstr "ఆప్షన్ పేరు"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "ఆప్షన్‌లు"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "నారింజ"
 
 #: src/features/chats/components/message-quote.tsx
 msgid "Original message"
@@ -2557,6 +2607,11 @@ msgstr "ఫోటో లేదా వీడియో"
 msgid "Pin chat"
 msgstr "చాట్‌ను పిన్ చేయండి"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "గులాబీ"
+
 #: src/features/chats/components/audio-player.tsx
 msgid "Play audio"
 msgstr "ఆడియోను ప్లే చేయండి"
@@ -2619,6 +2674,10 @@ msgstr "గోప్యత"
 #: ../../../lib/web/src/components/ui/upload-progress.tsx
 msgid "Processing…"
 msgstr "ప్రాసెస్ అవుతోంది…"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "ప్రాంప్ట్ డిఫాల్ట్‌కు రీసెట్ చేయబడింది"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
@@ -2700,6 +2759,11 @@ msgstr "రికవరీని సెటప్ చేయలేకపోయా�
 msgid "Recovery key"
 msgstr "రికవరీ కీ"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "ఎరుపు"
+
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
 msgstr "లాగిన్‌కు రీడైరెక్ట్ చేస్తోంది."
@@ -2737,6 +2801,7 @@ msgstr "రిమైండర్"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/features/chats/components/link-dialog.tsx
@@ -2749,14 +2814,7 @@ msgstr "తొలగించండి"
 msgid "Remove {0}"
 msgstr "{0}ని తొలగించండి"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "{0} ఫిల్టర్‌ను తొలగించండి"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2799,6 +2857,10 @@ msgstr "ఐటెంను తొలగించండి"
 msgid "Remove link"
 msgstr "లింక్‌ను తీసివేయి"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "సభ్యుడిని తొలగించండి"
+
 #: src/features/chats/components/audio-player.tsx
 msgid "Remove voice note"
 msgstr "వాయిస్ నోట్‌ను తీసివేయండి"
@@ -2831,6 +2893,7 @@ msgstr "పునరావృతమవుతుంది"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 msgid "Reply"
 msgstr "రిప్లై"
@@ -2840,7 +2903,7 @@ msgstr "రిప్లై"
 msgid "Reply in thread"
 msgstr "థ్రెడ్‌లో ప్రత్యుత్తరం ఇవ్వండి"
 
-#. placeholder {0}: comment.name || comment.author
+#. placeholder {0}: comment.name
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Reply to {0}"
 msgstr "{0} కి ప్రత్యుత్తరం"
@@ -2905,12 +2968,9 @@ msgid "RSS access revoked"
 msgstr "RSS యాక్సెస్ ఉపసంహరించబడింది"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "RSS ఫీడ్"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "RSS URL క్లిప్‌బోర్డ్‌కు కాపీ చేయబడింది"
 
 #: src/features/chats/constants/reactions.ts
 msgid "Sad"
@@ -2946,12 +3006,10 @@ msgstr "సేవ్ చేస్తోంది..."
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/search-entity-page.tsx
-#: ../../../lib/web/src/components/search.tsx
 msgid "Search"
 msgstr "శోధన"
 
@@ -3074,10 +3132,6 @@ msgstr "వ్యక్తిని ఎంచుకోండి"
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Select previous card"
 msgstr "మునుపటి కార్డును ఎంచుకోండి"
-
-#: src/features/chats/index.tsx
-msgid "Selected the newest {BULK_MESSAGES_MAX} messages, the most that can be forwarded or deleted at once"
-msgstr "సరికొత్త {BULK_MESSAGES_MAX} సందేశాలు ఎంపికయ్యాయి, ఒకేసారి ఫార్వర్డ్ చేయగల లేదా తొలగించగల గరిష్ఠ సంఖ్య"
 
 #. placeholder {0}: getSelectedName()
 #: ../../../lib/web/src/features/access/access-dialog.tsx
@@ -3239,10 +3293,23 @@ msgstr "సైన్ అవుట్ అవుతోంది..."
 msgid "Single line of text only"
 msgstr "ఒకే లైన్ టెక్స్ట్ మాత్రమే"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "స్లేట్"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
 msgstr "చిన్నది"
+
+#: src/features/chats/components/chat-message-list.tsx
+msgid "Some messages could not be received"
+msgstr "కొన్ని సందేశాలను స్వీకరించలేకపోయాము"
+
+#: src/features/chats/components/chat-message-list.tsx
+msgid "Some messages from {name} could not be received"
+msgstr "{name} నుండి కొన్ని సందేశాలను స్వీకరించలేకపోయాము"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 msgid "Sort"
@@ -3267,11 +3334,6 @@ msgstr "సంభాషణ ప్రారంభించండి"
 #: ../../../lib/web/src/components/entity/entity-comment-list.tsx
 msgid "Start the discussion by adding the first comment."
 msgstr "మొదటి వ్యాఖ్యను జోడించడం ద్వారా చర్చను ప్రారంభించండి."
-
-#: src/features/chats/index.tsx
-#: src/features/chats/index.tsx
-msgid "Starting chat..."
-msgstr "చాట్‌ను ప్రారంభిస్తోంది..."
 
 #: src/features/chats/components/chat-input.tsx
 #: src/features/chats/components/chat-input.tsx
@@ -3336,6 +3398,11 @@ msgstr "ట్యాగ్ 50 అక్షరాలు లేదా తక్క
 msgid "Tags"
 msgstr "ట్యాగ్‌లు"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr ""
+
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
 msgid "Tentative"
@@ -3377,13 +3444,14 @@ msgid "The camera request was not answered"
 msgstr "కెమెరా అభ్యర్థనకు స్పందన లేదు"
 
 #: src/features/chats/components/new-chat.tsx
-msgid "The chat name can be at most {CHAT_NAME_MAX_LENGTH} characters"
-msgstr "చాట్ పేరు గరిష్ఠంగా {CHAT_NAME_MAX_LENGTH} అక్షరాలు ఉండవచ్చు"
-
-#: src/features/chats/components/new-chat.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "The chat name cannot contain < or >"
 msgstr "చాట్ పేరులో < లేదా > ఉండకూడదు"
+
+#: src/features/chats/components/new-chat.tsx
+#: src/routes/_authenticated/$chatId_.settings.tsx
+msgid "The chat name cannot contain invisible formatting characters"
+msgstr "చాట్ పేరులో కనిపించని ఫార్మాటింగ్ అక్షరాలు ఉండకూడదు"
 
 #: src/features/chats/components/verification-watcher.tsx
 msgid "The emoji did not match, so the verification was cancelled"
@@ -3459,8 +3527,8 @@ msgstr "ఈ చాట్"
 msgid "This chat may have been deleted or you don't have access to it"
 msgstr "ఈ చాట్ తొలగించబడి ఉండవచ్చు లేదా మీకు ప్రాప్యత లేదు"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
-#: src/features/chats/thread-page.tsx
 msgid "This deletes the message for everyone and cannot be undone."
 msgstr "ఇది సందేశాన్ని అందరికీ తొలగిస్తుంది, దీన్ని వెనక్కి తీసుకోలేరు."
 
@@ -3478,7 +3546,6 @@ msgstr "ఈ పరికరం (OMEMO)"
 
 #: src/features/chats/components/message-bubble.tsx
 #: src/features/chats/components/message-quote.tsx
-#: src/features/chats/components/thread-panel.tsx
 msgid "This message was deleted"
 msgstr "ఈ సందేశం తొలగించబడింది"
 
@@ -3515,13 +3582,6 @@ msgstr "కు"
 #: ../../../lib/web/src/components/layout/nav-group.tsx
 msgid "Toggle section"
 msgstr "విభాగాన్ని మార్చు"
-
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "సైడ్‌బార్‌ను టోగుల్ చేయండి"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
@@ -3568,10 +3628,6 @@ msgstr "మంగళవారం"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Type"
 msgstr "రకం"
-
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "Type a command or search"
-msgstr "ఒక కమాండ్‌ను టైప్ చేయండి లేదా శోధించండి"
 
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Type a message"
@@ -3620,9 +3676,10 @@ msgstr "యునైటెడ్ స్టేట్స్"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
@@ -3730,6 +3787,11 @@ msgstr "ఐటెమ్ వివరాలను వీక్షించండ�
 msgid "View controls"
 msgstr "కంట్రోల్‌లను వీక్షించండి"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr ""
+
 #: src/features/chats/roles.ts
 msgid "Visitor"
 msgstr "సందర్శకుడు"
@@ -3766,7 +3828,6 @@ msgid "Watch"
 msgstr "చూడండి"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "వాచ్ చేయబడింది"
 
@@ -3782,6 +3843,11 @@ msgstr "మేము <0>{0}</0> కు ధృవీకరణ కోడ్‌న�
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "బుధవారం"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "తెలుపు"
 
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
@@ -3806,14 +3872,6 @@ msgstr "మీకు ఇప్పటికే వీరితో చాట్‌
 #: src/features/chats/index.tsx
 msgid "You are invited to this conversation"
 msgstr "మీరు ఈ సంభాషణకు ఆహ్వానించబడ్డారు"
-
-#: src/features/chats/index.tsx
-msgid "You can attach at most {CAPTIONS_MAX} files to a message"
-msgstr "ఒక సందేశానికి గరిష్ఠంగా {CAPTIONS_MAX} ఫైళ్లను జతచేయవచ్చు"
-
-#: src/features/chats/index.tsx
-msgid "You can mention at most {MENTIONS_MAX} people in a message"
-msgstr "ఒక సందేశంలో గరిష్ఠంగా {MENTIONS_MAX} మందిని పేర్కొనవచ్చు"
 
 #: src/features/chats/index.tsx
 msgid "You can only delete your own messages"

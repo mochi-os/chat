@@ -6,6 +6,7 @@ import type { MouseEvent } from 'react'
 import { Plural } from '@lingui/react/macro'
 import { stripFormatting } from '@mochi/web/lib/text-format'
 import type { ChatMessage } from '@/api/chats'
+import { mentionText } from '../utils'
 import { MessageAttachments } from './message-attachments'
 import { SealedText } from './sealed-text'
 
@@ -67,7 +68,7 @@ export function ThreadReplies({
               // Folded as the message's own body folds at 10 lines, but
               // shorter: the whole reply is one tap away in the thread.
               <span className='line-clamp-4 whitespace-pre-wrap'>
-                {stripFormatting(answer.body).replace(/@\[([^\]]+)\]/g, '@$1')}
+                {mentionText(stripFormatting(answer.body))}
               </span>
             ) : answer.encrypted && !answer.attachments?.length ? (
               <span className='block italic opacity-80'>

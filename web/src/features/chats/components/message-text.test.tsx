@@ -16,6 +16,14 @@ describe('MessageText', () => {
     expect(container.textContent).toBe('hi @Ann Lee')
   })
 
+  it('draws a mention whose name holds a bracket whole', () => {
+    const { container } = render(
+      <MessageText body={'hi @[a\\] b] there'} isSent={false} />
+    )
+    expect(container.querySelector('.font-medium')?.textContent).toBe('@a] b')
+    expect(container.textContent).toBe('hi @a] b there')
+  })
+
   it('keeps a mention token as text inside code', () => {
     const { container } = render(<MessageText body='`@[Ann]`' isSent={false} />)
     expect(container.querySelector('code')?.textContent).toBe('@[Ann]')

@@ -8,6 +8,7 @@ import {
   FormattedText,
   type FormattedTextRenderOptions,
 } from '@mochi/web/components/formatted-text'
+import { mentionParts } from '../utils'
 import { highlightSearchText } from '../utils/highlight-search-text'
 
 interface MessageTextProps {
@@ -28,8 +29,8 @@ export function MessageText({ body, isSent, highlight }: MessageTextProps) {
         ? highlightSearchText(part, highlight.query, highlight.active)
         : part
     if (code) return mark(text)
-    return text.split(/(@\[[^\]]+\])/g).map((part, i) =>
-      part.startsWith('@[') && part.endsWith(']') ? (
+    return mentionParts(text).map((part, i) =>
+      'mention' in part ? (
         <span
           key={i}
           className={cn(
@@ -39,10 +40,10 @@ export function MessageText({ body, isSent, highlight }: MessageTextProps) {
               : 'bg-primary/15 text-primary'
           )}
         >
-          @{part.slice(2, -1)}
+          @{part.mention}
         </span>
       ) : (
-        <Fragment key={i}>{mark(part)}</Fragment>
+        <Fragment key={i}>{mark(part.text)}</Fragment>
       )
     )
   }

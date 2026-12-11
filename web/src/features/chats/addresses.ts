@@ -5,7 +5,7 @@
 // The addresses a chat page embeds, built from ids its members' servers sent:
 // each id stands as one path segment, or there is no address at all, so a
 // crafted id cannot aim the page's request at another action.
-import { getAppPath, path, tryPath } from '@mochi/web'
+import { getAppPath, paramShapes, path, tryPath } from '@mochi/web'
 
 /** An attachment of a chat, or its preview. */
 export const attachmentAddress = (
@@ -31,9 +31,25 @@ export const messageAsset = (message: {
     () => `${getAppPath()}/${path`${message.chat}/-/${message.id}/asset`}`
   )
 
-/** A person's avatar or style, served through this app. */
+/** A picture of a message's quote card - the quoted post's image or its
+ * author's avatar - which the server fetched and serves, so the reader's
+ * browser never reaches the post's host. */
+export const quotePicture = (
+  message: { chat: string; id: string },
+  picture: 'image' | 'avatar'
+): string | undefined =>
+  tryPath(
+    () =>
+      `${getAppPath()}/${path`${message.chat}/-/${message.id}/quote/${picture}`}`
+  )
+
+/** A person's avatar or style, served through this app, for the new-chat
+ * picker. The picker lists Mochi people alone (friends and the directory), so
+ * an id of any other shape is no one it shows and is given no address. */
 export const personAsset = (
   person: string,
   asset: string
 ): string | undefined =>
-  tryPath(() => `${getAppPath()}/${path`-/person/${person}/asset/${asset}`}`)
+  paramShapes.entity.test(person) || paramShapes.fingerprint.test(person)
+    ? tryPath(() => `${getAppPath()}/${path`-/person/${person}/asset/${asset}`}`)
+    : undefined

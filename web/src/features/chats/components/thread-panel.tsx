@@ -12,10 +12,11 @@ import {
 } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
-  BubbleReactions,
   Button,
+  ConfirmDialog,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -27,9 +28,7 @@ import {
   SidePanelHeader,
   SidePanelTitle,
   Skeleton,
-  actionPillExpandMaxWidthMap,
   absoluteRouteUrl,
-  actionPillExpandOpacityMap,
   cn,
   extractStatus,
   getErrorMessage,
@@ -46,31 +45,27 @@ import {
   LockOpen,
   MoreHorizontal,
   Send,
+  Trash2,
 } from 'lucide-react'
-import { chatsApi, type ChatMessage, type ReactionId } from '@/api/chats'
+import { chatsApi, type ChatMessage } from '@/api/chats'
+import { useReactToMessageMutation } from '@/hooks/use-message-reactions'
 import {
   chatKeys,
+  patchThreadMessages,
+  useDeleteMessagesMutation,
   useEditMessageMutation,
   useThreadMessagesQuery,
 } from '@/hooks/useChats'
 import { MESSAGE_MAX_LENGTH, messageLength } from '../constants/limits'
 import { useMessageEditor } from '../editor/use-message-editor'
 import { tooLong } from '../utils'
-import {
-  CHAT_MEDIA_BUBBLE_CLASS,
-  CHAT_MEDIA_GRID_BUBBLE_CLASS,
-  attachmentsHaveVisualMedia,
-} from '../utils/chat-media-size'
 import { checkIsAtBottom, pinToBottom } from '../utils/scroll'
 import { FormattingToolbar } from './formatting-toolbar'
-import { MessageAttachments } from './message-attachments'
-import { MessageBody } from './message-body'
-import { MessageHoverActions } from './message-hover-actions'
 import {
-  MessageReactionPicker,
-  MessageReactionSummary,
-} from './message-reaction-bar'
-import { MessageText } from './message-text'
+  MessageBubble,
+  type BubbleActions,
+  type BubbleOffers,
+} from './message-bubble'
 
 // How long the websocket gets to bring the user's own reply before the
 // thread is fetched again, as the main timeline's send path waits.
@@ -87,9 +82,8 @@ interface ThreadPanelProps {
   currentUserIdentity: string
   canWrite: boolean
   onClose: () => void
-  // The page's own forward and delete dialogs, as the main timeline uses.
+  // The page's own forward dialog, as the main timeline uses.
   onForward?: (message: ChatMessage) => void
-  onDelete?: (message: ChatMessage) => void
   // Beside the conversation instead of over it, on a wide screen.
   docked?: boolean
 }
@@ -105,7 +99,6 @@ export const ThreadPanel = memo(function ThreadPanel({
   canWrite,
   onClose,
   onForward,
-  onDelete,
   docked = false,
 }: ThreadPanelProps) {
   // Held here, not in the view, so a reply being typed outlives the panel
@@ -150,7 +143,6 @@ export const ThreadPanel = memo(function ThreadPanel({
           currentUserIdentity={currentUserIdentity}
           canWrite={canWrite}
           onForward={onForward}
-          onDelete={onDelete}
           draft={draft}
           onDraftChange={setDraft}
         />
@@ -230,7 +222,6 @@ interface ThreadViewProps {
   currentUserIdentity: string
   canWrite: boolean
   onForward?: (message: ChatMessage) => void
-  onDelete?: (message: ChatMessage) => void
   // The reply being typed, and the thread it belongs to: a send can finish
   // after another thread has opened, and clears the thread it went to.
   draft: string
@@ -250,7 +241,6 @@ export function ThreadView({
   currentUserIdentity,
   canWrite,
   onForward,
-  onDelete,
   draft: body,
   onDraftChange,
 }: ThreadViewProps) {
@@ -292,54 +282,107 @@ export function ThreadView({
       pinToBottom(el)
     }
   }, [rootId, newest, loaded, currentUserIdentity])
-  const [editing, setEditing] = useState<{ id: string; body: string } | null>(
-    null
-  )
+
   // No reply goes under a deleted message, though its thread stays to read.
   const writable = canWrite && !root?.deleted
 
-  // A reply's reaction or edit changes the thread's own query, which the
-  // main timeline's patches do not reach.
-  const refresh = (thread: string) =>
-    queryClient.invalidateQueries({ queryKey: chatKeys.thread(chatId, thread) })
-
-  const react = useMutation({
-    mutationFn: ({
-      message,
-      reaction,
-    }: {
-      message: string
-      reaction: ReactionId | ''
-      thread: string
-    }) => chatsApi.reactToMessage(chatId, message, reaction),
-    onSuccess: (_data, { thread }) => refresh(thread),
-    onError: (error) => toast.error(getErrorMessage(error, t`Failed to react`)),
-  })
-
+  // The user's own messages in the thread are edited and deleted as on the
+  // timeline, through the same mutations, which keep the thread's cache as
+  // they keep the timeline's.
+  const [editing, setEditing] = useState<ChatMessage | null>(null)
+  const [edited, setEdited] = useState('')
+  const [deleting, setDeleting] = useState<ChatMessage | null>(null)
   const edit = useEditMessageMutation({
-    onSuccess: () => {
-      setEditing(null)
-      void refresh(rootId)
-    },
+    onSuccess: () => setEditing(null),
     onError: (error) =>
       toast.error(getErrorMessage(error, t`Failed to edit message`)),
   })
-
-  const saveEdit = (message: ChatMessage) => {
-    const text = editing?.body.trim() ?? ''
-    if (!text || edit.isPending) return
-    if (text === message.body?.trim()) {
+  const remove = useDeleteMessagesMutation({
+    onSuccess: () => setDeleting(null),
+    onError: (error) =>
+      toast.error(getErrorMessage(error, t`Failed to delete`)),
+  })
+  // The timeline's reaction, which keeps the root where the timeline holds
+  // it; a reply is held in the thread's own query, patched with the answer.
+  const react = useReactToMessageMutation()
+  const actions = useRef<BubbleActions>({})
+  actions.current = {
+    onStartEdit: (message) => {
+      setEditing(message)
+      setEdited(message.body ?? '')
+    },
+    onDelete: (message) => setDeleting(message),
+    onForward,
+    onReact: (messageId, reaction) =>
+      react.mutate(
+        { chatId, messageId, reaction },
+        {
+          onSuccess: (data) =>
+            patchThreadMessages(queryClient, chatId, (message) =>
+              message.id === messageId
+                ? {
+                    ...message,
+                    reactions: data.reactions,
+                    reaction: data.reaction,
+                  }
+                : message
+            ),
+          onError: (error) =>
+            toast.error(getErrorMessage(error, t`Failed to react`)),
+        }
+      ),
+  }
+  // A conversation the user may still write to offers reactions, forward,
+  // and their own messages' edit and delete. Reply, quote, select and
+  // another thread belong to the timeline alone.
+  const forwards = Boolean(onForward)
+  const offers: BubbleOffers = useMemo(
+    () => ({
+      reply: false,
+      thread: false,
+      react: canWrite,
+      quote: false,
+      forward: canWrite && forwards,
+      remove: canWrite,
+      select: false,
+    }),
+    [canWrite, forwards]
+  )
+  const save = () => {
+    const text = edited.trim()
+    if (!editing || !text || edit.isPending) return
+    if (text === editing.body?.trim()) {
       setEditing(null)
       return
     }
+    // The main composer's rule: the server counts the body in code points.
     if (messageLength(text) > MESSAGE_MAX_LENGTH) {
       toast.error(
         tooLong(messageLength(text) - MESSAGE_MAX_LENGTH, formatNumber)
       )
       return
     }
-    edit.mutate({ chatId, messageId: message.id, body: text })
+    edit.mutate({ chatId, messageId: editing.id, body: text })
   }
+  const message = (item: ChatMessage) =>
+    editing?.id === item.id ? (
+      <ThreadEditBox
+        key={item.id}
+        value={edited}
+        onValueChange={setEdited}
+        onSave={save}
+        onCancel={() => setEditing(null)}
+        saving={edit.isPending}
+      />
+    ) : (
+      <ThreadMessage
+        key={item.id}
+        message={item}
+        isSent={item.member === currentUserIdentity}
+        offers={offers}
+        actions={actions}
+      />
+    )
 
   // The thread travels with the send rather than being read from root, which
   // is null once the panel closes and another message once a different thread
@@ -417,10 +460,7 @@ export function ThreadView({
         }}
       >
         {root ? (
-          <ThreadMessage
-            message={root}
-            isSent={root.member === currentUserIdentity}
-          />
+          message(root)
         ) : root === undefined ? (
           <Skeleton className='h-16 w-full' />
         ) : (
@@ -449,66 +489,7 @@ export function ThreadView({
               reset={query.refetch}
             />
           ) : (
-            replies.map((message) => {
-              const isSent = message.member === currentUserIdentity
-              const open = canWrite && !message.deleted
-              return (
-                <ThreadMessage
-                  key={message.id}
-                  message={message}
-                  isSent={isSent}
-                  actions={
-                    open ? (
-                      <>
-                        <MessageReactionPicker
-                          activeReaction={message.reaction}
-                          onSelect={(reaction) =>
-                            react.mutate({
-                              message: message.id,
-                              reaction,
-                              thread: rootId,
-                            })
-                          }
-                          isSent={isSent}
-                          className='!opacity-100'
-                        />
-                        <MessageHoverActions
-                          message={message}
-                          onForward={
-                            onForward ? () => onForward(message) : undefined
-                          }
-                          onDelete={
-                            onDelete ? () => onDelete(message) : undefined
-                          }
-                          onEdit={() =>
-                            setEditing({
-                              id: message.id,
-                              body: message.body ?? '',
-                            })
-                          }
-                          canDelete={isSent}
-                          canEdit={isSent && Boolean(message.body?.trim())}
-                          className='!opacity-100'
-                        />
-                      </>
-                    ) : null
-                  }
-                  editor={
-                    editing?.id === message.id ? (
-                      <ThreadEditBox
-                        value={editing.body}
-                        onValueChange={(next) =>
-                          setEditing({ id: message.id, body: next })
-                        }
-                        onSave={() => saveEdit(message)}
-                        onCancel={() => setEditing(null)}
-                        saving={edit.isPending}
-                      />
-                    ) : null
-                  }
-                />
-              )
-            })
+            replies.map(message)
           )}
         </div>
       </Body>
@@ -547,6 +528,25 @@ export function ThreadView({
           ) : null}
         </Footer>
       ) : null}
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null)
+        }}
+        title={plural(1, {
+          1: 'Delete message?',
+          one: 'Delete # message?',
+          other: 'Delete # messages?',
+        })}
+        desc={t`This deletes the message for everyone and cannot be undone.`}
+        confirmText={t`Delete`}
+        icon={<Trash2 className='size-4' />}
+        destructive
+        handleConfirm={() => {
+          if (deleting) remove.mutate({ chatId, messageIds: [deleting.id] })
+        }}
+        isLoading={remove.isPending}
+      />
     </>
   )
 }
@@ -616,112 +616,33 @@ function ThreadEditBox({
   )
 }
 
-// The main timeline's pill only shows on hover, which a touch screen has none
-// of; there the bubble's tap state shows it, and a thread row has no tap state.
-const TOUCH = '[@media(hover:none)]:opacity-100'
-const TOUCH_EXPAND =
-  '[@media(hover:none)]:max-w-[200px] [@media(hover:none)]:opacity-100'
-
-// One message of the thread. A reply carries the main timeline's pill, laid
-// out as on a sent bubble: half below the row's bottom edge at its right, the
-// reactions at the pill's right end where they stay, and the picker and menu
-// sliding in to their left on hover. The root's actions are on its bubble in
-// the timeline; its reactions show here alone.
+/** A message of the thread, drawn as the timeline draws one. */
 function ThreadMessage({
   message,
   isSent,
+  offers,
   actions,
-  editor,
 }: {
   message: ChatMessage
   isSent: boolean
-  actions?: React.ReactNode
-  editor?: React.ReactNode
+  offers: BubbleOffers
+  actions: React.RefObject<BubbleActions>
 }) {
-  const { formatTimestamp } = useFormat()
-  const reacted =
-    !message.deleted &&
-    message.reactions &&
-    Object.keys(message.reactions).length > 0
   return (
-    <div
-      className={cn(
-        'relative space-y-1',
-        actions && 'group/bubble hover:bg-hover -mx-2 rounded-lg px-2 py-1.5',
-        // Room for a pill that always shows, which reaches below the row.
-        reacted && 'mb-6'
-      )}
-    >
-      <div className='flex items-center gap-2 text-sm'>
-        <span className='font-medium'>{message.name}</span>
-        <span className='text-muted-foreground text-xs'>
-          {formatTimestamp(message.created)}
-          {message.edited ? (
-            <span className='ms-1 italic'>
-              <Trans>(edited)</Trans>
-            </span>
-          ) : null}
-        </span>
-      </div>
-      {message.deleted ? (
-        <p className='text-muted-foreground text-sm italic'>
-          <Trans>This message was deleted</Trans>
-        </p>
-      ) : editor ? (
-        editor
-      ) : (
-        <>
-          {message.attachments?.length ? (
-            // Sized as the timeline sizes a message's media, so a photo on
-            // the thread's own page does not fill the window.
-            <div
-              className={
-                attachmentsHaveVisualMedia(message.attachments)
-                  ? CHAT_MEDIA_GRID_BUBBLE_CLASS
-                  : CHAT_MEDIA_BUBBLE_CLASS
-              }
-            >
-              <MessageAttachments
-                attachments={message.attachments}
-                chatId={message.chat}
-                isSent={isSent}
-              />
-            </div>
-          ) : null}
-          {message.body ? (
-            <MessageBody isSent={isSent}>
-              <MessageText body={message.body} isSent={isSent} />
-            </MessageBody>
-          ) : null}
-        </>
-      )}
-      {reacted || actions ? (
-        <BubbleReactions
-          align='end'
-          className={cn(
-            'flex-row-reverse rounded-lg',
-            !reacted && cn(actionPillExpandOpacityMap.bubble, TOUCH)
-          )}
-        >
-          {reacted ? (
-            <MessageReactionSummary
-              counts={message.reactions ?? {}}
-              activeReaction={message.reaction}
-            />
-          ) : null}
-          {actions ? (
-            <div
-              className={cn(
-                'flex flex-row-reverse items-center gap-0.5',
-                reacted &&
-                  cn(actionPillExpandMaxWidthMap.bubble[200], TOUCH_EXPAND)
-              )}
-            >
-              {actions}
-            </div>
-          ) : null}
-        </BubbleReactions>
-      ) : null}
+    <div className='group'>
+      <MessageBubble
+        message={message}
+        isSent={isSent}
+        named
+        active={false}
+        entering={false}
+        isSelecting={false}
+        highlight=''
+        current={false}
+        receipt={null}
+        offers={offers}
+        actions={actions}
+      />
     </div>
   )
 }

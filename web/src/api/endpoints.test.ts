@@ -14,7 +14,9 @@ vi.mock('@mochi/web', async (importOriginal) => ({
   createAppClient: () => ({ get, post, delete: vi.fn() }),
 }))
 
-const refused = ['../delete', 'a/b', '.', '..', '']
+// Core keeps an encoded slash inside its segment, so only the dot segments
+// and the empty id are refused.
+const refused = ['.', '..', '']
 
 // The table has one shape, a chat id; several of its builders, each with the
 // path a normal id gave before the id went through path.
@@ -38,8 +40,10 @@ describe.each(builders)('endpoints.chat.%s', (_, build, before) => {
     expect(() => build(value)).toThrow(/path: refused/)
   })
 
-  it('keeps a query inside its segment', () => {
+  it('keeps a query, a slash or a climb inside its segment', () => {
     expect(build('x?y=1')).toBe(before.replace('c1', 'x%3Fy%3D1'))
+    expect(build('a/b')).toBe(before.replace('c1', 'a%2Fb'))
+    expect(build('../delete')).toBe(before.replace('c1', '..%2Fdelete'))
   })
 })
 
@@ -89,7 +93,7 @@ describe('chatsApi refused ids', () => {
       call = chatsApi.typing('..')
     }).not.toThrow()
     await expect(call).rejects.toThrow(/path: refused/)
-    await expect(chatsApi.markRead('a/b')).rejects.toThrow(/path: refused/)
+    await expect(chatsApi.markRead('')).rejects.toThrow(/path: refused/)
     expect(post).not.toHaveBeenCalled()
   })
 })

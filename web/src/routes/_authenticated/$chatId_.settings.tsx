@@ -4,6 +4,7 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   Button,
@@ -11,6 +12,7 @@ import {
   ConfirmDialog,
   EmptyState,
   EntityAvatar,
+  Input,
   Label,
   PageHeader,
   Main,
@@ -43,18 +45,20 @@ import { personAssetUrl } from '@/api/person'
 import {
   useChatDetailQuery,
   useChatMembersQuery,
+  useCreateChatMutation,
   useRenameChatMutation,
   useLeaveChatMutation,
   useAddMemberMutation,
   useRemoveMemberMutation,
   useNewChatFriendsQuery,
 } from '@/hooks/useChats'
-import { EncryptionSection } from '@/features/chats/components/encryption-section'
 import {
   CHAT_NAME_FORBIDDEN,
+  CHAT_NAME_FORMAT,
   CHAT_NAME_MAX_LENGTH,
 } from '@/features/chats/constants/limits'
 import { roleLabel } from '@/features/chats/roles'
+import { EncryptionSection } from '@/features/chats/components/encryption-section'
 import { matrixAddress, nameMatches, xmppAddress } from '@/features/chats/utils'
 
 export const Route = createFileRoute('/_authenticated/$chatId_/settings')({
@@ -185,6 +189,8 @@ function ChatSettingsPage() {
           onOpenChange={setShowAddMemberDialog}
           chatId={chatId}
           existingMemberIds={members.map((m) => m.id)}
+          pair={chatDetail?.chat.pair === 1 && members.length >= 2}
+          currentUserIdentity={currentUserIdentity}
           onSuccess={() => void refetchMembers()}
         />
 
@@ -211,7 +217,14 @@ function ChatNameSection({ chatId, name }: { chatId: string; name: string }) {
   const validateName = (value: string): string | null => {
     if (!value.trim()) return t`Chat name is required`
     if (value.length > CHAT_NAME_MAX_LENGTH) {
-      return t`Name must be ${CHAT_NAME_MAX_LENGTH} characters or less`
+      return plural(CHAT_NAME_MAX_LENGTH, {
+        one: 'Name must be # character or less',
+        other: 'Name must be # characters or less',
+      })
+    }
+    // Every member's server drops a name with an invisible format character.
+    if (CHAT_NAME_FORMAT.test(value)) {
+      return t`The chat name cannot contain invisible formatting characters`
     }
     // The server's name pattern excludes these, so the rename would 400.
     if (CHAT_NAME_FORBIDDEN.test(value)) {
@@ -372,16 +385,54 @@ function AddMemberDialog({
   onOpenChange,
   chatId,
   existingMemberIds,
+  pair,
+  currentUserIdentity,
   onSuccess,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   chatId: string
   existingMemberIds: string[]
+  // A chat between two people, which takes no third member: its name is
+  // each side's own label for the other. Adding someone to one starts a
+  // group of the three, under a name of its own the user gives it, someone
+  // from Matrix or XMPP among them by their address (#674).
+  pair: boolean
+  currentUserIdentity: string
   onSuccess: () => void
 }) {
   const { t } = useLingui()
+  const navigate = useNavigate()
   const [filter, setFilter] = useState('')
+  const [joining, setJoining] = useState<{ id: string; name: string } | null>(
+    null
+  )
+  const [groupName, setGroupName] = useState('')
+  const createChatMutation = useCreateChatMutation()
+  const startGroup = async () => {
+    const name = groupName.trim()
+    if (!joining || !name) return
+    const other = existingMemberIds.find((id) => id !== currentUserIdentity)
+    try {
+      const created = await toastAction(
+        createChatMutation.mutateAsync({
+          name,
+          members: [other, joining.id].filter(Boolean).join(','),
+        }),
+        {
+          loading: t`Creating chat...`,
+          success: t`Chat created`,
+          error: (error) => getErrorMessage(error, t`Failed to create chat`),
+        }
+      )
+      onOpenChange(false)
+      if (created?.id) {
+        void navigate({ to: '/$chatId', params: { chatId: created.id } })
+      }
+    } catch {
+      // toastAction already showed error
+    }
+  }
   const {
     data: friendsData,
     isLoading: isLoadingFriends,
@@ -416,10 +467,18 @@ function AddMemberDialog({
 
   // Reset the search field whenever the dialog closes.
   useEffect(() => {
-    if (!open) setFilter('')
+    if (!open) {
+      setFilter('')
+      setJoining(null)
+      setGroupName('')
+    }
   }, [open])
 
-  const handleAddMember = async (memberId: string) => {
+  const handleAddMember = async (memberId: string, memberName = memberId) => {
+    if (pair) {
+      setJoining({ id: memberId, name: memberName })
+      return
+    }
     try {
       await toastAction(
         addMemberMutation.mutateAsync({ chatId, member: memberId }),
@@ -446,6 +505,35 @@ function AddMemberDialog({
           </ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
 
+        {joining ? (
+          <form
+            className='space-y-3'
+            onSubmit={(event) => {
+              event.preventDefault()
+              void startGroup()
+            }}
+          >
+            <Label htmlFor='group-name'>
+              <Trans>Chat name</Trans>
+            </Label>
+            <Input
+              id='group-name'
+              value={groupName}
+              onChange={(event) => setGroupName(event.target.value)}
+              autoFocus
+            />
+            <div className='flex justify-end'>
+              <Button
+                type='submit'
+                disabled={!groupName.trim()}
+                loading={createChatMutation.isPending}
+                icon={<UserPlus className='size-4' />}
+              >
+                <Trans>Create chat</Trans>
+              </Button>
+            </div>
+          </form>
+        ) : (
         <div className='space-y-3'>
           <SearchInput
             value={filter}
@@ -502,7 +590,7 @@ function AddMemberDialog({
                     type='button'
                     aria-label={t`Add ${friend.name} to chat`}
                     className='hover:bg-hover flex w-full items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors disabled:opacity-50'
-                    onClick={() => handleAddMember(friend.id)}
+                    onClick={() => handleAddMember(friend.id, friend.name)}
                     disabled={addMemberMutation.isPending}
                   >
                     <EntityAvatar
@@ -520,6 +608,7 @@ function AddMemberDialog({
             )}
           </div>
         </div>
+        )}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

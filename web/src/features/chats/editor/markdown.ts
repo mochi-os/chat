@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
+import { mentionToken } from '@mochi/web'
 import {
   escapeBlockStart,
   parseFormattedText,
@@ -10,6 +11,7 @@ import {
   type FormattedInline,
 } from '@mochi/web/lib/text-format'
 import type { JSONContent } from '@tiptap/core'
+import { mentionParts } from '../utils'
 
 /*
  * The composer edits a Tiptap document, and a message body is stored as the
@@ -46,7 +48,6 @@ interface Segment {
 const ORDER: MarkName[] = ['link', 'bold', 'italic', 'strike', 'code']
 
 const WORD = /[\p{L}\p{N}]/u
-const MENTION = /(@\[[^\]\n]+\])/
 
 // ---------------------------------------------------------------------------
 // Markdown to document
@@ -120,20 +121,20 @@ function textNodes(text: string, marks: Marks): InlineNode[] {
   const nodes: InlineNode[] = []
   text.split('\n').forEach((line, index) => {
     if (index > 0) nodes.push(LINE_BREAK)
-    for (const part of line.split(MENTION)) {
-      if (!part) continue
+    // Read as lib/web reads a token: a `]` or backslash within the name is
+    // escaped, and the name runs to the first `]` that is not.
+    for (const part of mentionParts(line)) {
       const mark = toMarks(marks)
-      if (MENTION.test(part) && part.startsWith('@[')) {
-        const label = part.slice(2, -1)
+      if ('mention' in part) {
         nodes.push({
           type: 'mention',
-          attrs: { id: label, label },
+          attrs: { id: part.mention, label: part.mention },
           ...(mark ? { marks: mark } : {}),
         })
-      } else {
+      } else if (part.text) {
         nodes.push({
           type: 'text',
-          text: part,
+          text: part.text,
           ...(mark ? { marks: mark } : {}),
         })
       }
@@ -287,7 +288,7 @@ function toSegments(nodes: JSONContent[]): Segment[] {
       const label = String(node.attrs?.label ?? node.attrs?.id ?? '')
       if (label) {
         segments.push({
-          text: `@[${label}]`,
+          text: mentionToken(label),
           mention: true,
           marks: nodeMarks(node),
         })

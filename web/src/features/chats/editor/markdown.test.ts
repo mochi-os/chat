@@ -78,6 +78,17 @@ describe('round trip through the editor', () => {
       attrs: { label: 'Ann Lee' },
     })
   })
+
+  // A name holding a bracket travels escaped, as lib/web's mention list
+  // writes it, and comes back whole.
+  it('reads and writes a mention whose name holds a bracket', () => {
+    const json = editorWith('hi @[a\\] b]').getJSON()
+    expect(json.content?.[0].content?.[1]).toMatchObject({
+      type: 'mention',
+      attrs: { label: 'a] b' },
+    })
+    expect(roundTrip('hi @[a\\] b]')).toBe('hi @[a\\] b]')
+  })
 })
 
 describe('docToMarkdown', () => {

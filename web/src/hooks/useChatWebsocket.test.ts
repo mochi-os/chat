@@ -161,7 +161,15 @@ describe('handleWebsocketEvent', () => {
     const client = seeded()
     appendMessageToCache(
       'c1',
-      { id: 'm2', member: 'them', name: 'Them', body: 'beware', created: 2, attachments: [], warning: 'mismatched' },
+      {
+        id: 'm2',
+        member: 'them',
+        name: 'Them',
+        body: 'beware',
+        created: 2,
+        attachments: [],
+        warning: 'mismatched',
+      },
       client,
       'Unknown',
       'me'
@@ -173,7 +181,13 @@ describe('handleWebsocketEvent', () => {
     expect(held()?.warning).toBe('mismatched')
     handleWebsocketEvent(
       'c1',
-      { event: 'edit', message: 'm2', body: 'beware, edited', edited: 5, warning: '' },
+      {
+        event: 'edit',
+        message: 'm2',
+        body: 'beware, edited',
+        edited: 5,
+        warning: '',
+      },
       client,
       'me'
     )
@@ -228,6 +242,22 @@ describe('signals and threads (phase 22)', () => {
     )
     expect(pages(client, chatKeys.messages('c1'))[0].receipts).toEqual([
       { member: 'bob', name: '', delivered: 5, displayed: 3 },
+    ])
+  })
+
+  it('keeps a gap frame on the newest page once, however often it comes', () => {
+    const client = seeded()
+    const frame = { event: 'gap', member: 'bob', name: 'Bob', created: 7 }
+    handleWebsocketEvent('c1', frame, client, 'me')
+    handleWebsocketEvent('c1', frame, client, 'me')
+    handleWebsocketEvent(
+      'c1',
+      { event: 'gap', member: 'bob', created: 0 },
+      client,
+      'me'
+    )
+    expect(pages(client, chatKeys.messages('c1'))[0].gaps).toEqual([
+      { member: 'bob', name: 'Bob', created: 7 },
     ])
   })
 
@@ -615,5 +645,58 @@ describe('signals and threads (phase 22)', () => {
     expect(invalidate).not.toHaveBeenCalledWith({
       queryKey: ['chats', 'c1', 'thread'],
     })
+  })
+})
+
+// A thread open in its panel holds its replies in a query of its own: an edit
+// or a deletion of one of them reaches it there, not only the timeline (#691).
+describe('a thread open in its panel', () => {
+  const open = () => {
+    const client = seeded()
+    client.setQueryData(chatKeys.thread('c1', 'm1'), {
+      pages: [
+        {
+          messages: [{ ...message('r1'), thread: 'm1' }],
+          more: false,
+          cursor: null,
+        },
+      ],
+      pageParams: [undefined],
+    })
+    return client
+  }
+  const reply = (client: QueryClient) =>
+    client.getQueryData<{ pages: GetMessagesResponse[] }>(
+      chatKeys.thread('c1', 'm1')
+    )?.pages[0].messages[0]
+
+  it('takes an edit of a reply', () => {
+    const client = open()
+    handleWebsocketEvent(
+      'c1',
+      {
+        event: 'edit',
+        message: 'r1',
+        body: 'changed',
+        edited: 5,
+        thread: 'm1',
+      },
+      client,
+      'me'
+    )
+    expect(reply(client)?.body).toBe('changed')
+    expect(reply(client)?.edited).toBe(5)
+  })
+
+  it('takes a deletion of a reply', () => {
+    const client = open()
+    handleWebsocketEvent(
+      'c1',
+      { event: 'delete', message: 'r1', thread: 'm1' },
+      client,
+      'me'
+    )
+    expect(reply(client)?.deleted).toBe(true)
+    expect(reply(client)?.body).toBe('')
   })
 })

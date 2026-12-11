@@ -94,6 +94,42 @@ describe('ChatMessageList', () => {
     expect(sources('Bob')).toEqual(Array(2).fill('/c1/-/m2/asset/avatar'))
   })
 
+  it('shows where messages could not be received, among the messages at the time it was found', () => {
+    const at = (id: string, body: string, created: number) =>
+      ({ ...message(id, body), created }) as ChatMessage
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider i18n={i18n}>
+          <ChatMessageList
+            chatId='c1'
+            messagesQuery={query}
+            chatMessages={[
+              at('m1', 'Before the loss', 1700000000),
+              at('m2', 'After the loss', 1700000020),
+            ]}
+            gaps={[
+              { member: 'bob', name: 'Bob', created: 1700000010 },
+              { member: 'gone', name: '', created: 1700000030 },
+            ]}
+            isLoadingMessages={false}
+            messagesError={null}
+            currentUserIdentity='me'
+            isGroupChat
+          />
+        </I18nProvider>
+      </QueryClientProvider>
+    )
+    const before = screen.getByText('Before the loss')
+    const gap = screen.getByText('Some messages from Bob could not be received')
+    const after = screen.getByText('After the loss')
+    const nameless = screen.getByText('Some messages could not be received')
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(before, gap)).toBe(true)
+    expect(follows(gap, after)).toBe(true)
+    expect(follows(after, nameless)).toBe(true)
+  })
+
   const threaded = (
     onThread?: (m: ChatMessage) => void,
     { deleted = false } = {}

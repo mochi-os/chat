@@ -30,7 +30,29 @@ def broadcast_chat(chat_id, from_id, subscribers, event, data, exclude=None):
 			subscribers.append(s)
 	if not subscribers:
 		return 0
-	return mochi.broadcast.send(from_id, chat_id, subscribers, "chat", event, data, exclude or "")
+	sequence = mochi.broadcast.send(from_id, chat_id, subscribers, "chat", event, data, exclude or "")
+	sent_record(chat_id, sequence, event, data)
+	return sequence
+
+# The events of a member's stream that change a message, and so name it.
+SENT_MESSAGES = ("message", "message/edit", "message/react", "bridge/message", "bridge/edit", "bridge/delete", "bridge/react")
+
+def sent_record(chat_id, sequence, event, data):
+	"""Keep which messages a sequence of the user's own stream named, as long
+	as the chat is kept: the broadcast log is trimmed long before, and a
+	member whose copy of the stream lost a span asks for the span by its
+	sequences (event_history). A sequence that names no message is kept
+	under the empty id, so the span still reads as whole."""
+	if not sequence:
+		return
+	if event == "message/delete":
+		messages = [str(m) for m in data.get("messages") or []]
+	elif event in SENT_MESSAGES:
+		messages = [str(data.get("message") or "")]
+	else:
+		messages = []
+	for message in messages or [""]:
+		mochi.db.execute("insert or ignore into sent ( chat, sequence, message ) values ( ?, ?, ? )", chat_id, sequence, message)
 
 # Tell a peer whose roster still lists us to drop us: the same `leave` a
 # departing member sends, so the receiver deletes only (chat, us) and can never
@@ -40,27 +62,441 @@ def chat_leave_back(chat_id, me, peer):
 
 # Core calls this when a fan-out stayed undeliverable past the queue max age.
 # Zero locations means the member's host is gone for good: prune them from every
-# local roster, the case leave-back (which needs a live host) cannot cover.
+# local roster, the case leave-back (which needs a live host) cannot cover. The
+# pruning is kept (pruned), so a member whose host comes back is told they are
+# no longer in the chat when they next write to it (event_message), rather than
+# writing into a conversation nobody receives.
 def error_message_timeout(e):
 	if e.detail.get("locations", 1) != 0:
 		return
 	member = e.entity
 	affected = mochi.db.rows("select distinct chat from members where member=?", member)
+	now = mochi.time.now()
 	for row in affected:
 		mochi.db.execute("delete from members where chat=? and member=?", row["chat"], member)
+		mochi.db.execute("insert or replace into pruned ( chat, member, created ) values ( ?, ?, ? )", row["chat"], member, now)
 		# As in event_leave: dropping them from the roster stops deliveries, not
 		# replay of this host's stream.
 		mochi.broadcast.subscriber.remove(row["chat"], member)
-	for r in affected:
-		row = mochi.db.row("select key from chats where id=?", r["chat"])
-		if row:
-			chat_websocket(row["key"], {"event": "member/remove", "member": member})
+		chat_fire("members", "delete", row["chat"] + "/" + member)
 
-# Live-update pushes. Only messages and deletions commits route through
-# chat_commit_hook; chats/members updates (rename, kick, leave) stay on direct
-# writes because the hook cannot tell them apart from the row state.
-# chat_websocket skips an empty key: older shared chats carry key='' and core
-# rejects it, which would fail the whole commit hook or action.
+# Core calls this when a member's stream skipped a span its origin no longer
+# holds; the detail names the member whose stream it was, since every member
+# sends a stream of its own under the chat's id. It runs on the chat's inbound
+# worker, so it only keeps the span: a scheduled run asks the member for it
+# (schedule_history), where a member slow to answer holds up nothing else the
+# chat receives.
+def error_broadcast_gap(e):
+	chat_id = e.entity
+	member = e.detail.get("entity") or ""
+	if not mochi.text.valid(chat_id, "id") or not mochi.text.valid(member, "entity"):
+		return
+	if not chat_active(mochi.db.row("select status from chats where id=?", chat_id)):
+		return
+	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat_id, member):
+		return
+	first = history_number(e.detail.get("first"))
+	last = history_number(e.detail.get("last"))
+	if first == None or last == None or first < 1 or last < first:
+		return
+	mochi.db.execute("insert or ignore into spans ( chat, member, first, last, next, created ) values ( ?, ?, ?, ?, ?, ? )", chat_id, member, first, last, first, mochi.time.now())
+	history_schedule(development("history/delay", 0))
+
+# The most sequences one history answer covers, the most requests one lost span
+# may take, and the most messages one answer may name. A span longer than the
+# requests reach is kept as a gap rather than fetched without end.
+HISTORY_SEQUENCES = 50
+HISTORY_REQUESTS = 40
+HISTORY_MESSAGES = 500
+
+# A scheduled run asks nothing more once HISTORY_BUDGET seconds have gone, and
+# puts at most HISTORY_SHARE requests to any one member, each of which may take
+# up to 30 seconds, so a member slow to answer holds no more of the run than
+# that and the spans of the others are still asked for. What is left is asked
+# for by a run HISTORY_PAUSE seconds on, and a run that never finishes is
+# followed by one HISTORY_HOLD seconds after it began.
+HISTORY_BUDGET = 150
+HISTORY_SHARE = 3
+HISTORY_PAUSE = 60
+HISTORY_HOLD = 600
+
+# development(name, default) -> value: what a test sets for name on a
+# development server (mochi.development.value), so a flow can fetch a lost
+# span in small steps without rewriting this file: "history/sequences",
+# "history/share" and "history/pause" (HISTORY_*), and "history/delay", how
+# long after a gap is heard its scheduled run comes (at once). default
+# everywhere else, and on a core from before it.
+def development(name, default):
+	return mochi.development.value(name, default) if hasattr(mochi, "development") else default
+
+# development_hold(name): on a development server, wait the seconds a test
+# sets as "hold/<name>", holding a race window open at that one place:
+# "hold/archive", between a linked send keeping the id its network gave the
+# message and recording it (linked_send). Nothing unless set.
+def development_hold(name):
+	seconds = development("hold/" + name, 0)
+	if seconds > 0:
+		begun = mochi.time.now()
+		while mochi.time.now() - begun < seconds:
+			pass
+
+# development_refused(name) -> bool: on a development server, whether a test
+# names the file as one whose upload through an account fails ("fail/upload"),
+# as a server refusing it does (remote_documents). False unless set.
+def development_refused(name):
+	refused = development("fail/upload", "")
+	return refused != "" and refused == name
+
+def history_schedule(delay):
+	"""Have a scheduled run ask for the lost spans in delay seconds, unless
+	one is already due: one run at a time asks for them all."""
+	for scheduled in mochi.schedule.list():
+		if scheduled.event == "schedule_history":
+			return
+	mochi.schedule.after("schedule_history", {}, delay)
+
+def schedule_history(e):
+	"""Ask for the spans members' streams lost (history_spans). A run due
+	HISTORY_HOLD seconds on is held while this one lasts: a gap heard
+	meanwhile starts no second run beside it, and a run cut short is taken up
+	again."""
+	if e.source != "schedule":
+		return
+	hold = mochi.schedule.after("schedule_history", {}, HISTORY_HOLD)
+	left = history_spans()
+	hold.cancel()
+	if left:
+		history_schedule(development("history/pause", HISTORY_PAUSE))
+
+def history_number(value):
+	"""A whole number from a peer's answer or core's detail, which a JSON
+	round trip may have made a float; None for anything else."""
+	if type(value) == "int":
+		return value
+	if type(value) == "float":
+		return int(value)
+	return None
+
+def history_spans():
+	"""Ask the members whose streams lost a span for what the span's
+	sequences named, the span asked for longest ago first, within the run's
+	budget and each member's share of it (history_span). Answers whether
+	spans are left for a later run."""
+	started = mochi.time.now()
+	taken = {}
+	left = False
+	share = development("history/share", HISTORY_SHARE)
+	for span in mochi.db.rows("select * from spans order by asked, created") or []:
+		if mochi.time.now() - started >= HISTORY_BUDGET or taken.get(span["member"], 0) >= share:
+			left = True
+			continue
+		if not history_span(span, started, taken):
+			left = True
+	return left
+
+def history_span(span, started, taken):
+	"""Go on asking the member whose stream lost a span for the messages its
+	sequences named, from where the asking reached, and apply what comes back
+	as that member's events would have been applied. The span's first request
+	asks for the chat's name and roster again, which the span may have
+	changed. Whatever cannot be fetched - the member does not answer, holds no
+	record of part of the span, or the span runs past what is asked for - is
+	kept as a gap, which the conversation shows where it was found. Answers
+	whether the span is done with; one the run's budget or the member's share
+	stops is kept where it reached for a later run. taken counts each member's
+	requests in the run."""
+	chat_id = span["chat"]
+	member = span["member"]
+	if not chat_active(mochi.db.row("select status from chats where id=?", chat_id)) or not mochi.db.exists("select 1 from members where chat=? and member=?", chat_id, member):
+		mochi.db.execute("delete from spans where chat=? and member=? and first=?", chat_id, member, span["first"])
+		return True
+	last = span["last"]
+	start = span["next"]
+	requests = span["requests"]
+	whole = span["whole"] == 1
+	done = False
+	broken = False
+	share = development("history/share", HISTORY_SHARE)
+	for _ in range(HISTORY_REQUESTS + 1):
+		if requests > HISTORY_REQUESTS:
+			break
+		if mochi.time.now() - started >= HISTORY_BUDGET or taken.get(member, 0) >= share:
+			break
+		taken[member] = taken.get(member, 0) + 1
+		requests += 1
+		if requests == 1:
+			identity = chat_identity()
+			if identity:
+				request_resync(chat_id, member, identity["id"])
+			continue
+		answer = mochi.remote.request(member, "chat", "history", {"chat": chat_id, "first": start, "last": last})
+		if type(answer) != "dict" or answer.get("error"):
+			broken = True
+			break
+		if not history_apply(chat_id, member, answer) or answer.get("whole") != True:
+			whole = False
+		following = history_number(answer.get("next"))
+		if following == 0:
+			done = True
+			break
+		if following == None or following <= start or following > last:
+			broken = True
+			break
+		start = following
+	if done or broken or requests > HISTORY_REQUESTS:
+		mochi.db.execute("delete from spans where chat=? and member=? and first=?", chat_id, member, span["first"])
+		if not done or not whole:
+			history_gap(chat_id, member)
+		return True
+	mochi.db.execute("update spans set next=?, requests=?, whole=?, asked=? where chat=? and member=? and first=?", start, requests, 1 if whole else 0, mochi.time.now(), chat_id, member, span["first"])
+	return False
+
+def history_gap(chat_id, member):
+	"""Keep where a member's lost span could not be fetched, and tell the open
+	pages, which show it among the messages."""
+	now = mochi.time.now()
+	mochi.db.execute("insert or ignore into gaps ( chat, member, created ) values ( ?, ?, ? )", chat_id, member, now)
+	chat_fire("gaps", "insert", chat_id + "/" + member + "/" + str(now))
+
+def history_apply(chat_id, origin, answer):
+	"""Apply a member's answer to a history request. Only what the member may
+	speak for is taken: their own messages, those of the people from Matrix
+	they relay, and those people's and their own reactions. Answers whether
+	every entry was taken."""
+	chat = mochi.db.row("select * from chats where id=?", chat_id)
+	if not chat_active(chat):
+		return False
+	speakers = {origin: True}
+	for r in mochi.db.rows("select member from members where chat=? and relay=?", chat_id, origin) or []:
+		speakers[r["member"]] = True
+	messages = answer.get("messages") or []
+	deleted = answer.get("deleted") or []
+	reactions = answer.get("reactions") or []
+	named = answer.get("named") or []
+	for value in (messages, deleted, reactions, named):
+		if type(value) not in ("list", "tuple") or len(value) > HISTORY_MESSAGES:
+			return False
+	whole = True
+	for m in messages:
+		if not history_message(chat, origin, speakers, m):
+			whole = False
+	now = mochi.time.now()
+	gone = {}
+	for d in deleted:
+		id = d.get("id") if type(d) == "dict" else None
+		member = d.get("member") if type(d) == "dict" else None
+		if type(id) != "string" or not mochi.text.valid(id, "id") or type(member) != "string" or not speakers.get(member):
+			whole = False
+			continue
+		gone[id] = True
+		owner = mochi.db.row("select member, remote from messages where id=? and chat=?", id, chat_id)
+		# A message never held here has nothing to take back.
+		if not owner:
+			continue
+		if owner["member"] != member:
+			whole = False
+			continue
+		if mochi.db.exists("select 1 from deletions where message=?", id):
+			continue
+		# Withdrawn in the relayed room first, by the ids the purge then drops.
+		if chat.get("relay") and member == origin:
+			bridge_delete(chat, id, member, owner["remote"])
+		message_delete_apply(chat_id, id, member, now)
+	if not history_reactions(chat, origin, speakers, named, reactions, gone):
+		whole = False
+	return whole
+
+def history_message(chat, origin, speakers, m):
+	"""Store one message of a history answer as event_message stores a
+	member's message: checked as that is, an edit taken only when newer, a
+	deletion's tombstone kept. No notification and no receipt: the message
+	was missed, not sent now."""
+	if type(m) != "dict":
+		return False
+	id = m.get("id")
+	member = m.get("member")
+	if type(id) != "string" or not mochi.text.valid(id, "id"):
+		return False
+	if type(member) != "string" or not speakers.get(member):
+		return False
+	prior = mochi.db.row("select chat, member, edited from messages where id=?", id)
+	if prior and (prior["chat"] != chat["id"] or prior["member"] != member):
+		return False
+	now = mochi.time.now()
+	created = history_number(m.get("created"))
+	if created == None or created > now + FUTURE or created < now - 31536000:
+		return False
+	body = m.get("body")
+	if type(body) != "string" or not mochi.text.valid(body, "text") or message_long(body):
+		return False
+	edited = history_number(m.get("edited") or 0)
+	if edited == None or edited < 0 or edited > now + FUTURE:
+		return False
+	if mochi.db.exists("select 1 from deletions where message=?", id):
+		return True
+	if prior:
+		if edited > (prior["edited"] or 0) and body.strip():
+			mochi.db.execute("update messages set body=?, edited=? where id=? and chat=?", body, edited, id, chat["id"])
+			chat_ensure_commit_hook()
+			mochi.db.commit.fire("messages", "update", id)
+			if chat.get("relay") and member == origin:
+				bridge_edit(chat, id, member, body)
+		return True
+	row = mochi.db.row("select name from members where chat=? and member=?", chat["id"], member)
+	if not row:
+		return False
+	reply = m.get("reply") or None
+	if reply and (type(reply) != "string" or not mochi.text.valid(reply, "id") or not mochi.db.exists("select 1 from messages where id=? and chat=?", reply, chat["id"])):
+		reply = None
+	# The quote is this server's own reading of the message's first link, as
+	# event_message makes it, never the member's word.
+	quote = message_quote(body)
+	thread = thread_held(chat["id"], m.get("thread"), id)
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, row["name"], body, created, reply, edited, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]))
+	thread_orphans(chat["id"], id, thread)
+	if created > (chat.get("updated") or 0):
+		mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
+	attachments = m.get("attachments") or []
+	if type(attachments) in ("list", "tuple") and attachments:
+		attachment_store(attachments, origin, "chat/" + chat["id"] + "/" + id)  # attachment-ok: the message just stored, from the member this server asked; history_apply takes only what they speak for
+	chat_ensure_commit_hook()
+	mochi.db.commit.fire("messages", "insert", id)
+	if chat.get("relay") and member == origin:
+		bridge_forward(chat, id, member, body, reply, thread, attachment_list("chat/" + chat["id"] + "/" + id, chat["id"]))
+	return True
+
+def history_reactions(chat, origin, speakers, named, reactions, gone):
+	"""Bring the reactions the member speaks for, on each message a history
+	answer names, to what the answer says they now are: one it lacks was taken
+	back in the lost span."""
+	given = {}
+	whole = True
+	for r in reactions:
+		message = r.get("message") if type(r) == "dict" else None
+		member = r.get("member") if type(r) == "dict" else None
+		raw = r.get("reaction") if type(r) == "dict" else None
+		if type(message) != "string" or type(member) != "string" or not speakers.get(member) or type(raw) != "string":
+			whole = False
+			continue
+		result = is_reaction_valid(raw)
+		if not result["valid"] or not result["reaction"]:
+			whole = False
+			continue
+		given[message + "/" + member] = result["reaction"]
+	for id in named:
+		if type(id) != "string" or not mochi.text.valid(id, "id"):
+			whole = False
+			continue
+		if gone.get(id) or not mochi.db.exists("select 1 from messages where id=? and chat=?", id, chat["id"]):
+			continue
+		if mochi.db.exists("select 1 from deletions where message=?", id):
+			continue
+		held = {}
+		for r in mochi.db.rows("select member, reaction, remote from reactions where chat=? and message=?", chat["id"], id) or []:
+			if speakers.get(r["member"]):
+				held[r["member"]] = r
+		members = {}
+		for member in held:
+			members[member] = True
+		for key in given:
+			if key.startswith(id + "/"):
+				members[key[len(id) + 1:]] = True
+		for member in members:
+			want = given.get(id + "/" + member)
+			have = held[member]["reaction"] if held.get(member) else None
+			if want == have:
+				continue
+			row = mochi.db.row("select name from members where chat=? and member=?", chat["id"], member)
+			if not row:
+				continue
+			message_reaction_apply(chat["id"], id, member, row["name"], want)
+			if chat.get("relay") and member == origin:
+				bridge_react(chat, member, id, want, held[member]["remote"] if held.get(member) else "")
+	return whole
+
+# Answer a member that lost a span of this user's stream with what the span's
+# sequences named, as each now stands: messages, their deletions and the
+# reactions this user and the people it relays hold on them. Only a member of
+# the chat may ask, and only for messages written since this server learned
+# they joined, so a member cannot read back past their own joining. A chat this
+# user has left or was removed from answers no one: what it holds is no longer
+# a member's to give.
+def event_history(e):
+	chat_id = content_text(e, "chat", "")
+	if not mochi.text.valid(chat_id, "id"):
+		e.stream.write({"error": "errors.invalid_chat_id"})
+		return
+	if not chat_active(mochi.db.row("select status from chats where id=?", chat_id)):
+		e.stream.write({"error": "errors.chat_not_found"})
+		return
+	asker = mochi.db.row("select joined from members where chat=? and member=?", chat_id, e.header("from"))
+	if not asker:
+		e.stream.write({"error": "errors.not_a_member_of_this_chat"})
+		return
+	first = content_number(e, "first", 0)
+	last = content_number(e, "last", 0)
+	if first < 1 or last < first:
+		e.stream.write({"error": "errors.invalid_message"})
+		return
+	end = min(last, first + development("history/sequences", HISTORY_SEQUENCES) - 1)
+	me = e.header("to")
+	speakers = {me: True}
+	for r in mochi.db.rows("select member from members where chat=? and relay=?", chat_id, me) or []:
+		speakers[r["member"]] = True
+	held = {}
+	named = []
+	listed = {}
+	for r in mochi.db.rows("select sequence, message from sent where chat=? and sequence>=? and sequence<=? order by sequence", chat_id, first, end) or []:
+		held[r["sequence"]] = True
+		if r["message"] and not listed.get(r["message"]):
+			listed[r["message"]] = True
+			named.append(r["message"])
+	whole = len(held) == end - first + 1 and len(named) <= HISTORY_MESSAGES
+	named = named[:HISTORY_MESSAGES]
+	gone = messages_deleted_set(chat_id, named)
+	messages = []
+	deleted = []
+	reactions = []
+	answered = []
+	for id in named:
+		row = mochi.db.row("select * from messages where id=? and chat=?", id, chat_id)
+		if not row or row["created"] < asker["joined"]:
+			continue
+		answered.append(id)
+		if speakers.get(row["member"]):
+			if gone.get(id):
+				deleted.append({"id": id, "member": row["member"]})
+			else:
+				messages.append(history_row(chat_id, row))
+		for r in mochi.db.rows("select member, reaction from reactions where chat=? and message=?", chat_id, id) or []:
+			if speakers.get(r["member"]):
+				reactions.append({"message": id, "member": r["member"], "reaction": r["reaction"]})
+	e.stream.write({"messages": messages, "deleted": deleted, "reactions": reactions, "named": answered, "whole": whole, "next": end + 1 if end < last else 0})
+
+def history_row(chat_id, row):
+	"""A message as a history answer carries it: as message_send broadcasts
+	it, with its edit and its files."""
+	attachments = attachment_list("chat/" + chat_id + "/" + row["id"], chat_id) or []
+	return {
+		"id": row["id"],
+		"member": row["member"],
+		"created": row["created"],
+		"body": row["body"],
+		"edited": row.get("edited") or 0,
+		"reply": row.get("reply"),
+		"quote": message_quote_of(row),
+		"thread": row.get("thread") or "",
+		"attachments": [{"id": at["id"], "name": at["name"], "size": at["size"], "content_type": at.get("type", ""), "rank": at.get("rank", 0), "created": at.get("created", row["created"]), "caption": at.get("caption", ""), "description": at.get("description", "")} for at in attachments],
+	}
+
+# Live-update pushes. Every frame that follows a write - a message, its edit,
+# deletion or reactions, a roster change, a rename, a receipt, a gap - goes out
+# from chat_commit_hook, fired by name with the kind of change and the row it
+# touched, and built there from the rows as they stand after the write. Only
+# typing and a Matrix verification's progress, which no row holds, are written
+# straight from their handlers. chat_websocket skips an empty key: older shared
+# chats carry key='' and core rejects it, which would fail the whole commit
+# hook or action.
 def chat_websocket(key, payload):
 	if key:
 		mochi.websocket.write(key, payload)
@@ -83,12 +519,21 @@ def chats_changed():
 	each reads the list again."""
 	mochi.websocket.write(USER_KEY, {"event": "list"})
 
+def chat_fire(table, kind, row_uid):
+	"""Have chat_commit_hook tell the open pages of a write just made."""
+	chat_ensure_commit_hook()
+	mochi.db.commit.fire(table, kind, row_uid)
+
 def chat_commit_hook(table, kind, row_uid):
 	if not row_uid:
 		return
+	if table in ("members", "chats", "receipts", "gaps"):
+		chat_commit_state(table, kind, row_uid)
+		return
 	# A messages row update is an own-message edit (local action or
 	# received event), or an encrypted message whose keys came: push the new
-	# body so open tabs replace it in place.
+	# body so open tabs replace it in place. The thread it is in goes with
+	# it, so a page holding that thread open changes it there too.
 	if table == "messages" and kind == "update":
 		message = mochi.db.row("select * from messages where id=?", row_uid)
 		if not message:
@@ -101,7 +546,7 @@ def chat_commit_hook(table, kind, row_uid):
 		if message.get("encrypted") and not message.get("edited"):
 			chat_websocket(chat["key"], {"event": "decrypted", "message": row_uid})
 			return
-		chat_websocket(chat["key"], {"event": "edit", "message": row_uid, "body": message["body"], "edited": message.get("edited", 0), "warning": message.get("warning", "") or ""})
+		chat_websocket(chat["key"], {"event": "edit", "message": row_uid, "body": message["body"], "edited": message.get("edited", 0), "warning": message.get("warning", "") or "", "thread": message.get("thread", "") or ""})
 		return
 	if kind != "insert":
 		return
@@ -178,6 +623,43 @@ def chat_commit_hook(table, kind, row_uid):
 	chat_websocket(chat["key"], payload)
 	chats_changed()
 
+def chat_commit_state(table, kind, row_uid):
+	"""The frame for a change to a chat's roster, name, status, receipts or
+	gaps. row_uid is the chat's id, and for a roster or receipt change the
+	member's after a "/", for a gap the member's and the time after another;
+	a member's id on another network may hold a "/" of its own, so the chat is
+	read up to the first and the time from the last.
+	members: insert (added), delete (removed), leave (left of their own will);
+	chats: rename, removed (the user was removed); receipts: update;
+	gaps: insert."""
+	chat_id, _, member = row_uid.partition("/")
+	chat = mochi.db.row("select key, name from chats where id=?", chat_id)
+	if not chat:
+		return
+	if table == "members":
+		if kind == "insert":
+			row = mochi.db.row("select name from members where chat=? and member=?", chat_id, member)
+			if row:
+				chat_websocket(chat["key"], {"event": "member/add", "member": member, "name": row["name"]})
+		elif kind == "delete":
+			chat_websocket(chat["key"], {"event": "member/remove", "member": member})
+		elif kind == "leave":
+			chat_websocket(chat["key"], {"event": "leave", "member": member})
+	elif table == "chats":
+		if kind == "rename":
+			chat_websocket(chat["key"], {"event": "rename", "name": chat["name"]})
+		elif kind == "removed":
+			chat_websocket(chat["key"], {"event": "removed"})
+	elif table == "receipts":
+		row = mochi.db.row("select delivered, displayed from receipts where chat=? and member=?", chat_id, member)
+		if row:
+			chat_websocket(chat["key"], {"event": "receipt", "member": member, "delivered": row["delivered"], "displayed": row["displayed"]})
+	elif table == "gaps":
+		member, _, created = member.rpartition("/")
+		row = mochi.db.row("select name from members where chat=? and member=?", chat_id, member)
+		if mochi.text.valid(created, "integer"):
+			chat_websocket(chat["key"], {"event": "gap", "member": member, "name": row["name"] if row else "", "created": int(created)})
+
 # --- Quotes -----------------------------------------------------------------
 #
 # A message's first link to a post on another network is quoted (the
@@ -217,7 +699,7 @@ def quote_clean(quote):
 	if type(quote) != "dict":
 		return None
 	url = quote_web_link(quote.get("url"))
-	text = str(quote.get("text", "") or "")[:QUOTE_TEXT]
+	text = text_cut(str(quote.get("text", "") or ""), QUOTE_TEXT)
 	image = quote_web_link(quote.get("image"))
 	if not url or not text and not image:
 		return None
@@ -234,8 +716,8 @@ def quote_clean(quote):
 	if type(author) == "dict":
 		clean["author"] = {
 			"id": str(author.get("id", "") or "")[:2048],
-			"name": str(author.get("name", "") or "")[:200],
-			"address": str(author.get("address", "") or "")[:300],
+			"name": text_cut(str(author.get("name", "") or ""), 200),
+			"address": text_cut(str(author.get("address", "") or ""), 300),
 			"avatar": quote_web_link(author.get("avatar")),
 			"url": quote_web_link(author.get("url")),
 		}
@@ -245,6 +727,68 @@ def message_quote_of(message):
 	"""A stored message's quote, decoded for the client, or None."""
 	raw = message.get("quote", "") if message else ""
 	return json.decode(raw, None) if raw else None
+
+# The pictures of a quote card - the quoted post's image and its author's
+# avatar - are fetched by this server, never by a reader's browser: a page
+# loading them from the post's host would tell that host who read the message
+# and when. Core reads the post again and fetches only a picture the post
+# itself names (mochi.url.picture), so a quote's picture needs no url grant and
+# no stored address can point the fetch elsewhere. Each is fetched once, kept
+# in the cache, and served from there by action_message_quote.
+QUOTE_PICTURES = ("image", "avatar")
+
+def quote_source(quote):
+	"""The link a kept quote was read from, to read it again: a fediverse post
+	by its object's id, which its own server serves, and a Bluesky post by its
+	address on the app."""
+	if quote.get("network") == "bluesky":
+		return quote_web_link(quote.get("url"))
+	return quote_web_link(quote.get("id")) or quote_web_link(quote.get("url"))
+
+def action_message_quote(a):
+	"""A picture of a message's quote card, for a member of its chat or one who
+	left it, as the message's other assets are."""
+	picture = a.input("picture")
+	if picture not in QUOTE_PICTURES:
+		a.error.label(404, "errors.unknown_asset")
+		return
+	chat = mochi.db.row("select * from chats where id=?", a.input("chat"))
+	if not chat:
+		a.error.label(404, "errors.chat_not_found")
+		return
+	user = a.user.identity.id if a.user and a.user.identity else None
+	failure = chat_read_check(chat, user)
+	if failure:
+		fail(a, failure)
+		return
+	message = mochi.db.row("select id, quote from messages where id=? and chat=?", a.input("message"), chat["id"])
+	if not message or mochi.db.exists("select 1 from deletions where message=?", message["id"]):
+		a.error.label(404, "errors.message_not_found")
+		return
+	quote = message_quote_of(message) or {}
+	author = quote.get("author") if type(quote.get("author")) == "dict" else {}
+	link = quote_web_link(quote.get("image") if picture == "image" else author.get("avatar"))
+	if not link:
+		a.error.label(404, "errors.asset_unavailable", asset=picture)
+		return
+	entry = "quote/" + message["id"] + "/" + picture
+	kind = mochi.cache.read(entry + "/type", maximum=100)
+	if kind and a.write.cache(entry, str(kind)):
+		return
+	source = quote_source(quote)
+	if not source or not hasattr(mochi.url, "picture"):
+		a.error.label(404, "errors.asset_unavailable", asset=picture)
+		return
+	answer = mochi.url.picture(source, picture)
+	data = answer.get("body") if type(answer) == "dict" else None
+	kind = attachment_sniff(data) if data else ""
+	if not kind.startswith("image/") or kind == "image/svg+xml":
+		a.error.label(404, "errors.asset_unavailable", asset=picture)
+		return
+	mochi.cache.write(entry, data)
+	mochi.cache.write(entry + "/type", kind)
+	if not a.write.cache(entry, kind):
+		a.error.label(404, "errors.asset_unavailable", asset=picture)
 
 # Lazy hook registration; the call to mochi.db.commit.hook needs a
 # user/app context that's only present during a real request, not at
@@ -289,6 +833,11 @@ def database_create():
 	chat_schema_encryption()
 	chat_schema_names()
 	chat_schema_warning()
+	chat_schema_history()
+	chat_schema_documents()
+	chat_schema_spans()
+	chat_schema_arrival()
+	chat_schema_pair()
 
 def database_upgrade(version):
 	if version == 2:
@@ -340,6 +889,36 @@ def database_upgrade(version):
 		# The warning a Matrix message is read with: from a device the user
 		# distrusted, or one whose keys do not match.
 		chat_schema_warning()
+	if version == 19:
+		# What a span a member's stream lost is fetched again with: when
+		# each member joined, what each sequence sent named, and the spans
+		# that could not be fetched.
+		chat_schema_history()
+	if version == 20:
+		# The attachment each document a file went as to the fediverse is.
+		chat_schema_documents()
+	if version == 21:
+		# The lost spans still to be asked for, which a scheduled run asks
+		# for rather than the gap handler.
+		chat_schema_spans()
+	if version == 22:
+		# The order messages arrived here, which unread counts and the read
+		# watermark go by, and the members pruned while their host was gone.
+		# A message held already arrived in the order of its row, and a chat's
+		# read watermark reaches every message stamped up to it.
+		chat_schema_arrival()
+		mochi.db.execute("update messages set arrival=rowid")
+		mochi.db.execute("update chat_read set arrival=coalesce((select max(m.arrival) from messages m where m.chat=chat_read.chat and m.created<=chat_read.last_read), 0)")
+	if version == 23:
+		# Whether each chat is between two people, kept rather than counted:
+		# a group left with two is a group still. One held with exactly two
+		# Mochi members, no one relayed and no relay room, on no account, is
+		# taken to be a pair; every other a group.
+		chat_schema_pair()
+		for row in mochi.db.rows("select c.id from chats c where c.relay='' and c.account='' and (select count(*) from members m where m.chat=c.id)=2 and not exists (select 1 from members m where m.chat=c.id and m.relay!='')") or []:
+			members = mochi.db.rows("select member from members where chat=?", row["id"]) or []
+			if not [m for m in members if not mochi.text.valid(m["member"], "entity")]:
+				mochi.db.execute("update chats set pair=1 where id=?", row["id"])
 	if version == 5 or version == 6 or version == 7:
 		# Attachments move into this database, owned by the shared library: create the
 		# table and copy rows out of core's store (bridge or export file). Versions 6
@@ -375,7 +954,7 @@ def chat_direct(first, second):
 		from chats c
 		join members m1 on c.id = m1.chat
 		join members m2 on c.id = m2.chat
-		where m1.member = ? and m2.member = ? and c.status = 'active'
+		where m1.member = ? and m2.member = ? and c.status = 'active' and c.pair = 1
 		group by c.id
 		having (select count(*) from members where chat = c.id) = 2
 		order by c.updated desc
@@ -397,6 +976,17 @@ def chat_write_check(chat, user_id):
 		return (403, "errors.not_a_member_of_this_chat")
 	return None
 
+def chat_read_check(chat, user_id):
+	"""Why the user may not read a conversation, or None: the rule every read
+	applies - a member, or a conversation they left or were removed from,
+	whose history stays theirs to read. A caller with no identity reads
+	nothing."""
+	if not user_id:
+		return (403, "errors.not_a_member_of_this_chat")
+	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], user_id) and chat["status"] not in ("left", "removed"):
+		return (403, "errors.not_a_member_of_this_chat")
+	return None
+
 # fail answers a helper's refusal, (status, label[, arguments]), as an
 # action's error.
 def fail(a, failure):
@@ -410,6 +1000,22 @@ def fail(a, failure):
 # chat URL discloses about its participants for no caller that wants them.
 _PERSON_ASSETS = ("avatar", "style")
 
+# A person's avatar or style, once the caller has been allowed to see it. A
+# member on another network has no Mochi server to stream from: their avatar is
+# where their network keeps it, which the lookup answers, and they have no style.
+def person_asset(a, person, asset):
+	if person and not mochi.text.valid(person, "entity") and not mochi.text.valid(person, "fingerprint"):
+		found = mochi.account.resolve(person) if asset == "avatar" else None
+		avatar = quote_web_link(found.get("avatar")) if found else ""
+		if avatar:
+			a.header("Cache-Control", "private, max-age=300")
+			a.redirect(avatar)
+			return None
+		a.error.label(404, "errors.asset_not_set", asset=asset, log=False)
+		return None
+	# attachment-ok: a wrapper; this gate checks each person_asset call for its own gate
+	return asset_serve(a, person, "people", asset)
+
 # Proxy a message sender's person asset. Not public: the caller must be able to
 # read the chat, so a leaked URL cannot confirm a message exists. The web client
 # appends the app token (authenticatedUrl) since cookies do not survive the
@@ -420,7 +1026,7 @@ def action_message_asset(a):
 		a.error.label(404, "errors.unknown_asset")
 		return
 
-	chat = mochi.db.row("select status from chats where id=?", a.input("chat"))
+	chat = mochi.db.row("select id, status from chats where id=?", a.input("chat"))
 	if not chat:
 		a.error.label(404, "errors.chat_not_found")
 		return
@@ -429,17 +1035,15 @@ def action_message_asset(a):
 	# still read back. Gated on a.user so an unauthenticated caller is refused
 	# rather than resolved to some other user.
 	user = a.user.identity.id if a.user and a.user.identity else None
-	if not user:
-		a.error.label(403, "errors.not_a_member_of_this_chat")
-		return
-	if not mochi.db.exists("select 1 from members where chat=? and member=?", a.input("chat"), user) and chat["status"] not in ("left", "removed"):
-		a.error.label(403, "errors.not_a_member_of_this_chat")
+	failure = chat_read_check(chat, user)
+	if failure:
+		fail(a, failure)
 		return
 
 	# Bind the message to the route chat so this can't be used to resolve a
 	# message (and its author) in a chat the URL doesn't name.
 	row = mochi.db.row("select member from messages where id=? and chat=?", a.input("message"), a.input("chat"))
-	return asset_serve(a, row["member"] if row else "", "people", asset)
+	return person_asset(a, row["member"] if row else "", asset)
 
 # Serves a person's avatar or style through THIS app, so the SPA never fetches
 # /people/<id>/-/avatar itself. A cross-app image request carries Origin: null
@@ -470,7 +1074,7 @@ def action_person_asset(a):
 		a.error.label(403, "errors.asset_unavailable", asset=asset)
 		return
 
-	return asset_serve(a, person, "people", asset)
+	return person_asset(a, person, asset)
 
 # Whom may start a chat with this user: friends only (default) or anyone.
 _VALID_CHAT_POLICIES = ("friends", "anyone")
@@ -486,10 +1090,8 @@ _MEMBERS_MAXIMUM = 1000
 _LIST_BATCH = 500
 
 # Seconds between resync attempts per chat. Each call is a blocking remote
-# request at a peer of the caller's choosing; the manual window is short enough
-# to be invisible to a person but still stops a scripted loop.
+# request at a peer of the caller's choosing.
 _RESYNC_AUTOMATIC = 60
-_RESYNC_MANUAL = 5
 
 # Bounds on non-friend probing in one create: a count and a time budget. An
 # unreachable member costs seconds, so the time budget is the real protection;
@@ -587,28 +1189,42 @@ def action_create(a):
 	name = a.input("name")
 	# A conversation on one of the user's accounts on another network, with
 	# people there by their addresses (phase 22).
-	account = a.input("account", "") or ""
-	if account:
+	identifier = a.input("account", "") or ""
+	if identifier:
 		addresses = [x.strip() for x in (a.input("members") or "").split(",") if x.strip()]
-		acc = [x for x in chat_accounts() if x["id"] == account]
-		if acc and acc[0]["network"] != "fediverse":
-			return chat_create_linked(a, acc[0], name or "", addresses)
-		return chat_create_remote(a, account, name or "", addresses)
-	if not mochi.text.valid(name, "name"):
+		found = [x for x in chat_accounts() if x["id"] == identifier]
+		if found and found[0]["network"] != "fediverse":
+			return chat_create_linked(a, found[0], name or "", addresses)
+		return chat_create_remote(a, identifier, name or "", addresses)
+	# "display", the rule every member's server receives the name under
+	# (event_new): a name it would drop is refused here, where the user sees
+	# why, not created for the creator alone.
+	if not mochi.text.valid(name, "display"):
 		a.error.label(400, "errors.invalid_chat_name")
 		return
 
-	# Build prospective member list
-	prospective_members = [{"id": a.user.identity.id, "name": a.user.identity.name}]
+	# Build prospective member list. Each name goes as every member's server
+	# takes it (member_label).
+	prospective_members = [{"id": a.user.identity.id, "name": member_label(a.user.identity.id, a.user.identity.name)}]
 	
 	# Deduplicate and cap the requested ids before probing: each id costs a round
 	# trip and a delivery, and a repeated id breaks the one-on-one detection below
 	# (len == 2).
 	member_ids = []
+	# People from Matrix or XMPP, by their addresses: they join the group
+	# through this member's server, which relays them (bridge_add). A chat
+	# between two takes no one else, so this is how one with someone from
+	# another network grows into a group (action_member_add).
+	outside = []
 	members_str = a.input("members")
 	if members_str:
 		for member_id in members_str.split(","):
 			if member_id == a.user.identity.id:
+				continue
+			person = bridge_person(member_id)
+			if person:
+				if person not in outside:
+					outside.append(person)
 				continue
 			if not mochi.text.valid(member_id, "entity"):
 				a.error.label(400, "errors.invalid_member_id")
@@ -616,9 +1232,22 @@ def action_create(a):
 			if member_id not in member_ids:
 				member_ids.append(member_id)
 
-	if len(member_ids) + 1 > _MEMBERS_MAXIMUM:
+	if len(member_ids) + len(outside) + 1 > _MEMBERS_MAXIMUM:
 		a.error.label(400, "errors.too_many_members", maximum=_MEMBERS_MAXIMUM)
 		return
+	# A group is relayed to one network, which this server must host: refused
+	# here, before the group is made, rather than by bridge_add after.
+	if outside:
+		if not member_ids:
+			a.error.label(400, "errors.invalid_member_id")
+			return
+		network = bridge_network(outside[0])
+		if [p for p in outside if bridge_network(p) != network]:
+			a.error.label(400, "errors.bridge_network")
+			return
+		if not mochi.bridge.available(network=network):
+			a.error.label(400, "errors.bridge_xmpp_unavailable" if network == "xmpp" else "errors.bridge_unavailable")
+			return
 
 	# Bound probing by count AND elapsed time: an unreachable stranger blocks up to
 	# remote_address_wait (5s in core), so a run of them would exhaust the
@@ -641,10 +1270,10 @@ def action_create(a):
 		if member.get("probed"):
 			probes += 1
 
-		prospective_members.append({"id": member_id, "name": member["name"]})
+		prospective_members.append({"id": member_id, "name": member_label(member_id, member["name"])})
 
 	# Check for existing 1-on-1 chat
-	if len(prospective_members) == 2:
+	if len(prospective_members) == 2 and not outside:
 		other_member = prospective_members[1]
 		existing_chat = chat_direct(a.user.identity.id, other_member["id"])
 		if existing_chat:
@@ -652,17 +1281,27 @@ def action_create(a):
 				"data": {"id": existing_chat["id"], "name": existing_chat["name"], "members": prospective_members}
 			}
 
+	# Between two people, or a group (chat_pair): kept, and sent with the
+	# roster so every member's server holds the same.
+	pair = len(prospective_members) == 2 and not outside
 	chat = mochi.uid()
-	mochi.db.execute("replace into chats ( id, name, key, updated ) values ( ?, ?, ?, ? )", chat, name, mochi.random.alphanumeric(16), mochi.time.now())
-	
+	mochi.db.execute("replace into chats ( id, name, key, updated, pair ) values ( ?, ?, ?, ?, ? )", chat, name, mochi.random.alphanumeric(16), mochi.time.now(), 1 if pair else 0)
+
 	for member in prospective_members:
 		mochi.db.execute("insert into members ( chat, member, name ) values ( ?, ?, ? ) on conflict ( chat, member ) do update set name=excluded.name", chat, member["id"], member["name"])
 		if member["id"] != a.user.identity.id:
 			chat_name_for_member = name
-			if len(prospective_members) == 2:
-				chat_name_for_member = a.user.identity.name
-			mochi.message.send({"from": a.user.identity.id, "to": member["id"], "service": "chat", "event": "new"}, {"id": chat, "name": chat_name_for_member}, prospective_members)
+			if pair:
+				chat_name_for_member = prospective_members[0]["name"]
+			mochi.message.send({"from": a.user.identity.id, "to": member["id"], "service": "chat", "event": "new"}, {"id": chat, "name": chat_name_for_member, "pair": pair}, prospective_members)
 	chats_changed()
+
+	# Then each person from another network, seated in the room made for the
+	# group; one that cannot be found there leaves the group made without
+	# them, and says so.
+	for person in outside:
+		if not bridge_add(a, mochi.db.row("select * from chats where id=?", chat), person):
+			return
 
 	return {
 		"data": {"id": chat, "name": name, "members": prospective_members}
@@ -671,18 +1310,20 @@ def action_create(a):
 # List chats
 def action_list(a):
 	identity = a.user.identity.id
+	# Unread is what arrived here after the last message read, in the order
+	# messages arrived (arrival), whatever their senders' clocks said.
 	chats = mochi.db.rows("""
-		SELECT c.*,
-			(SELECT count(*) FROM members WHERE chat=c.id) as members,
-			(SELECT count(*) FROM messages msg
-			 WHERE msg.chat = c.id
-			   AND msg.created > coalesce((SELECT last_read FROM chat_read WHERE chat = c.id), 0)
-			   AND msg.member != ?
-			   AND msg.id NOT IN (SELECT message FROM deletions WHERE chat = c.id)) as unread
-		FROM chats c
-		LEFT JOIN members m ON m.chat = c.id AND m.member = ?
-		WHERE (m.member IS NOT NULL OR c.status IN ('left', 'removed'))
-		ORDER BY c.updated DESC
+		select c.*,
+			(select count(*) from members where chat=c.id) as members,
+			(select count(*) from messages msg
+			 where msg.chat=c.id
+			   and msg.arrival > coalesce((select arrival from chat_read where chat=c.id), 0)
+			   and msg.member!=?
+			   and msg.id not in (select message from deletions where chat=c.id)) as unread
+		from chats c
+		left join members m on m.chat=c.id and m.member=?
+		where (m.member is not null or c.status in ('left', 'removed'))
+		order by c.updated desc
 	""", identity, identity)
 	# One query per batch of two-member chats rather than one per chat; batched so
 	# an unbounded list cannot hit SQLite's variable limit.
@@ -699,16 +1340,16 @@ def action_list(a):
 
 	accounts = {}
 	if any([chat.get("account") for chat in chats]):
-		accounts = {acc["id"]: acc for acc in chat_accounts()}
+		accounts = {account["id"]: account for account in chat_accounts()}
 	for chat in chats:
 		if chat.get("status") != "active":
 			chat["unread"] = 0
 		if chat.get("members") == 2 and chat["id"] in others:
 			chat["other"] = others[chat["id"]]
 		if chat.get("account"):
-			acc = accounts.get(chat["account"], {})
-			chat["address"] = acc.get("identifier", "")
-			chat["network"] = acc.get("network", "")
+			account = accounts.get(chat["account"], {})
+			chat["address"] = account.get("identifier", "")
+			chat["network"] = account.get("network", "")
 	return {"data": chats}
 
 # Enter details of new chat
@@ -739,7 +1380,7 @@ def action_new(a):
 			friend["chat"] = existing_chats[friend["id"]]
 
 	return {
-		"data": {"name": a.user.identity.name, "friends": friends, "accounts": [account_entry(acc) for acc in chat_accounts()], "offered": networks_offered(["fediverse", "matrix", "xmpp"])}
+		"data": {"name": a.user.identity.name, "friends": friends, "accounts": [account_entry(account) for account in chat_accounts()], "offered": networks_offered(["fediverse", "matrix", "xmpp"])}
 	}
 
 # Attachment routes (bytes, thumbnail, preview). attachment_serve performs no
@@ -761,9 +1402,9 @@ def serve_attachment(a, variant):
 	if not chat:
 		a.error.label(404, "errors.chat_not_found")
 		return
-	is_member = mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], a.user.identity.id)
-	if not is_member and chat["status"] not in ("left", "removed"):
-		a.error.label(403, "errors.not_a_member_of_this_chat")
+	failure = chat_read_check(chat, a.user.identity.id)
+	if failure:
+		fail(a, failure)
 		return
 	# The library serves the bytes with no access check of its own. Membership
 	# was checked above; the binding runs in the member predicate: the
@@ -800,9 +1441,9 @@ def action_messages(a):
 		return
 
 	# Allow viewing if member OR if chat is marked as left
-	is_member = mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], a.user.identity.id)
-	if not is_member and chat["status"] not in ("left", "removed"):
-		a.error.label(403, "errors.not_a_member_of_this_chat")
+	failure = chat_read_check(chat, a.user.identity.id)
+	if failure:
+		fail(a, failure)
 		return
 
 	# Pagination parameters
@@ -889,9 +1530,23 @@ def action_messages(a):
 			"messages": messages,
 			"more": has_more,
 			"cursor": cursor,
-			"receipts": chat_receipts(chat["id"]),
+			"receipts": chat_receipts(chat, a.user.identity.id),
+			"gaps": [] if thread else chat_gaps(chat["id"], messages[0]["created"] if has_more and messages else 0, before),
 		}
 	}
+
+def chat_gaps(chat_id, lower, upper):
+	"""The spans of members' streams that could not be fetched, found at or
+	after lower and before upper (None for no bound): the times a page of
+	messages covers, so each shows once among them."""
+	if upper:
+		rows = mochi.db.rows("select member, created from gaps where chat=? and created>=? and created<? order by created", chat_id, lower, upper) or []
+	else:
+		rows = mochi.db.rows("select member, created from gaps where chat=? and created>=? order by created", chat_id, lower) or []
+	names = {}
+	for r in mochi.db.rows("select member, name from members where chat=?", chat_id) or []:
+		names[r["member"]] = r["name"]
+	return [{"member": r["member"], "name": names.get(r["member"], ""), "created": r["created"]} for r in rows]
 
 # The longest a message may be, in code points, as every client counts it.
 MESSAGE_LIMIT = 10000
@@ -907,12 +1562,130 @@ def message_long(body):
 	return len(list(body.codepoints())) > MESSAGE_LIMIT
 
 def message_cut(body):
-	"""body cut to the longest a message may be, between code points: the
-	first MESSAGE_LIMIT of them lie within its first four times as many
-	bytes."""
+	"""body cut to the longest a message may be, between code points."""
 	if not message_long(body):
 		return body
-	return "".join(list(body[:4 * MESSAGE_LIMIT].codepoints())[:MESSAGE_LIMIT])
+	return text_cut(body, MESSAGE_LIMIT)
+
+def text_cut(text, length):
+	"""text cut to at most length characters, never inside one. A Starlark
+	slice counts bytes, and in any script but Latin ends inside a character:
+	the text then holds invalid UTF-8, shown as a replacement mark, and a frame
+	carrying it is refused whole by every receiver's decoder. A core before
+	mochi.text.cut takes the first length code points, which lie within the
+	first four times as many bytes."""
+	if hasattr(mochi.text, "cut"):
+		return mochi.text.cut(text, length)
+	return "".join(list(text[:4 * length].codepoints())[:length])
+
+# How far ahead of this server's clock a member's message may be stamped. A
+# server's clock is kept within seconds; one minutes ahead is wrong, and its
+# stamps would file its messages below every later one for as long.
+FUTURE = 600
+
+def message_arrival(chat_id):
+	"""The place of a message that arrives now in the order its chat's
+	messages arrived here, which unread counts go by: the sender's stamp is
+	their clock's word, and a message late on its way, or stamped ahead, would
+	otherwise be read or unread by what that clock said."""
+	row = mochi.db.row("select max(arrival) as arrival from messages where chat=?", chat_id)
+	return ((row["arrival"] if row else 0) or 0) + 1
+
+# The most of a message's text its notification quotes.
+EXCERPT = 80
+
+def mention_plain(text):
+	"""A message's text with each mention as the clients show it, @Name, not
+	as it travels, @[Name]: the name runs to the first `]` not escaped, a
+	backslash or `]` within it travelling with a backslash before it. A token
+	from before the escapes, holding neither, reads as it did."""
+	out = []
+	rest = text
+	for _ in range(len(text)):
+		at = rest.find("@[")
+		if at < 0:
+			break
+		name = []
+		end = -1
+		i = at + 2
+		for _ in range(len(rest)):
+			if i >= len(rest):
+				break
+			c = rest[i]
+			if c == "\\" and i + 1 < len(rest) and rest[i + 1] in ("\\", "]"):
+				name.append(rest[i + 1])
+				i += 2
+			elif c == "]":
+				end = i
+				break
+			else:
+				name.append(c)
+				i += 1
+		if end < 0:
+			break
+		if end == at + 2:
+			out.append(rest[:end + 1])
+		else:
+			out.append(rest[:at] + "@" + "".join(name))
+		rest = rest[end + 1:]
+	out.append(rest)
+	return "".join(out)
+
+def message_excerpt(body):
+	"""What a message's notification quotes of its text: its mentions as
+	names, cut to EXCERPT characters."""
+	return text_cut(mention_plain(body.strip()), EXCERPT)
+
+def message_notice(author, body, files, mention=False, sealed=False):
+	"""The body of a message's notification: who wrote and what, where it has
+	text; who sent how many files, where it has files alone; and where it came
+	encrypted with nothing yet readable, that it is encrypted."""
+	excerpt = message_excerpt(body or "")
+	if not excerpt and files:
+		return mochi.app.label("notifications.body.files", author=author, count=files)
+	if not excerpt and sealed:
+		excerpt = mochi.app.label("messages.encrypted")
+	if mention:
+		return mochi.app.label("notifications.body.mentioned_you", author=author, excerpt=excerpt)
+	return mochi.app.label("notifications.body.message", author=author, excerpt=excerpt)
+
+def member_label(id, name):
+	"""A member's name as a roster carries it: their own, where every member's
+	server takes it (the "display" rule event_new and event_member_add
+	apply), else their fingerprint, or for a person on another network their
+	address. A name is a label: one that will not do stands in for itself,
+	rather than voiding the roster it is in."""
+	if type(name) == "string" and mochi.text.valid(name, "display"):
+		return name
+	if mochi.text.valid(id, "entity"):
+		fingerprint = mochi.entity.fingerprint(id)
+		return fingerprint[:3] + "-" + fingerprint[3:6] + "-" + fingerprint[6:]
+	return text_cut(str(id), 200)
+
+def thread_held(chat_id, thread, id):
+	"""The thread a message that arrives is kept in, by the root its sender
+	names: kept where that root is a message of this chat not itself in a
+	thread, or one not held here yet, which may still be on its way
+	(thread_orphans settles it when it comes); anything else - a reply, a
+	message of another chat, a malformed id - and it goes on the main
+	timeline, where it can be read."""
+	if type(thread) != "string" or not thread or thread == id or not mochi.text.valid(thread, "id"):
+		return ""
+	root = mochi.db.row("select chat, thread from messages where id=?", thread)
+	if not root:
+		return thread
+	if root["chat"] != chat_id or root["thread"]:
+		return ""
+	return thread
+
+def thread_orphans(chat_id, id, thread):
+	"""A message just kept that others already held name as their thread's
+	root: where it is not one - in another chat, or itself a reply - they move
+	to the main timeline, as thread_held would have put them."""
+	if thread:
+		mochi.db.execute("update messages set thread='' where thread=?", id)
+	else:
+		mochi.db.execute("update messages set thread='' where thread=? and chat!=?", id, chat_id)
 
 # Send a message
 def action_send(a):
@@ -948,7 +1721,7 @@ def action_send(a):
 				return
 			captions.append(caption)
 
-	save = (lambda object: attachment_save(a, object, captions=captions)) if has_files else None
+	save = (lambda object: attachment_save(a, object, captions=captions)) if has_files else None  # attachment-ok: message_send calls it after chat_write_check, onto the message it creates
 	result, failure = message_send(a.input("chat"), a.user.identity.id, a.user.identity.name, body, a.input("reply", ""), a.input("thread", "") or "", mentions, save, unencrypted=str(a.input("unencrypted", "")) in ("true", "True", "1"))
 	if failure:
 		fail(a, failure)
@@ -969,7 +1742,7 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 	if not chat:
 		return None, (404, "errors.chat_not_found")
 
-	failure = chat_write_check(chat, user_id)
+	failure = chat_write_check(chat, user_id) or chat_alone(chat, user_id)
 	if failure:
 		return None, failure
 
@@ -1024,16 +1797,18 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 	if save:
 		attachments = save("chat/" + chat["id"] + "/" + id)
 
-	mochi.db.execute("replace into messages ( id, chat, member, name, body, created, reply, quote, thread ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], user_id, user_name, body, now_send, reply, json.encode(quote) if quote else "", thread)
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, quote, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], user_id, user_name, body, now_send, reply, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]))
 
 	# A conversation on another network takes the message through its
 	# account; one that cannot go is not kept.
 	unsent = []
 	refused = []
 	if chat.get("account") and not remote_send(chat, id, body, attachments, unsent, unencrypted, refused):
+		mochi.db.execute("delete from links where message=?", id)
+		mochi.db.execute("delete from parts where message=?", id)
 		mochi.db.execute("delete from messages where id=?", id)
 		for att in attachments:
-			attachment_delete(att["id"])
+			attachment_delete(att["id"])  # attachment-ok: the rows this send just saved, unwound
 		# One that would have gone unencrypted where the conversation was
 		# encrypted, which the user may choose to send so.
 		if refused:
@@ -1042,23 +1817,36 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 		if unsent and unsent[0]["reason"]:
 			return None, (502, "errors.file_unsent_because", {"name": unsent[0]["name"], "reason": unsent[0]["reason"]})
 		return None, (502, "errors.network_unavailable")
+
+	message_publish(chat, id, user_id, user_name, body, now_send, reply, quote, thread, mentions, attachments)
+	return {"id": id, "unsent": [unsent_text(entry) for entry in unsent]}, None
+
+def chat_alone(chat, user_id):
+	"""Why the user may not write to a Mochi conversation everyone else has
+	left, or None: what they wrote would be kept and shown as sent, and reach
+	nobody."""
+	if chat.get("account"):
+		return None
+	if mochi.db.exists("select 1 from members where chat=? and member!=?", chat["id"], user_id):
+		return None
+	return (409, "errors.everyone_left")
+
+def message_publish(chat, id, user_id, user_name, body, created, reply, quote, thread, mentions, attachments):
+	"""Everything that follows writing a message of the user's own, kept
+	already with its files: the chat's activity, the user's open pages, the
+	other members, and the room of a group this member relays. Sending and
+	forwarding both go through here, so neither does less than the other."""
 	# Bump the chat's updated timestamp so the chat list sorts by last
 	# message activity, not by member-event history.
-	mochi.db.execute("update chats set updated=? where id=?", now_send, chat["id"])
+	mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
 
-	# Get other chat members for notification
-	members = mochi.db.rows("select member from members where chat=? and member!=?", chat["id"], user_id)
-	member_ids = [m["member"] for m in members]
+	# Live-update websocket, from chat_commit_hook.
+	chat_fire("messages", "insert", id)
 
-	# Live-update websocket: fired from chat_commit_hook on every host
-	# that sees this messages row (local + paired replicas via the
-	# row-uid wire field from #36), so the user's tabs on every host
-	# see the message arrive without a refresh.
-	mochi.db.commit.fire("messages", "insert", id)
-
-	# Broadcast with attachment metadata piggybacked; `created` is now_send so
-	# every host stores the same timestamp.
-	msg_data = {"chat": chat["id"], "message": id, "created": now_send, "body": body, "name": user_name}
+	# Broadcast with attachment metadata piggybacked; `created` is the sender's
+	# so every host stores the same timestamp.
+	member_ids = [m["member"] for m in mochi.db.rows("select member from members where chat=? and member!=?", chat["id"], user_id) or []]
+	msg_data = {"chat": chat["id"], "message": id, "created": created, "body": body, "name": user_name}
 	if reply:
 		msg_data["reply"] = reply
 	if quote:
@@ -1068,14 +1856,12 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 	if thread:
 		msg_data["thread"] = thread
 	if attachments:
-		msg_data["attachments"] = [{"id": att["id"], "name": att["name"], "size": att["size"], "content_type": att.get("type", ""), "rank": att.get("rank", 0), "created": att.get("created", now_send), "caption": att.get("caption", ""), "description": att.get("description", "")} for att in attachments]
+		msg_data["attachments"] = [{"id": attachment["id"], "name": attachment["name"], "size": attachment["size"], "content_type": attachment.get("type", ""), "rank": attachment.get("rank", 0), "created": attachment.get("created", created), "caption": attachment.get("caption", ""), "description": attachment.get("description", "")} for attachment in attachments]
 	broadcast_chat(chat["id"], user_id, member_ids, "message", msg_data)
 
 	# A group with people from Matrix whose room this member relays.
 	if chat.get("relay"):
 		bridge_forward(chat, id, user_id, body, reply, thread, attachments)
-
-	return {"id": id, "unsent": [unsent_text(entry) for entry in unsent]}, None
 
 # --- Read tracking ---------------------------------------------------------
 
@@ -1085,8 +1871,11 @@ def chat_last_read(chat_id):
 		return 0
 	return row["last_read"]
 
-def chat_set_last_read(chat_id, ts):
-	mochi.db.execute("insert or replace into chat_read ( chat, last_read ) values ( ?, ? )", chat_id, ts)
+def chat_set_last_read(chat_id, stamp, arrival):
+	"""Keep how far the user has read a chat: the newest stamp read, which the
+	other members are told, and that message's place in the order messages
+	arrived here, which unread counts go by."""
+	mochi.db.execute("insert or replace into chat_read ( chat, last_read, arrival ) values ( ?, ?, ? )", chat_id, stamp, arrival)
 	chats_changed()
 
 # Mark a chat read up to a timestamp watermark (defaults to the latest
@@ -1111,11 +1900,12 @@ def chat_read(chat_input, user_id, preference, read_ts):
 	chat = mochi.db.row("select * from chats where id=?", chat_input)
 	if not chat:
 		return None, (404, "errors.chat_not_found")
-	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], user_id) and chat["status"] not in ("left", "removed"):
-		return None, (403, "errors.not_a_member_of_this_chat")
+	failure = chat_read_check(chat, user_id)
+	if failure:
+		return None, failure
 
-	last = mochi.db.row("select max(created) as ts from messages where chat=?", chat["id"])
-	latest = last["ts"] if last and last.get("ts") else chat["updated"]
+	last = mochi.db.row("select max(created) as stamp from messages where chat=?", chat["id"])
+	latest = last["stamp"] if last and last.get("stamp") else chat["updated"]
 	if read_ts == None:
 		read_ts = latest
 	# The watermark only moves forward, so a client sending a far-future stamp
@@ -1123,10 +1913,18 @@ def chat_read(chat_input, user_id, preference, read_ts):
 	# a message could carry.
 	read_ts = min(read_ts, max(latest, mochi.time.now()))
 
-	prior = chat_last_read(chat["id"])
-	if read_ts < prior:
-		read_ts = prior
-	chat_set_last_read(chat["id"], read_ts)
+	prior = mochi.db.row("select last_read, arrival from chat_read where chat=?", chat["id"]) or {"last_read": 0, "arrival": 0}
+	if read_ts < prior["last_read"]:
+		read_ts = prior["last_read"]
+	# Every message stamped up to the read, as the page showed them, is read,
+	# whenever it arrived; one that arrives later, whatever its stamp, is not.
+	reached = mochi.db.row("select max(arrival) as arrival from messages where chat=? and created<=?", chat["id"], read_ts)
+	arrival = max((reached["arrival"] if reached else 0) or 0, prior["arrival"] or 0)
+	chat_set_last_read(chat["id"], read_ts, arrival)
+	# The chat's notifications are about the messages just read: they are read
+	# with them, wherever the read came from.
+	mochi.service.call("notifications", "clear/object", chat["id"])
+	prior = prior["last_read"]
 	# The other members are told how far the user has read, where the user's
 	# switch allows (phase 22).
 	if read_ts > prior and chat_active(chat) and not chat.get("account") and chat_switch(preference, "receipts"):
@@ -1231,9 +2029,9 @@ def action_react(a):
 	# A Matrix or XMPP conversation has the reaction too (phases 24 and 26),
 	# as does the room of a group this member relays.
 	if chat.get("account"):
-		acc = chat_account(chat)
-		if acc and acc["network"] in LINKED_CHAT:
-			linked_react(chat, acc, a.user.identity.id, message_id, reaction, prior["remote"] if prior else "")
+		account = chat_account(chat)
+		if account and account["network"] in LINKED_CHAT:
+			linked_react(chat, account, a.user.identity.id, message_id, reaction, prior["remote"] if prior else "")
 	if chat.get("relay"):
 		bridge_react(chat, a.user.identity.id, message_id, reaction, prior["remote"] if prior else "")
 
@@ -1294,8 +2092,9 @@ def action_search(a):
 	if not chat:
 		a.error.label(404, "errors.chat_not_found")
 		return
-	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], a.user.identity.id) and chat["status"] not in ("left", "removed"):
-		a.error.label(403, "errors.not_a_member_of_this_chat")
+	failure = chat_read_check(chat, a.user.identity.id)
+	if failure:
+		fail(a, failure)
 		return
 
 	query = a.input("q", "").strip()
@@ -1335,13 +2134,24 @@ def chat_delete_local(chat_id):
 	# "chat/<chat>/<message>", so the messages rows are the only way to enumerate
 	# them.
 	for _row in mochi.db.rows("select id from messages where chat=?", chat_id) or []:
-		attachment_clear("chat/" + chat_id + "/" + _row["id"])
+		attachment_clear("chat/" + chat_id + "/" + _row["id"])  # attachment-ok: callers delete a chat the user left, was removed from, or that closed
 	mochi.db.execute("delete from reactions where chat=?", chat_id)
 	mochi.db.execute("delete from deletions where chat=?", chat_id)
+	# What the messages went or came as on another network: each file's
+	# address and document, and the network's ids of their parts.
+	mochi.db.execute("delete from links where message in (select id from messages where chat=?)", chat_id)
+	mochi.db.execute("delete from parts where message in (select id from messages where chat=?)", chat_id)
 	mochi.db.execute("delete from messages where chat=?", chat_id)
 	mochi.db.execute("delete from members where chat=?", chat_id)
 	mochi.db.execute("delete from chat_read where chat=?", chat_id)
+	mochi.db.execute("delete from receipts where chat=?", chat_id)
+	mochi.db.execute("delete from pruned where chat=?", chat_id)
+	mochi.db.execute("delete from sent where chat=?", chat_id)
+	mochi.db.execute("delete from gaps where chat=?", chat_id)
+	mochi.db.execute("delete from spans where chat=?", chat_id)
 	mochi.db.execute("update chats set status='deleted', updated=? where id=?", mochi.time.now(), chat_id)
+	# Its notifications would link to a chat that is gone.
+	mochi.service.call("notifications", "delete/object", chat_id)
 	chats_changed()
 
 # Return the subset of message_ids that are tombstoned (deleted for everyone).
@@ -1355,15 +2165,20 @@ def messages_deleted_set(chat_id, message_ids):
 		deleted[r["message"]] = True
 	return deleted
 
-# Apply a "delete for everyone": append the tombstone, purge the body and
-# attachments, and fire the commit hook so every host's open tabs update.
-# Idempotent — re-applying a delete is a no-op beyond the websocket nudge.
-def message_delete_apply(chat_id, message_id, member_id, ts):
-	mochi.db.execute("insert or ignore into deletions ( chat, message, member, created ) values ( ?, ?, ?, ? )", chat_id, message_id, member_id, ts)
-	mochi.db.execute("update messages set body='' where id=? and chat=?", message_id, chat_id)
-	attachment_clear("chat/" + chat_id + "/" + message_id)
-	chat_ensure_commit_hook()
-	mochi.db.commit.fire("deletions", "insert", message_id)
+# Apply a "delete for everyone": append the tombstone, purge what the message
+# held - its text, its quote, the encrypted content an XMPP message came as,
+# its files, and the addresses and ids its parts had on another network - and
+# fire the commit hook so every host's open tabs update. A withdrawal from the
+# network reads those ids, so callers make it before this. Idempotent —
+# re-applying a delete is a no-op beyond the websocket nudge.
+def message_delete_apply(chat_id, message_id, member_id, stamp):
+	mochi.db.execute("insert or ignore into deletions ( chat, message, member, created ) values ( ?, ?, ?, ? )", chat_id, message_id, member_id, stamp)
+	mochi.db.execute("update messages set body='', quote='', payload='' where id=? and chat=?", message_id, chat_id)
+	if mochi.db.exists("select 1 from messages where id=? and chat=?", message_id, chat_id):
+		mochi.db.execute("delete from links where message=?", message_id)
+		mochi.db.execute("delete from parts where message=?", message_id)
+	attachment_clear("chat/" + chat_id + "/" + message_id)  # attachment-ok: every caller holds the message to the member deleting it
+	chat_fire("deletions", "insert", message_id)
 
 # Delete one or more of the caller's own messages for everyone. Input
 # `messages` is a JSON-encoded array string of ids (decoded like market's `ids`).
@@ -1408,11 +2223,12 @@ def messages_delete(chat_input, message_ids, user_id):
 		owner = mochi.db.row("select member, remote from messages where id=? and chat=?", message_id, chat["id"])
 		if not owner or owner["member"] != user_id:
 			continue
-		message_delete_apply(chat["id"], message_id, user_id, now_delete)
+		# Withdrawn from the network first, by the ids the purge then drops.
 		if chat.get("account"):
 			remote_delete(chat, message_id, owner.get("remote", ""))
 		if chat.get("relay"):
 			bridge_delete(chat, message_id, user_id, owner.get("remote", ""))
+		message_delete_apply(chat["id"], message_id, user_id, now_delete)
 		deleted.append(message_id)
 
 	if not deleted:
@@ -1457,9 +2273,9 @@ def event_message_delete(e):
 		owner = mochi.db.row("select member, remote from messages where id=? and chat=?", message_id, chat["id"])
 		if not owner or owner["member"] != sender:
 			continue
-		message_delete_apply(chat["id"], message_id, sender, now_delete)
 		if chat.get("relay"):
 			bridge_delete(chat, message_id, sender, owner["remote"])
+		message_delete_apply(chat["id"], message_id, sender, now_delete)
 
 # Edit one of the caller's own messages for everyone. Same body rules as
 # send; editing to empty is a delete and is refused. Deleted messages stay
@@ -1538,7 +2354,7 @@ def event_message_edit(e):
 	if edited == None:
 		return
 	now = mochi.time.now()
-	if edited > now + 86400 or edited < now - 31536000:
+	if edited > now + FUTURE or edited < now - 31536000:
 		return
 	body = content_text(e, "body", None)
 	if body == None or not mochi.text.valid(body, "text"):
@@ -1604,16 +2420,13 @@ def chat_forward_allowed(a, source_id, source_messages):
 	return listed
 
 def chat_forward_into(a, source_id, target_id, source_messages, listed=None):
-	chat_ensure_commit_hook()
-	members = mochi.db.rows("select member from members where chat=? and member!=?", target_id, a.user.identity.id)
-	member_ids = [m["member"] for m in members]
-
+	chat = mochi.db.row("select * from chats where id=?", target_id)
 	forwarded = []
 	for source_message in source_messages:
 		new_id = mochi.uid()
 		now_forward = mochi.time.now()
-		mochi.db.execute("replace into messages ( id, chat, member, name, body, created ) values ( ?, ?, ?, ?, ?, ? )", new_id, target_id, a.user.identity.id, a.user.identity.name, source_message["body"], now_forward)
-		mochi.db.execute("update chats set updated=? where id=?", now_forward, target_id)
+		# A forwarded link is quoted as it was where it came from.
+		quote = message_quote_of(source_message)
 
 		# Copy attachment bytes into the new message's object. attachment_copy
 		# streams file to file: an attachment may be as large as the uploader's
@@ -1622,17 +2435,13 @@ def chat_forward_into(a, source_id, target_id, source_messages, listed=None):
 		source_attachments = listed.get(source_message["id"]) if listed != None else attachment_list("chat/" + source_id + "/" + source_message["id"], source_id)
 		# Caption and description ride along: a voice note carries its duration
 		# in the caption, and a copy without it renders with no player.
-		for att in source_attachments or []:
-			attachment_copy(att["id"], "chat/" + target_id + "/" + new_id, a.user.identity.id,
-				caption=att.get("caption", ""), description=att.get("description", ""))
-		new_attachments = attachment_list("chat/" + target_id + "/" + new_id, target_id)
+		for attachment in source_attachments or []:
+			attachment_copy(attachment["id"], "chat/" + target_id + "/" + new_id, a.user.identity.id,
+				caption=attachment.get("caption", ""), description=attachment.get("description", ""))
+		new_attachments = attachment_list("chat/" + target_id + "/" + new_id, target_id) or []
 
-		mochi.db.commit.fire("messages", "insert", new_id)
-
-		msg_data = {"chat": target_id, "message": new_id, "created": now_forward, "body": source_message["body"], "name": a.user.identity.name}
-		if new_attachments:
-			msg_data["attachments"] = [{"id": at["id"], "name": at["name"], "size": at["size"], "content_type": at.get("type", ""), "rank": at.get("rank", 0), "created": at.get("created", now_forward), "caption": at.get("caption", ""), "description": at.get("description", "")} for at in new_attachments]
-		broadcast_chat(target_id, a.user.identity.id, member_ids, "message", msg_data)
+		mochi.db.execute("insert into messages ( id, chat, member, name, body, created, quote, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ? )", new_id, target_id, a.user.identity.id, a.user.identity.name, source_message["body"], now_forward, json.encode(quote) if quote else "", message_arrival(target_id))
+		message_publish(chat, new_id, a.user.identity.id, a.user.identity.name, source_message["body"], now_forward, None, quote, "", [], new_attachments)
 		forwarded.append(new_id)
 
 	return forwarded
@@ -1657,6 +2466,10 @@ def action_messages_forward(a):
 		a.error.label(404, "errors.chat_not_found")
 		return
 	if not chat_write_allowed(a, target):
+		return
+	failure = chat_alone(target, a.user.identity.id)
+	if failure:
+		fail(a, failure)
 		return
 	# A conversation on another network takes only what its member writes
 	# there, through its account.
@@ -1722,7 +2535,9 @@ def action_messages_forward_friend(a):
 	if member.get("error"):
 		a.error.label(member["status"], member["error"])
 		return
-	member_name = member["name"]
+	# Each name as every member's server takes it (member_label).
+	member_name = member_label(member_id, member["name"])
+	my_name = member_label(a.user.identity.id, a.user.identity.name)
 
 	# Reuse the existing 1-on-1 chat with this member if there is one, else
 	# create it (mirrors action_create's direct-chat path).
@@ -1732,11 +2547,11 @@ def action_messages_forward_friend(a):
 		target_id = existing["id"]
 	else:
 		target_id = mochi.uid()
-		mochi.db.execute("replace into chats ( id, name, key, updated ) values ( ?, ?, ?, ? )", target_id, member_name, mochi.random.alphanumeric(16), mochi.time.now())
-		mochi.db.execute("insert into members ( chat, member, name ) values ( ?, ?, ? ) on conflict ( chat, member ) do update set name=excluded.name", target_id, a.user.identity.id, a.user.identity.name)
+		mochi.db.execute("replace into chats ( id, name, key, updated, pair ) values ( ?, ?, ?, ?, 1 )", target_id, member_name, mochi.random.alphanumeric(16), mochi.time.now())
+		mochi.db.execute("insert into members ( chat, member, name ) values ( ?, ?, ? ) on conflict ( chat, member ) do update set name=excluded.name", target_id, a.user.identity.id, my_name)
 		mochi.db.execute("insert into members ( chat, member, name ) values ( ?, ?, ? ) on conflict ( chat, member ) do update set name=excluded.name", target_id, member_id, member_name)
 		# Tell the friend about the new chat; they see our name as its title.
-		mochi.message.send({"from": a.user.identity.id, "to": member_id, "service": "chat", "event": "new"}, {"id": target_id, "name": a.user.identity.name}, [{"id": a.user.identity.id, "name": a.user.identity.name}, {"id": member_id, "name": member_name}])
+		mochi.message.send({"from": a.user.identity.id, "to": member_id, "service": "chat", "event": "new"}, {"id": target_id, "name": my_name, "pair": True}, [{"id": a.user.identity.id, "name": my_name}, {"id": member_id, "name": member_name}])
 		chats_changed()
 
 	forwarded = chat_forward_into(a, source["id"], target_id, source_messages, listed)
@@ -1757,72 +2572,37 @@ def action_view(a):
 		return
 
 	# Allow viewing if member OR if chat is marked as left (user was removed or left)
-	is_member = mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], a.user.identity.id)
-	if not is_member and chat["status"] not in ("left", "removed"):
-		a.error.label(403, "errors.not_a_member_of_this_chat")
+	failure = chat_read_check(chat, a.user.identity.id)
+	if failure:
+		fail(a, failure)
 		return
 
 	members = mochi.db.rows("select member as id, name, relay, role from members where chat=?", chat["id"])
 	chat["members"] = members
-	acc = chat_account(chat)
-	if acc:
-		chat["address"] = acc.get("identifier", "")
-		chat["network"] = acc["network"]
+	account = chat_account(chat)
+	if account:
+		chat["address"] = account.get("identifier", "")
+		chat["network"] = account["network"]
 
-	mochi.service.call("notifications", "clear/object", chat["id"])
+	# A GET changes nothing: the chat's notifications are read when the chat
+	# is (chat_read).
 	return {
 		"data": {"chat": chat, "identity": a.user.identity.id}
 	}
 
-# Manual resync from the most recently active other member, under the shorter
-# manual throttle window.
-def action_resync(a):
-	chat_id = a.input("chat")
-	if not mochi.text.valid(chat_id, "id"):
-		a.error.label(400, "errors.invalid_chat_id")
-		return
-	chat = mochi.db.row("select * from chats where id=?", chat_id)
-	if not chat:
-		a.error.label(404, "errors.chat_not_found")
-		return
-	identity = a.user.identity.id
-	if not chat_write_allowed(a, chat):
-		return
-	# Pick the most recently active member who isn't us as the responder.
-	row = mochi.db.row(
-		"select member from messages where chat=? and member!=? order by created desc limit 1",
-		chat_id, identity)
-	peer = row["member"] if row else None
-	if not peer:
-		# Fall back to any other member.
-		row = mochi.db.row(
-			"select member from members where chat=? and member!=? limit 1",
-			chat_id, identity)
-		peer = row["member"] if row else None
-	if not peer:
-		# Solo chat — nothing to sync from.
-		return {"data": {"synced": False}}
-	# A manual resync uses a shorter window than the automatic one rather than
-	# clearing `synced` outright, which defeated the throttle entirely.
-	# `throttled` lets the client say "just a moment" instead of showing a
-	# forced sync as a failure.
-	row = mochi.db.row("select synced from chats where id=?", chat_id)
-	throttled = row and row["synced"] and mochi.time.now() - row["synced"] < _RESYNC_MANUAL
-	synced = request_resync(chat_id, peer, _RESYNC_MANUAL)
-	return {"data": {"synced": synced, "throttled": True if throttled else False}}
-
 # Ask a member peer for the chat's name and roster when an event references a
 # chat we do not hold; throttled per chat so a burst of out-of-order events
-# cannot spam.
-def request_resync(chat_id, peer_member, minimum=_RESYNC_AUTOMATIC):
-	"""True only when data was fetched and applied; throttled, invalid and failed calls return False. `minimum` is the seconds since the last attempt."""
+# cannot spam. me is the receiving identity: a roster that does not hold both
+# it and the answering peer creates nothing (roster_clean).
+def request_resync(chat_id, peer_member, me):
+	"""True only when data was fetched and applied; throttled, invalid and failed calls return False."""
 	# Validated here as well as by the callers: the id is inserted verbatim
 	# below and then appears in URLs and websocket payloads.
 	if not chat_id or not peer_member or not mochi.text.valid(chat_id, "id"):
 		return False
 	row = mochi.db.row("select synced from chats where id=?", chat_id)
 	now = mochi.time.now()
-	if row and row["synced"] and now - row["synced"] < minimum:
+	if row and row["synced"] and now - row["synced"] < _RESYNC_AUTOMATIC:
 		return False
 	# Stamp the attempt, not only the success: a peer that never answers is the
 	# case the throttle must cover.
@@ -1831,37 +2611,13 @@ def request_resync(chat_id, peer_member, minimum=_RESYNC_AUTOMATIC):
 	response = mochi.remote.request(peer_member, "chat", "info", {"chat": chat_id})
 	if not response or response.get("error"):
 		return False
-	name = response.get("name") or ""
-	members = response.get("members") or []
-	if type(name) != "string" or not mochi.text.valid(name, "display"):
+	# The roster is checked whole before anything is written, as event_new
+	# checks one: it decides the chat's title below, and the peer's answer is
+	# untrusted. One that does not hold this user and the peer writes nothing.
+	roster = roster_clean(response.get("members"), me, peer_member)
+	if roster == None:
 		return False
-	# event_new caps its roster; this path answers the same claim from the same
-	# kind of peer, so it carries the same ceiling. Without it one `info`
-	# response inserts as many members rows as it names.
-	if type(members) not in ["list", "tuple"] or len(members) > _MEMBERS_MAXIMUM:
-		return False
-	# Validate the roster before writing anything: it decides the chat's title
-	# below, and the peer's answer is untrusted.
-	roster = []
-	for m in members:
-		if type(m) != "dict":
-			continue
-		id = m.get("id", "")
-		display = m.get("name", "")
-		relay = m.get("relay") or ""
-		if type(id) != "string" or type(relay) != "string":
-			continue
-		# A person from Matrix comes with the member who relays them.
-		if relay and not (bridge_person(id) and mochi.text.valid(relay, "entity")):
-			continue
-		if not relay and not mochi.text.valid(id, "entity"):
-			continue
-		# "display", not "name": these are rendered to other participants and
-		# into notification bodies, and "name" admits the Cf bidirectional
-		# overrides that "display" exists to reject.
-		if type(display) != "string" or not mochi.text.valid(display, "display"):
-			continue
-		roster.append({"id": id, "name": display, "relay": relay})
+	name = chat_title(response.get("name"), roster, me)
 	# Create chat if missing. Re-read existence here (not the throttle read
 	# above): a concurrent event_new may have inserted the chat while we were
 	# awaiting the blocking remote request, and the insert below is not
@@ -1871,26 +2627,70 @@ def request_resync(chat_id, peer_member, minimum=_RESYNC_AUTOMATIC):
 		# Each side of a two-member chat is titled after the other party
 		# (action_create), so the answering peer's title is the requester's own
 		# name; their roster entry is the title the requester should hold.
-		if len(roster) == 2:
+		pair = roster_pair(response.get("pair"), roster)
+		if pair:
 			for m in roster:
 				if m["id"] == peer_member:
 					name = m["name"]
 		mochi.db.execute(
-			"insert into chats ( id, name, key, updated, synced ) values ( ?, ?, ?, ?, ? )",
-			chat_id, name, mochi.random.alphanumeric(16), now, now)
+			"insert into chats ( id, name, key, updated, synced, pair ) values ( ?, ?, ?, ?, ?, ? )",
+			chat_id, name, mochi.random.alphanumeric(16), now, now, 1 if pair else 0)
 	else:
 		mochi.db.execute("update chats set synced=? where id=?", now, chat_id)
 	# Insert members we do not hold. Never a rename: the answering peer is a
 	# member like any other, and the roster name is what every later message
 	# and notification from that member is labelled with.
-	listed_ids = [m["id"] for m in roster]
 	for m in roster:
-		if m["relay"] and m["relay"] not in listed_ids:
-			continue
-		mochi.db.execute("insert or ignore into members ( chat, member, name, relay ) values ( ?, ?, ?, ? )", chat_id, m["id"], m["name"], m["relay"])
+		mochi.db.execute("insert or ignore into members ( chat, member, name, relay, joined ) values ( ?, ?, ?, ?, ? )", chat_id, m["id"], m["name"], m["relay"], now)
 	if not existing:
 		chats_changed()
 	return True
+
+def roster_clean(members, me, peer):
+	"""A roster a peer sent - with a new chat (event_new), or in answer to a
+	resync (request_resync) - checked whole before anything is written, as
+	[{id, name, relay}]: each entry a Mochi identity, or a person from Matrix
+	or XMPP with the member who relays them, who is listed too; each listed
+	once; at most _MEMBERS_MAXIMUM; each name as member_label makes it, since
+	one name that will not do is no reason to lose the rest. None where any
+	entry is malformed, or where the roster does not hold both the receiving
+	identity and the peer: a chat the user is not in could never be seen or
+	deleted (action_list filters on membership, action_delete refuses an
+	active chat), and nobody makes a conversation they are not part of."""
+	if type(members) not in ("list", "tuple") or len(members) > _MEMBERS_MAXIMUM:
+		return None
+	roster = []
+	seen = {}
+	for member in members:
+		if type(member) != "dict":
+			return None
+		id = member.get("id")
+		relay = member.get("relay") or ""
+		if type(id) != "string" or type(relay) != "string":
+			return None
+		# A person from Matrix comes with the member who relays them.
+		if relay:
+			if not bridge_person(id) or not mochi.text.valid(relay, "entity"):
+				return None
+		elif not mochi.text.valid(id, "entity"):
+			return None
+		if id in seen:
+			continue
+		seen[id] = True
+		roster.append({"id": id, "name": member_label(id, member.get("name")), "relay": relay})
+	for member in roster:
+		if member["relay"] and member["relay"] not in seen:
+			return None
+	if me not in seen or peer not in seen:
+		return None
+	return roster
+
+def chat_title(name, roster, me):
+	"""The name a chat a peer sent is kept under: the name it came with, where
+	every member's server takes it, else its other members' names."""
+	if type(name) == "string" and mochi.text.valid(name, "display"):
+		return name
+	return text_cut(", ".join([m["name"] for m in roster if m["id"] != me]), 200)
 
 # Answer a member's resync request with the chat's name and roster; non-members
 # are refused since membership is private. Errors are label keys so the
@@ -1900,8 +2700,10 @@ def event_info(e):
 	if not mochi.text.valid(chat_id, "id"):
 		e.stream.write({"error": "errors.invalid_chat_id"})
 		return
-	chat = mochi.db.row("select id, name from chats where id=?", chat_id)
-	if not chat:
+	# A chat this user has left or was removed from answers no one, as
+	# event_history: the roster it remembers is no longer a member's to give.
+	chat = mochi.db.row("select id, name, status, pair from chats where id=?", chat_id)
+	if not chat_active(chat):
 		e.stream.write({"error": "errors.chat_not_found"})
 		return
 	requester = e.header("from")
@@ -1909,7 +2711,7 @@ def event_info(e):
 		e.stream.write({"error": "errors.not_a_member_of_this_chat"})
 		return
 	members = mochi.db.rows("select member as id, name, relay from members where chat=?", chat_id) or []
-	e.stream.write({"name": chat["name"], "members": members})
+	e.stream.write({"name": chat["name"], "members": members, "pair": chat["pair"] == 1})
 
 # Recieve a chat message from another member
 def event_message(e):
@@ -1926,7 +2728,7 @@ def event_message(e):
 		# roster via request_resync.
 		if not mochi.service.call("friends", "get", e.header("to"), e.header("from")):
 			return
-		request_resync(chat_id, e.header("from"))
+		request_resync(chat_id, e.header("from"), e.header("to"))
 		chat = mochi.db.row("select * from chats where id=?", chat_id)
 		if not chat:
 			return
@@ -1939,25 +2741,37 @@ def event_message(e):
 
 	member = mochi.db.row("select * from members where chat=? and member=?", chat["id"], e.header("from"))
 	if not member:
+		# A member this server pruned when their host could not be reached for
+		# a week (error_message_timeout) is back: they are told they are no
+		# longer in the chat, so their copy stops showing it as theirs.
+		if mochi.db.exists("select 1 from pruned where chat=? and member=?", chat["id"], e.header("from")):
+			mochi.db.execute("delete from pruned where chat=? and member=?", chat["id"], e.header("from"))
+			mochi.message.send({"from": e.header("to"), "to": e.header("from"), "service": "chat", "event": "removed"}, {"id": chat["id"]})
 		return
 
 	id = e.content("message")
 	if not mochi.text.valid(str(id), "id"):
 		return
 
-	# messages.id is global: replace-into would move a row from another chat or
-	# author. A member may only (re)create their own message in this chat.
-	prior = mochi.db.row("select chat, member from messages where id=?", id)
-	if prior and (prior["chat"] != chat["id"] or prior["member"] != e.header("from")):
+	# messages.id is global: a member may only send their own message in this
+	# chat. One already held is already applied: what it said, when, and in
+	# which thread is not rewritten by a second copy - a change to a message
+	# travels as message/edit, with its own stamp and mark. The sender is told
+	# again that it arrived.
+	prior = mochi.db.row("select chat, member, created from messages where id=?", id)
+	if prior:
+		if prior["chat"] == chat["id"] and prior["member"] == e.header("from"):
+			receipt_send(e.header("to"), e.header("from"), chat["id"], delivered=prior["created"])
 		return
 
 	created = content_number(e, "created", None)
 	if created == None:
 		return
 
-	# Validate timestamp is within reasonable range (not more than 1 day in future or 1 year in past)
+	# Validate timestamp is within reasonable range (not stamped ahead of this
+	# server's clock by more than FUTURE, or a year in past)
 	now = mochi.time.now()
-	if created > now + 86400 or created < now - 31536000:
+	if created > now + FUTURE or created < now - 31536000:
 		return
 
 	body = content_text(e, "body", None)
@@ -1972,16 +2786,9 @@ def event_message(e):
 
 	# If this message was already deleted-for-everyone, an out-of-order or
 	# replayed copy must not resurrect its body. Keep the tombstone.
-	if mochi.db.exists("select 1 from deletions where message=?", id):
+	deleted = mochi.db.exists("select 1 from deletions where message=?", id)
+	if deleted:
 		body = ""
-
-	# Same for edits: a replayed original carries the pre-edit body, and the
-	# replace below would silently un-edit the message. Keep the edited copy.
-	edited = 0
-	existing = mochi.db.row("select body, edited from messages where id=? and chat=?", id, chat["id"])
-	if existing and existing["edited"]:
-		body = existing["body"]
-		edited = existing["edited"]
 
 	# Structured reply: keep only if the quoted message is one we hold in
 	# this chat (out-of-order delivery may not have it yet — drop silently).
@@ -1992,38 +2799,36 @@ def event_message(e):
 		elif not mochi.db.exists("select 1 from messages where id=? and chat=?", reply, chat["id"]):
 			reply = None
 
-	# The quote travels with the message; a sender's copy is taken as it is
-	# shaped here, links checked, the rest cut to size.
-	quote = quote_clean(e.content("quote"))
+	# The quote is what this server finds at the message's first link, as the
+	# sender's did: a card the sender's server described could say anything
+	# of anyone, and its pictures would be loaded from wherever it pointed.
+	quote = message_quote(body)
 
-	# The thread the message replies in: kept by its id, since the root may be
-	# another member's message still on its way (phase 22).
-	thread = content_text(e, "thread", "") or ""
-	if thread and (not mochi.text.valid(thread, "id") or thread == id):
-		thread = ""
+	# The thread the message replies in: kept by its id where the root is not
+	# held yet, since it may be another member's message still on its way
+	# (phase 22); held to a root of this chat otherwise (thread_held).
+	thread = thread_held(chat["id"], content_text(e, "thread", ""), id)
 
-	mochi.db.execute("replace into messages ( id, chat, member, name, body, created, reply, edited, quote, thread ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member["member"], name, body, created, reply, edited, json.encode(quote) if quote else "", thread)
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ? )", id, chat["id"], member["member"], name, body, created, reply, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]))
+	thread_orphans(chat["id"], id, thread)
 	# Bump the chat's updated timestamp so the chat list sorts by last
 	# message activity. Use the message's own `created` (not now()) so
 	# replayed history doesn't drag the chat forward in time.
 	if created > (chat.get("updated") or 0):
 		mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
 
-	# Store attachment metadata from the event
+	# Store attachment metadata from the event; a message deleted already
+	# keeps none.
 	attachments = e.content("attachments") or []
-	if attachments:
-		attachment_store(attachments, e.header("from"), "chat/" + chat["id"] + "/" + id)
-		attachments = attachment_list("chat/" + chat["id"] + "/" + id, chat["id"])
+	if attachments and not deleted:
+		attachment_store(attachments, e.header("from"), "chat/" + chat["id"] + "/" + id)  # attachment-ok: the sender is a member of the chat and the message is new
+	attachments = attachment_list("chat/" + chat["id"] + "/" + id, chat["id"]) or []
 
-	# The live-update push fires from chat_commit_hook, for a message not
-	# held before: open tabs already show a replayed copy, and would count it
-	# again on its thread's root.
-	if not existing:
-		chat_ensure_commit_hook()
-		mochi.db.commit.fire("messages", "insert", id)
+	# The live-update push fires from chat_commit_hook.
+	chat_fire("messages", "insert", id)
 
 	# A group with people from Matrix whose room this member relays.
-	if chat.get("relay") and not existing:
+	if chat.get("relay") and not deleted:
 		bridge_forward(chat, id, member["member"], body, reply, thread, attachments)
 
 	# The sender learns the message arrived. Not under the receipts switch:
@@ -2031,21 +2836,19 @@ def event_message(e):
 	receipt_send(e.header("to"), e.header("from"), chat["id"], delivered=created)
 
 	# A conversation this member only carries for another (phase 24) is not
-	# theirs to be told of.
-	if chat.get("kind") == "bridge":
+	# theirs to be told of, nor is a message deleted before it came.
+	if chat.get("kind") == "bridge" or deleted:
 		return
 
-	# An @mention of this user notifies on the separate "mention" topic so it cuts
-	# through a muted Messages topic.
+	# An @mention of this user notifies on the separate "mention" topic so it
+	# cuts through a muted Messages topic. Both quote the text the same way
+	# (message_notice): a locale may want the author and the text in the other
+	# order, and a message of files alone says how many.
 	mentions = e.content("mentions")
-	excerpt = body.strip()[:80]
 	if type(mentions) in ("list", "tuple") and e.header("to") in [str(m) for m in mentions]:
-		notify("mention", chat["id"], mochi.app.label("notifications.title.mention"), mochi.app.label("notifications.body.mentioned_you", author=name, excerpt=excerpt), "/chat/" + chat["id"], chat["name"], event_id="mention:" + str(id))
+		notify("mention", chat["id"], mochi.app.label("notifications.title.mention"), message_notice(name, body, len(attachments), mention=True), "/chat/" + chat["id"], chat["name"], event_id="mention:" + str(id))
 	else:
-		# Same excerpt and the same label treatment as the mention above: the
-		# body may be 10000 characters, and a locale may want the author and
-		# the text in the other order.
-		notify("message", chat["id"], mochi.app.label("notifications.title.message"), mochi.app.label("notifications.body.message", author=name, excerpt=excerpt), "/chat/" + chat["id"], chat["name"], event_id="message:" + str(id))
+		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, len(attachments)), "/chat/" + chat["id"], chat["name"], event_id="message:" + str(id))
 
 # Received a new chat event
 def event_new(e):
@@ -2062,12 +2865,6 @@ def event_new(e):
 	if not mochi.text.valid(chat, "id"):
 		return
 
-	# "display" rejects the Cf bidirectional overrides "name" admits, and this
-	# string is rendered to every other participant.
-	name = content_text(e, "name", "")
-	if not mochi.text.valid(name, "display"):
-		return
-
 	# Read rather than insert-or-ignore: an active row is a duplicate event, a
 	# non-active row is a departure tombstone that a genuine re-add reactivates
 	# (guarded below).
@@ -2076,51 +2873,23 @@ def event_new(e):
 		return
 
 	# e.read() answers None at EOF, so an event sent with no stream body would
-	# raise here rather than being dropped. The body is whatever the sender put
-	# in the segment: an integer fails len() and a string fails iteration, both
-	# of which abort the handler.
-	members = e.read() or []
-	if type(members) not in ("list", "tuple"):
+	# raise here rather than being dropped. The roster is checked whole before
+	# anything is created or reactivated (roster_clean): membership is
+	# all-or-nothing, so a roster that turns bad part way through can't leave
+	# a chat holding the entries that happened to come before it, and one that
+	# does not hold this user and the sender makes nothing. A name that will
+	# not do stands in for itself (member_label) rather than voiding the rest.
+	roster = roster_clean(e.read() or [], e.header("to"), e.header("from"))
+	if roster == None:
 		return
-	if len(members) > _MEMBERS_MAXIMUM:
-		return
-
-	# Validate the whole roster before creating or reactivating anything, and
-	# deduplicate it: membership is all-or-nothing, so a roster that turns bad
-	# part way through can't leave a chat holding the entries that happened to
-	# come before it.
-	roster = []
 	seen = {}
-	for member in members:
-		if type(member) != "dict":
-			return
-		relay = member.get("relay") or ""
-		if type(member.get("id")) != "string" or type(relay) != "string":
-			return
-		# A person from Matrix comes with the member who relays them.
-		if relay:
-			if not bridge_person(member["id"]) or not mochi.text.valid(relay, "entity"):
-				return
-		elif not mochi.text.valid(member["id"], "entity"):
-			return
-		if type(member.get("name")) != "string" or not mochi.text.valid(member["name"], "display"):
-			return
-		if member["id"] in seen:
-			continue
-		seen[member["id"]] = True
-		roster.append(member)
 	for member in roster:
-		if member.get("relay") and member["relay"] not in seen:
-			return
+		seen[member["id"]] = True
 
-	# A chat we are not in is a chat we can never see or delete: action_list
-	# filters on membership and action_delete refuses an active chat, so the
-	# rows would persist unreachable while later events from listed members
-	# kept landing in them. The sender has to be in it too -
-	# nobody creates a conversation they are not part of.
-	listed = [m["id"] for m in roster]
-	if e.header("to") not in listed or e.header("from") not in listed:
-		return
+	# "display" rejects the Cf bidirectional overrides "name" admits, and this
+	# string is rendered to every other participant; a name that fails it
+	# gives way to the other members' names (chat_title).
+	name = chat_title(content_text(e, "name", ""), roster, e.header("to"))
 
 	if existing:
 		# Reactivating a tombstone needs evidence of a real re-add: the sender must be
@@ -2130,19 +2899,45 @@ def event_new(e):
 		if not mochi.db.exists("select 1 from members where chat=? and member=?", chat, e.header("from")):
 			return
 		mochi.db.execute("update chats set status='active', name=?, updated=? where id=?", name, mochi.time.now(), chat)
-		# The adder's stream resumes at the addition, not where it stood when
-		# this member went.
-		since = content_number(e, "since", 0)
-		if since > 0 and e.header("peer"):
-			mochi.broadcast.advance(e.header("peer"), chat, since)
+		# The remembered roster is the one this member left with. Whoever left
+		# or was removed meanwhile is not on the re-adder's, which was checked
+		# whole above, and is no longer sent to or answered: dropped as
+		# event_leave drops a member, from the roster and from this server's
+		# stream.
+		for row in mochi.db.rows("select member from members where chat=?", chat) or []:
+			if row["member"] in seen:
+				continue
+			mochi.db.execute("delete from members where chat=? and member=?", chat, row["member"])
+			if mochi.text.valid(row["member"], "entity"):
+				mochi.broadcast.subscriber.remove(chat, row["member"])
 	else:
-		mochi.db.execute("insert or ignore into chats ( id, name, key, updated ) values ( ?, ?, ?, ? )", chat, name, mochi.random.alphanumeric(16), mochi.time.now())
+		# Between two or a group as the sender holds it (roster_pair).
+		mochi.db.execute("insert or ignore into chats ( id, name, key, updated, pair ) values ( ?, ?, ?, ?, ? )", chat, name, mochi.random.alphanumeric(16), mochi.time.now(), 1 if roster_pair(e.content("pair"), roster) else 0)
+
+	# The adder's stream starts here at the addition: what it sent before, while
+	# this member was away or before it ever joined, is not this member's to
+	# have. A core that keys each stream on its sender moves the adder's alone
+	# (mochi.broadcast.head marks it), so a far-off `since` silences no one but
+	# the adder; an older core keys on the peer, and is moved only on a re-add,
+	# as it always was.
+	since = content_number(e, "since", 0)
+	if since > 0 and e.header("peer"):
+		if hasattr(mochi.broadcast, "head"):
+			mochi.broadcast.advance(e.header("peer"), chat, since, e.header("from"))
+		elif existing:
+			mochi.broadcast.advance(e.header("peer"), chat, since)
 
 	# Insert, never rename: on reactivation the remembered roster keeps its
 	# names, or the re-adding member could relabel everyone (its own row
-	# included) and every later message would carry the label.
+	# included) and every later message would carry the label. A member not
+	# remembered joined, as far as this server knows, now: on reactivation it
+	# may have been added while this member was away, and the history this
+	# server gives it (event_history) must not reach back to what this member
+	# said before it left.
+	now = mochi.time.now()
 	for member in roster:
-		mochi.db.execute("insert or ignore into members ( chat, member, name, relay ) values ( ?, ?, ?, ? )", chat, member["id"], member["name"], member.get("relay") or "")
+		mochi.db.execute("insert or ignore into members ( chat, member, name, relay, joined ) values ( ?, ?, ?, ?, ? )", chat, member["id"], member["name"], member["relay"], now)
+		mochi.db.execute("delete from pruned where chat=? and member=?", chat, member["id"])
 	chats_changed()
 
 # Would-you-accept probe: answers from the same rule as event_new (friendship or
@@ -2176,6 +2971,11 @@ def event_rename(e):
 	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], sender):
 		return
 
+	# A two-member chat has no shared name: each side titles it for itself
+	# (action_rename), so the other member's title is not this one's.
+	if chat_pair(chat["id"]):
+		return
+
 	name = content_text(e, "name", "")
 	if not mochi.text.valid(name, "display"):
 		return
@@ -2200,7 +3000,7 @@ def event_rename(e):
 	# nothing and goes no further.
 	if not mochi.db.execute("update chats set name=?, renamed=?, renamer=?, updated=max(updated, ?) where id=? and (renamed<? or (renamed=? and renamer<?))", name, incoming, sender, incoming, chat["id"], incoming, incoming, sender):
 		return
-	chat_websocket(chat["key"], {"event": "rename", "name": name})
+	chat_fire("chats", "rename", chat["id"])
 	if chat.get("relay"):
 		mochi.bridge.rename(chat["relay"], name)
 
@@ -2234,7 +3034,7 @@ def event_leave(e):
 	# revoke the leaver from ITS OWN broadcast log. Doing this only where the
 	# removal is initiated would leave every other member's history replayable.
 	mochi.broadcast.subscriber.remove(chat["id"], member)
-	chat_websocket(chat["key"], {"event": "leave", "member": member})
+	chat_fire("members", "leave", chat["id"] + "/" + member)
 
 # Received a member/add event - someone added a new member
 def event_member_add(e):
@@ -2260,9 +3060,10 @@ def event_member_add(e):
 	if not relay and not mochi.text.valid(member, "entity"):
 		return
 
-	name = content_text(e, "name", "")
-	if not mochi.text.valid(name, "display"):
-		return
+	# A name that will not do stands in for itself rather than leaving the
+	# member out of this copy, from which every message they sent would then
+	# be dropped.
+	name = member_label(member, content_text(e, "name", ""))
 
 	# A member we already hold is a replayed or duplicate add - nothing to do.
 	# It is also the only way the sender's name could reach an existing row:
@@ -2278,10 +3079,15 @@ def event_member_add(e):
 	if count and count["members"] >= _MEMBERS_MAXIMUM:
 		return
 
-	mochi.db.execute("insert or ignore into members ( chat, member, name, relay ) values ( ?, ?, ?, ? )", chat["id"], member, name, relay)
+	mochi.db.execute("insert or ignore into members ( chat, member, name, relay, joined ) values ( ?, ?, ?, ?, ? )", chat["id"], member, name, relay, mochi.time.now())
+	mochi.db.execute("delete from pruned where chat=? and member=?", chat["id"], member)
+	# A chat that grows past two is a group, as on a server from before pairs
+	# took no one else (chat_pair).
+	if mochi.db.row("select count(*) as members from members where chat=?", chat["id"])["members"] > 2:
+		mochi.db.execute("update chats set pair=0 where id=? and pair=1", chat["id"])
 	if relay:
 		mochi.db.execute("update chats set updated=? where id=?", mochi.time.now(), chat["id"])
-		chat_websocket(chat["key"], {"event": "member/add", "member": member, "name": name})
+		chat_fire("members", "insert", chat["id"] + "/" + member)
 		return
 	bridge_seat(chat, member, name)
 	# The member/add broadcast goes to the EXISTING members, so the joiner is
@@ -2289,7 +3095,33 @@ def event_member_add(e):
 	# resync of this host's stream until some later message included them.
 	mochi.broadcast.subscriber.add(chat["id"], member)
 	mochi.db.execute("update chats set updated=? where id=?", mochi.time.now(), chat["id"])
-	chat_websocket(chat["key"], {"event": "member/add", "member": member, "name": name})
+	chat_fire("members", "insert", chat["id"] + "/" + member)
+	# Tell the joiner where this member's stream stands, so its copy starts
+	# there: everything after it is sent to the joiner, nothing before it is
+	# the joiner's. Core answers a joiner who asks from 0 the same way, a
+	# resync later; this spares it the asking.
+	if hasattr(mochi.broadcast, "head"):
+		head = mochi.broadcast.head(chat["id"])
+		if head > 0:
+			mochi.message.send({"from": e.header("to"), "to": member, "service": "chat", "event": "head"}, {"id": chat["id"], "sequence": head})
+
+# Received a head event: a member of a chat this user has joined says where
+# its own stream stood when it heard of the joining. The member's stream on
+# this server starts there. Only the sender's own stream moves, so a member can
+# silence no one but itself.
+def event_head(e):
+	chat_id = content_text(e, "id", "")
+	if not mochi.text.valid(chat_id, "id"):
+		return
+	chat = mochi.db.row("select * from chats where id=?", chat_id)
+	if not chat_active(chat):
+		return
+	sender = e.header("from")
+	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], sender):
+		return
+	sequence = content_number(e, "sequence", 0)
+	if sequence > 0 and e.header("peer") and hasattr(mochi.broadcast, "head"):
+		mochi.broadcast.advance(e.header("peer"), chat["id"], sequence, sender)
 
 # removed_mark records that another member removed us: the chat stays, read
 # only, the open page learns at once, and the user is told.
@@ -2301,7 +3133,7 @@ def removed_mark(chat):
 		mochi.bridge.close(chat["relay"])
 		mochi.db.execute("delete from members where chat=? and relay!=''", chat["id"])
 		mochi.db.execute("update chats set relay='' where id=?", chat["id"])
-	chat_websocket(chat["key"], {"event": "removed"})
+	chat_fire("chats", "removed", chat["id"])
 	notify("member/removed", chat["id"], mochi.app.label("notifications.title.removed"), mochi.app.label("notifications.body.removed"), "/chat/" + chat["id"], chat["name"], event_id="removed:" + chat["id"])
 
 # Received a member/remove event - someone removed a member
@@ -2344,7 +3176,7 @@ def event_member_remove(e):
 	# As in event_leave: this host's own stream must stop serving them.
 	if mochi.text.valid(member, "entity"):
 		mochi.broadcast.subscriber.remove(chat["id"], member)
-	chat_websocket(chat["key"], {"event": "member/remove", "member": member})
+	chat_fire("members", "delete", chat["id"] + "/" + member)
 
 # Received a removed event - current user was removed from chat
 def event_removed(e):
@@ -2377,8 +3209,9 @@ def action_members(a):
 	# serve_attachment: a member, or a chat we left but can still read back.
 	# Without the second arm the settings page 403s its member list on a chat
 	# whose view call on the same page succeeds.
-	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], a.user.identity.id) and chat["status"] not in ("left", "removed"):
-		a.error.label(403, "errors.not_a_member_of_this_chat")
+	failure = chat_read_check(chat, a.user.identity.id)
+	if failure:
+		fail(a, failure)
 		return
 
 	members = mochi.db.rows("select member as id, name, relay, role from members where chat=?", chat["id"])
@@ -2397,10 +3230,21 @@ def action_rename(a):
 	if not chat_write_allowed(a, chat):
 		return
 
+	# "display", the rule every member's server receives a rename under
+	# (event_rename): one it would drop is refused here, where the user sees
+	# why, rather than leaving the members with different names for good.
 	name = a.input("name")
-	if not mochi.text.valid(name, "name"):
+	if not mochi.text.valid(name, "display"):
 		a.error.label(400, "errors.invalid_chat_name")
 		return
+
+	# A two-member chat's name is each side's own label for it: the other
+	# member's side is titled after this user, and a rename here changes this
+	# side alone, sending nothing (event_rename ignores one too).
+	if chat_pair(chat["id"]):
+		mochi.db.execute("update chats set name=? where id=?", name, chat["id"])
+		chat_fire("chats", "rename", chat["id"])
+		return {"data": {"success": True}}
 
 	# After the name the chat has, even one set in this second, so this rename
 	# wins on every member's server that saw that one (event_rename). Stamped
@@ -2422,8 +3266,25 @@ def action_rename(a):
 	if chat.get("relay"):
 		mochi.bridge.rename(chat["relay"], name)
 
-	chat_websocket(chat["key"], {"event": "rename", "name": name})
+	chat_fire("chats", "rename", chat["id"])
 	return {"data": {"success": True}}
+
+def chat_pair(chat_id):
+	"""Whether a chat is between two people: its own name is each side's
+	label for it, and it does not grow into a group (action_member_add). As
+	recorded when it was made, not counted: a group left with two, or relayed
+	to another network, is a group still."""
+	return mochi.db.exists("select 1 from chats where id=? and pair=1", chat_id)
+
+def roster_pair(flag, roster):
+	"""Whether a chat another member's server announces is between two
+	people: as that server says, or, where it is from before it said, as its
+	roster reads, two Mochi members and no one relayed."""
+	if type(flag) == "bool":
+		return flag
+	if type(flag) == "int":
+		return flag == 1
+	return len(roster) == 2 and not [m for m in roster if m.get("relay") or not mochi.text.valid(m["id"], "entity")]
 
 # Leave a chat
 def action_leave(a):
@@ -2447,9 +3308,9 @@ def action_leave(a):
 
 	# A room on a linked account is left there too (phase 23).
 	if chat.get("account") and chat.get("room"):
-		acc = chat_account(chat)
-		if acc and acc["network"] in LINKED_CHAT:
-			mochi.account.room.leave(acc["id"], chat["room"])
+		account = chat_account(chat)
+		if account and account["network"] in LINKED_CHAT:
+			mochi.account.room.leave(account["id"], chat["room"])
 	# The member relaying a group's people from Matrix takes them along, and
 	# the room is closed (phase 24).
 	if chat.get("relay"):
@@ -2469,7 +3330,7 @@ def action_leave(a):
 		# deleted above, so `remaining` excludes them — no `exclude` arg.
 		remaining_ids = [m["member"] for m in remaining]
 		broadcast_chat(chat["id"], a.user.identity.id, remaining_ids, "leave", {"id": chat["id"], "member": a.user.identity.id})
-		chat_websocket(chat["key"], {"event": "leave", "member": a.user.identity.id})
+		chat_fire("members", "leave", chat["id"] + "/" + a.user.identity.id)
 
 		if delete_local:
 			chat_delete_local(chat["id"])
@@ -2494,8 +3355,9 @@ def action_delete(a):
 	# from. action_leave deletes the caller's own roster row before stamping
 	# the chat left, so a roster-only gate refused every left chat, which then
 	# stayed in the list with no way to remove it.
-	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], a.user.identity.id) and chat["status"] not in ("left", "removed"):
-		a.error.label(403, "errors.not_a_member_of_this_chat")
+	failure = chat_read_check(chat, a.user.identity.id)
+	if failure:
+		fail(a, failure)
 		return
 
 	# Only allow deleting a chat we've already left or been removed from.
@@ -2522,6 +3384,15 @@ def action_member_add(a):
 		return
 	if chat.get("account"):
 		a.error.label(400, "errors.members_fixed")
+		return
+	# A chat between two people stays one: its name is each side's own label
+	# for the other, which a third member could share with neither. The
+	# clients start a group of the three, with a name of its own, instead.
+	# One the other member left or was put out of takes them, or another,
+	# back: still two.
+	pair = chat_pair(chat["id"])
+	if pair and mochi.db.row("select count(*) as members from members where chat=?", chat["id"])["members"] >= 2:
+		a.error.label(400, "errors.pair_members_fixed")
 		return
 
 	member_id = a.input("member")
@@ -2552,10 +3423,12 @@ def action_member_add(a):
 		a.error.label(member["status"], member["error"])
 		return
 
-	member_name = member["name"]
+	# As every member's server takes it (member_label).
+	member_name = member_label(member_id, member["name"])
 
 	# Add new member
-	mochi.db.execute("insert into members ( chat, member, name ) values ( ?, ?, ? ) on conflict ( chat, member ) do update set name=excluded.name", chat["id"], member_id, member_name)
+	mochi.db.execute("insert into members ( chat, member, name, joined ) values ( ?, ?, ?, ? ) on conflict ( chat, member ) do update set name=excluded.name, joined=excluded.joined", chat["id"], member_id, member_name, mochi.time.now())
+	mochi.db.execute("delete from pruned where chat=? and member=?", chat["id"], member_id)
 	# As in event_member_add: the notification below excludes the joiner, so
 	# record them explicitly or this host's stream will refuse them a resync.
 	mochi.broadcast.subscriber.add(chat["id"], member_id)
@@ -2564,8 +3437,8 @@ def action_member_add(a):
 	bridge_seat(chat, member_id, member_name)
 
 	# Get all current members for the new event, a person from Matrix with
-	# the member who relays them.
-	all_members = mochi.db.rows("select member as id, name, relay from members where chat=?", chat["id"])
+	# the member who relays them, each name as every member's server takes it.
+	all_members = [{"id": m["id"], "name": member_label(m["id"], m["name"]), "relay": m["relay"]} for m in mochi.db.rows("select member as id, name, relay from members where chat=?", chat["id"]) or []]
 
 	# Notify existing members about the addition. The new member's id is
 	# excluded by the SQL filter; the sender's id is excluded via the
@@ -2578,9 +3451,12 @@ def action_member_add(a):
 	# carries no body and the receiver has no stream state yet. A member added
 	# back picks up this host's stream from the addition: what was sent while
 	# they were away, their own removal among it, is not theirs to replay.
-	mochi.message.send({"from": a.user.identity.id, "to": member_id, "service": "chat", "event": "new"}, {"id": chat["id"], "name": chat["name"], "since": since or 0}, all_members)
+	# A chat between two is titled after the adder on the other side, as when
+	# it was made (action_create).
+	title = member_label(a.user.identity.id, a.user.identity.name) if pair else chat["name"]
+	mochi.message.send({"from": a.user.identity.id, "to": member_id, "service": "chat", "event": "new"}, {"id": chat["id"], "name": title, "since": since or 0, "pair": pair}, all_members)
 
-	chat_websocket(chat["key"], {"event": "member/add", "member": member_id, "name": member_name})
+	chat_fire("members", "insert", chat["id"] + "/" + member_id)
 	return {"data": {"success": True, "member": {"id": member_id, "name": member_name}}}
 
 # Remove a member from a chat
@@ -2636,7 +3512,7 @@ def action_member_remove(a):
 			mochi.bridge.remove(chat["relay"], member_id)
 		elif relayed["relay"] not in remaining_ids:
 			broadcast_chat(chat["id"], a.user.identity.id, [relayed["relay"]], "member/remove", {"id": chat["id"], "member": member_id})
-		chat_websocket(chat["key"], {"event": "member/remove", "member": member_id})
+		chat_fire("members", "delete", chat["id"] + "/" + member_id)
 		return {"data": {"success": True}}
 	if chat.get("relay"):
 		mochi.bridge.leave(chat["relay"], member_id)
@@ -2646,7 +3522,7 @@ def action_member_remove(a):
 	# stream to sequence against — stays on raw mochi.message.send.
 	mochi.message.send({"from": a.user.identity.id, "to": member_id, "service": "chat", "event": "removed"}, {"id": chat["id"]})
 
-	chat_websocket(chat["key"], {"event": "member/remove", "member": member_id})
+	chat_fire("members", "delete", chat["id"] + "/" + member_id)
 	return {"data": {"success": True}}
 
 
@@ -2671,8 +3547,11 @@ SWITCHES = ("presence", "receipts", "typing")
 CHAT_NETWORKS = ("fediverse",)
 ADDRESS_SCHEMES = {"acct": "fediverse", "xmpp": "xmpp", "matrix": "matrix"}
 
-# The most people a conversation on another network is had with at once.
+# The most people a conversation on another network is had with at once, and
+# the most new conversations one person there may start with the user in a
+# day.
 DIRECT_MAXIMUM = 20
+DIRECT_DAILY = 5
 
 PUBLIC = ("https://www.w3.org/ns/activitystreams#Public", "as:Public", "Public")
 
@@ -2708,8 +3587,9 @@ def chat_member_of(a, chat_id):
 	if not chat:
 		a.error.label(404, "errors.chat_not_found")
 		return None
-	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], a.user.identity.id) and chat["status"] not in ("left", "removed"):
-		a.error.label(403, "errors.not_a_member_of_this_chat")
+	failure = chat_read_check(chat, a.user.identity.id)
+	if failure:
+		fail(a, failure)
 		return None
 	return chat
 
@@ -2731,10 +3611,10 @@ def action_typing(a):
 	# A linked XMPP or Matrix conversation is told through its account; other
 	# networks have no typing.
 	if chat.get("account"):
-		acc = chat_account(chat)
-		target = linked_target(chat) if acc and acc["network"] in LINKED_CHAT else ""
+		account = chat_account(chat)
+		target = linked_target(chat) if account and account["network"] in LINKED_CHAT else ""
 		if target:
-			mochi.account.typing(acc["id"], target)
+			mochi.account.typing(account["id"], target)
 		return {"data": {"sent": bool(target)}}
 	now = mochi.time.now()
 	for peer in chat_peers(chat["id"], a.user.identity.id):
@@ -2789,12 +3669,20 @@ def event_receipt(e):
 		return
 	delivered = max(delivered, displayed)
 	mochi.db.execute("insert into receipts ( chat, member, delivered, displayed ) values ( ?, ?, ?, ? ) on conflict ( chat, member ) do update set delivered=max(delivered, excluded.delivered), displayed=max(displayed, excluded.displayed)", chat_id, member, delivered, displayed)
-	row = mochi.db.row("select delivered, displayed from receipts where chat=? and member=?", chat_id, member)
-	chat_websocket(chat["key"], {"event": "receipt", "member": member, "delivered": row["delivered"], "displayed": row["displayed"]})
+	chat_fire("receipts", "update", chat_id + "/" + member)
 
-def chat_receipts(chat_id):
-	"""Each member's watermarks, as the conversation shows its ticks."""
-	return mochi.db.rows("select r.member, m.name, r.delivered, r.displayed from receipts r join members m on m.chat=r.chat and m.member=r.member where r.chat=?", chat_id) or []
+def chat_receipts(chat, me):
+	"""Each other member's watermarks, as the conversation shows its ticks:
+	one entry for every member but the user who can acknowledge - each Mochi
+	member, or in a conversation on another network each of its people - with
+	none received or read where nothing is acknowledged yet, so a tick that
+	says every member has the message counts them all. A person from Matrix
+	a group's relaying member carries acknowledges nothing, and is not
+	counted."""
+	rows = mochi.db.rows("select m.member, m.name, coalesce(r.delivered, 0) as delivered, coalesce(r.displayed, 0) as displayed from members m left join receipts r on r.chat=m.chat and r.member=m.member where m.chat=? and m.member!=?", chat["id"], me) or []
+	if chat.get("account"):
+		return rows
+	return [r for r in rows if mochi.text.valid(r["member"], "entity")]
 
 # --- Presence ---
 
@@ -2809,12 +3697,12 @@ def action_presence(a):
 	if chat.get("account"):
 		# A linked XMPP or Matrix conversation's other member shows what
 		# their network last said of them.
-		acc = chat_account(chat)
-		other = linked_target(chat) if acc and acc["network"] in LINKED_CHAT and not chat.get("room") else ""
-		if acc and acc["network"] == "matrix" and chat.get("room"):
+		account = chat_account(chat)
+		other = linked_target(chat) if account and account["network"] in LINKED_CHAT and not chat.get("room") else ""
+		if account and account["network"] == "matrix" and chat.get("room"):
 			people = [m["member"] for m in mochi.db.rows("select member from members where chat=?", chat["id"]) or [] if not mochi.text.valid(m["member"], "entity")]
 			other = people[0] if len(people) == 1 else ""
-		row = mochi.db.row("select status, message, seen from presence where account=? and member=?", acc["id"], other) if other else None
+		row = mochi.db.row("select status, message, seen from presence where account=? and member=?", account["id"], other) if other else None
 		if not row:
 			return {"data": {"member": other, "status": "", "message": "", "seen": 0}}
 		return {"data": {"member": other, "status": row["status"], "message": row["message"], "seen": row["seen"]}}
@@ -2830,7 +3718,7 @@ def action_presence(a):
 	if not answer or answer.get("error") or status not in ("online", "away", "busy", "offline"):
 		return {"data": {"member": member, "status": "offline", "message": "", "seen": 0}}
 	seen = answer.get("seen", 0)
-	return {"data": {"member": member, "status": status, "message": str(answer.get("message", "") or "")[:200], "seen": int(seen) if type(seen) in ("int", "float") else 0}}
+	return {"data": {"member": member, "status": status, "message": text_cut(str(answer.get("message", "") or ""), 200), "seen": int(seen) if type(seen) in ("int", "float") else 0}}
 
 def event_presence(e):
 	"""Answer a person's question whether the user is online: a friend or a
@@ -2893,19 +3781,19 @@ def thread_summary(chat_id, thread):
 def hosted_accounts():
 	"""The user's hosted fediverse accounts, which conversations on that
 	network are had through."""
-	return [acc for acc in (mochi.account.list("network") or []) if acc.get("hosted") and acc.get("type") in CHAT_NETWORKS and acc.get("url")]
+	return [account for account in (mochi.account.list("network") or []) if account.get("hosted") and account.get("type") in CHAT_NETWORKS and account.get("url")]
 
 def chat_account(chat):
 	"""The account a conversation is on, with its network, or None for a Mochi
 	one or where the account is gone."""
 	if not chat or not chat.get("account"):
 		return None
-	acc = mochi.account.get(chat["account"])
-	network = account_network(acc)
+	account = mochi.account.get(chat["account"])
+	network = account_network(account)
 	if not network:
 		return None
-	acc["network"] = network
-	return acc
+	account["network"] = network
+	return account
 
 def address_network(address):
 	"""The network a messaging address (vCard IMPP) names a person on, by its
@@ -2920,7 +3808,7 @@ def function_reachable(context, address):
 	one through a hosted or linked account there; none where the user has no
 	such account."""
 	reaches = REACHES.get(address_network(address), ())
-	return [{"id": acc["id"], "identifier": acc.get("identifier", "")} for acc in chat_accounts() if acc["network"] in reaches]
+	return [{"id": account["id"], "identifier": account.get("identifier", "")} for account in chat_accounts() if account["network"] in reaches]
 
 def remote_resolve(address):
 	"""A person on another network by their address or id, as a member row:
@@ -2931,9 +3819,9 @@ def remote_resolve(address):
 	found = mochi.account.resolve(value)
 	if not found or found.get("network") not in CHAT_NETWORKS or found.get("type") not in ("person", "service", "application") or not remote_ok(found.get("id", "")):
 		return None
-	name = str(found.get("name", "") or found.get("address", "") or found["id"]).strip()[:200]
+	name = text_cut(str(found.get("name", "") or found.get("address", "") or found["id"]).strip(), 200)
 	if not mochi.text.valid(name, "display"):
-		name = str(found.get("address", "") or found["id"])[:200]
+		name = text_cut(str(found.get("address", "") or found["id"]), 200)
 	return (found["id"], name)
 
 def remote_ok(value):
@@ -2941,42 +3829,42 @@ def remote_ok(value):
 	value = str(value or "")
 	return bool(value) and len(value) <= 2000 and (value.startswith("https://") or value.startswith("http://"))
 
-def chat_create_remote(a, account, name, addresses):
-	result, failure = remote_create(account, name, addresses, a.user.identity.id, a.user.identity.name, "")
+def chat_create_remote(a, identifier, name, addresses):
+	result, failure = remote_create(identifier, name, addresses, a.user.identity.id, a.user.identity.name, "")
 	if failure:
 		fail(a, failure)
 		return
 	return {"data": result}
 
-def remote_create(account, name, addresses, user_id, user_name, kind):
-	"""A conversation on one of the user's hosted accounts with people on its
-	network, by their addresses; the existing one-to-one conversation with the
-	same person where there is one. kind is the object a new one sends:
-	ChatMessage, as Lemmy's private messages are, else a direct Note. Answers
-	({id, name, members}, None) or (None, failure)."""
-	acc = mochi.account.get(account) if account else None
-	if not acc or not any([h["id"] == acc["id"] for h in hosted_accounts()]):
+def remote_create(identifier, name, addresses, user_id, user_name, kind):
+	"""A conversation on one of the user's hosted accounts, by its id, with
+	people on its network, by their addresses; the existing one-to-one
+	conversation with the same person where there is one. kind is the object a
+	new one sends: ChatMessage, as Lemmy's private messages are, else a direct
+	Note. Answers ({id, name, members}, None) or (None, failure)."""
+	account = mochi.account.get(identifier) if identifier else None
+	if not account or not any([h["id"] == account["id"] for h in hosted_accounts()]):
 		return None, (400, "errors.invalid_account")
 	people = []
 	for address in addresses:
 		person = remote_resolve(address)
 		if not person:
 			return None, (404, "errors.person_not_found_on_network")
-		if person[0] != acc["url"] and person[0] not in [p[0] for p in people]:
+		if person[0] != account["url"] and person[0] not in [p[0] for p in people]:
 			people.append(person)
 	# No one but the account itself: not a conversation.
 	if not people:
 		return None, (400, "errors.cannot_chat_with_yourself")
 	if len(people) > DIRECT_MAXIMUM:
 		return None, (400, "errors.too_many_members", {"maximum": DIRECT_MAXIMUM})
-	chat = remote_conversation(acc["id"], [p[0] for p in people])
+	chat = remote_conversation(account["id"], [p[0] for p in people])
 	if chat:
 		return {"id": chat["id"], "name": chat["name"], "members": []}, None
 	if len(people) == 1:
 		name = people[0][1]
-	if not mochi.text.valid(name, "name"):
+	if not mochi.text.valid(name, "display"):
 		return None, (400, "errors.invalid_chat_name")
-	chat = remote_chat_make(acc, name, kind, user_id, user_name, people)
+	chat = remote_chat_make(account, name, kind, user_id, user_name, people)
 	return {"id": chat, "name": name, "members": [{"id": p[0], "name": p[1]} for p in people]}, None
 
 
@@ -2993,23 +3881,26 @@ def remote_conversation(account, people):
 			return chat
 	return None
 
-def remote_chat_make(acc, name, kind, me, my_name, people):
-	"""Make a conversation on an account, the user and the people its members."""
+def remote_chat_make(account, name, kind, me, my_name, people):
+	"""Make a conversation on an account, the user and the people its members,
+	each marked joined now, which bounds how many a person starts a day
+	(direct_received)."""
 	chat = mochi.uid()
-	mochi.db.execute("insert into chats ( id, name, key, updated, account, kind ) values ( ?, ?, ?, ?, ?, ? )", chat, name, mochi.random.alphanumeric(16), mochi.time.now(), acc["id"], kind)
-	mochi.db.execute("insert or ignore into members ( chat, member, name ) values ( ?, ?, ? )", chat, me, my_name)
+	now = mochi.time.now()
+	mochi.db.execute("insert into chats ( id, name, key, updated, account, kind, pair ) values ( ?, ?, ?, ?, ?, ?, ? )", chat, name, mochi.random.alphanumeric(16), now, account["id"], kind, 1 if len(people) == 1 else 0)
+	mochi.db.execute("insert or ignore into members ( chat, member, name, joined ) values ( ?, ?, ?, ? )", chat, me, my_name, now)
 	for person in people:
-		mochi.db.execute("insert or ignore into members ( chat, member, name ) values ( ?, ?, ? )", chat, person[0], person[1])
+		mochi.db.execute("insert or ignore into members ( chat, member, name, joined ) values ( ?, ?, ?, ? )", chat, person[0], person[1], now)
 	chats_changed()
 	return chat
 
-def remote_note(chat, acc, message):
+def remote_note(chat, account, message):
 	"""A message as the object the network takes: a direct Note addressed to
 	the conversation's other members and mentioning them, in reply to the
 	conversation's record before it; a ChatMessage where the conversation came
 	as one, as Lemmy's private messages do. None with no one to address."""
 	body = message.get("body", "")
-	people = [m["member"] for m in mochi.db.rows("select member from members where chat=?", chat["id"]) or [] if remote_ok(m["member"]) and m["member"] != acc["url"]]
+	people = [m["member"] for m in mochi.db.rows("select member from members where chat=?", chat["id"]) or [] if remote_ok(m["member"]) and m["member"] != account["url"]]
 	# An object addressed to no one is public, so with no one left to write
 	# to nothing is written.
 	if not people:
@@ -3025,25 +3916,43 @@ def remote_note(chat, acc, message):
 	note["source"] = {"content": body or "", "mediaType": "text/plain"}
 	return note
 
-def remote_documents(acc, attachments, unsent=None):
-	"""The message's files uploaded through the account, as the documents the
-	Note lists; one that does not upload goes into unsent (unsent_entry)."""
-	documents = []
+def remote_type(name, data):
+	"""The media type a file is uploaded through an account as, which its
+	copy is then served under: one established, never the uploading
+	browser's word. A raster image's by its bytes' signature (an SVG, which
+	can carry script, is not one); an audio or video file's by its name's
+	extension, where that names a container; anything else a download."""
+	sniffed = attachment_sniff(data)
+	if sniffed.startswith("image/") and sniffed != "image/svg+xml":
+		return sniffed
+	named = mochi.file.type(name)
+	if named.startswith("audio/") or named.startswith("video/"):
+		return named
+	return "application/octet-stream"
+
+def remote_documents(account, attachments, unsent=None):
+	"""The message's files uploaded through the account, as (attachment id,
+	document the Note lists) in the attachments' order, each under the type
+	remote_type establishes and described by its caption, or the description
+	a file sent through the account came with (direct_files_save); one that
+	does not upload goes into unsent (unsent_entry)."""
+	uploads = []
 	for att in attachments or []:
-		kind = str(att.get("type", "") or att.get("content_type", "") or "")
-		data = mochi.file.read(attachment_filename(att["id"], att["name"]), mochi.file.maximum()) if kind else None
-		uploaded = mochi.account.upload(acc["id"], data, kind, name=att["name"], description=att.get("caption", "")) if data != None else None
+		data = mochi.file.read(attachment_filename(att["id"], att["name"]), mochi.file.maximum())
+		kind = remote_type(att["name"], data) if data != None else ""
+		described = att.get("caption", "") or att.get("description", "")
+		uploaded = mochi.account.upload(account["id"], data, kind, name=att["name"], description=described) if data != None and not development_refused(att["name"]) else None
 		if uploaded and type(uploaded.get("data")) == "dict":
-			documents.append(uploaded["data"])
+			uploads.append((att["id"], uploaded["data"]))
 		elif unsent != None:
 			unsent.append(unsent_entry(att, uploaded))
-	return documents
+	return uploads
 
-def unsent_entry(att, uploaded):
+def unsent_entry(attachment, uploaded):
 	"""A file whose upload failed, and why in the user's language where core
 	says (mochi.account.upload), for unsent_text to word."""
 	failed = uploaded.get("error") if uploaded and type(uploaded.get("error")) == "dict" else {}
-	return {"name": att.get("name", "") or "file", "reason": str(failed.get("message", "") or "")}
+	return {"name": attachment.get("name", "") or "file", "reason": str(failed.get("message", "") or "")}
 
 def unsent_text(entry):
 	"""What a message went without, in the user's language."""
@@ -3057,42 +3966,97 @@ def remote_send(chat, message_id, body, attachments, unsent=None, unencrypted=Fa
 	and a message refused for want of encryption says so in refused.
 	unencrypted is the user's choice to send it so where encryption can no
 	longer be had. Answers False where it could not go."""
-	acc = chat_account(chat)
-	if not acc:
+	account = chat_account(chat)
+	if not account:
 		return False
-	if acc["network"] != "fediverse":
+	if account["network"] != "fediverse":
 		message = mochi.db.row("select * from messages where id=?", message_id)
-		if acc["network"] == "mastodon":
-			return mastodon_send(chat, acc, message, attachments, unsent)
-		return linked_send(chat, acc, message, attachments, unsent, unencrypted, refused)
-	note = remote_note(chat, acc, {"id": message_id, "body": body, "created": mochi.time.now()})
+		if account["network"] == "mastodon":
+			return mastodon_send(chat, account, message, attachments, unsent)
+		return linked_send(chat, account, message, attachments, unsent, unencrypted, refused)
+	note = remote_note(chat, account, {"id": message_id, "body": body, "created": mochi.time.now()})
 	if not note:
 		return False
-	documents = remote_documents(acc, attachments, unsent)
-	if documents:
-		note["attachment"] = documents
-	result = mochi.account.object.create(acc["id"], note, key="chat|" + message_id)
+	uploads = remote_documents(account, attachments, unsent)
+	if uploads:
+		note["attachment"] = [document for _, document in uploads]
+	result = mochi.account.object.create(account["id"], note, key="chat|" + message_id)
 	if not result or not result.get("id"):
 		return False
 	mochi.db.execute("update messages set remote=? where id=?", str(result["id"]), message_id)
+	remote_keep(message_id, str(result["id"]), uploads)
 	return True
 
+def remote_keep(message_id, remote, uploads):
+	"""Keep the address each of a message's files went with, which the account
+	serves it at, and the document it went as, by the attachment it is
+	(remote_documents): named wherever the message is read, and listed again
+	when the message is edited. A file's new upload takes the place of the
+	one it went as before."""
+	for attachment, document in uploads:
+		link = document.get("url")
+		if type(link) != "string" or not link or len(link) > REMOTE_MAXIMUM:
+			continue
+		encoded = json.encode(document)
+		mochi.db.execute("delete from links where message=? and attachment=?", message_id, attachment)
+		mochi.db.execute("insert or ignore into links ( message, remote, url, payload, attachment ) values ( ?, ?, ?, ?, ? )", message_id, remote, link, encoded if len(encoded) <= PAYLOAD_MAXIMUM else "", attachment)
+
+def remote_files(message_id):
+	"""The documents a message's files went as to the fediverse, as
+	remote_keep kept them: (by attachment, and those kept before documents
+	were kept by attachment, in the order they went). A document kept too
+	large to list again, or not read back, is none. Kept by attachment, its
+	file goes up again at the next edit (remote_edit); among those kept
+	before, which name no attachment, the edit lists the others alone and
+	the file drops from the copy."""
+	kept = {}
+	earlier = []
+	for link in mochi.db.rows("select attachment, payload from links where message=? order by rowid", message_id) or []:
+		document = json.decode(link["payload"], None) if link["payload"] else None
+		if type(document) != "dict" or type(document.get("url")) != "string":
+			continue
+		if link["attachment"]:
+			kept[link["attachment"]] = document
+		else:
+			earlier.append(document)
+	return kept, earlier
+
 def remote_edit(chat, message):
-	acc = chat_account(chat)
-	if acc and acc["network"] != "fediverse":
+	account = chat_account(chat)
+	if account and account["network"] != "fediverse":
 		if message.get("remote"):
-			linked_edit(chat, acc, message)
+			linked_edit(chat, account, message)
 		return
-	note = remote_note(chat, acc, message) if acc and message.get("remote") else None
+	note = remote_note(chat, account, message) if account and message.get("remote") else None
 	if note:
-		mochi.account.object.update(acc["id"], message["remote"], note)
+		# The new version is the whole object, so a message's files go again
+		# with its new text: a server takes an edit without them as their
+		# removal. Each file goes as the document it went as; one with none,
+		# sent before documents were kept or whose upload failed, is uploaded
+		# again and kept once it goes, so a file that keeps failing costs its
+		# own upload alone and no other is uploaded twice. Documents kept
+		# before they were kept by attachment go as they are, and none is
+		# uploaded beside them: they name no attachment, so a file among them
+		# with no document kept drops from the edit.
+		kept, documents = remote_files(message["id"])
+		if not documents:
+			attachments = attachment_list("chat/" + chat["id"] + "/" + message["id"]) or []
+			missing = [att for att in attachments if att["id"] not in kept]
+			uploads = remote_documents(account, missing)
+			remote_keep(message["id"], message["remote"], uploads)
+			for attachment, document in uploads:
+				kept[attachment] = document
+			documents = [kept[att["id"]] for att in attachments if kept.get(att["id"])]
+		if documents:
+			note["attachment"] = documents
+		mochi.account.object.update(account["id"], message["remote"], note)
 
 def remote_delete(chat, message_id, remote):
-	acc = chat_account(chat)
-	if acc and acc["network"] != "fediverse":
-		linked_delete(chat, acc, message_id, remote)
-	elif acc and remote:
-		mochi.account.object.delete(acc["id"], remote)
+	account = chat_account(chat)
+	if account and account["network"] != "fediverse":
+		linked_delete(chat, account, message_id, remote)
+	elif account and remote:
+		mochi.account.object.delete(account["id"], remote)
 
 # --- Direct messages arriving ---
 
@@ -3112,7 +4076,7 @@ def host_of(url):
 	rest = str(url or "").split("://", 1)
 	return rest[1].split("/", 1)[0].lower() if len(rest) == 2 else ""
 
-def direct_addressed(acc, activity, object):
+def direct_addressed(account, activity, object):
 	"""Whether a Note is a direct message to the account: addressed to it and
 	to neither the public nor anyone's followers, nor posted in a community
 	(which names its audience). A ChatMessage always is."""
@@ -3121,22 +4085,22 @@ def direct_addressed(acc, activity, object):
 		for key in ("to", "cc", "bto", "bcc"):
 			addresses += [object_id(x) for x in listed(source.get(key))]
 	if object.get("type") == "ChatMessage":
-		return acc["url"] in addresses
+		return account["url"] in addresses
 	if activity.get("audience") or object.get("audience"):
 		return False
 	for address in addresses:
 		if address in PUBLIC or address.endswith("/followers"):
 			return False
-	return acc["url"] in addresses
+	return account["url"] in addresses
 
-def direct_people(acc, actor, activity, object):
+def direct_people(account, actor, activity, object):
 	"""Who a direct message is between, besides the user: the sender and
 	everyone else it is addressed to."""
 	people = [actor]
 	for source in (activity, object):
 		for key in ("to", "cc"):
 			for address in [object_id(x) for x in listed(source.get(key))]:
-				if remote_ok(address) and address != acc["url"] and address not in people:
+				if remote_ok(address) and address != account["url"] and address not in people:
 					people.append(address)
 	return people[:DIRECT_MAXIMUM]
 
@@ -3163,26 +4127,22 @@ def html_text(html):
 		text = text.replace("\n\n\n", "\n\n")
 	return text.strip()
 
-def direct_accepted(acc, actor):
+def direct_accepted(account, actor):
 	"""Whether a person may start a conversation with the user on the account:
 	anyone where the user's policy is anyone, else someone the account follows."""
 	if (mochi.user.preference.get("chat_policy") or "friends") == "anyone":
 		return True
-	return bool(mochi.account.following(acc["id"], actor=actor))
+	return bool(mochi.account.following(account["id"], actor=actor))
 
 def function_activitypub_receive(context, account, activities):
 	"""The activities core's engine queued for a hosted account: a direct
 	message becomes a message of the conversation it belongs to, made where
 	the person may start one; an edit or deletion of one follows it."""
 	# A community's group account is the forum's, not the person's.
-	acc = mochi.account.get(account)
-	if not acc or not acc.get("hosted") or acc.get("kind") == "group" or acc.get("type") not in CHAT_NETWORKS or not acc.get("url"):
+	account = mochi.account.get(account)
+	if not account or not account.get("hosted") or account.get("kind") == "group" or account.get("type") not in CHAT_NETWORKS or not account.get("url"):
 		return None
-	identity = None
-	for e in mochi.entity.owned() or []:
-		if e.get("class") == "person":
-			identity = e
-			break
+	identity = chat_identity()
 	if not identity:
 		return None
 	for item in activities or []:
@@ -3195,36 +4155,53 @@ def function_activitypub_receive(context, account, activities):
 			continue
 		object = activity.get("object")
 		if kind == "Create" and type(object) == "dict" and object.get("type") in ("Note", "ChatMessage"):
-			direct_received(acc, identity, actor, activity, object)
+			direct_received(account, identity, actor, activity, object)
 		elif kind == "Update" and type(object) == "dict":
 			direct_updated(actor, object)
 		elif kind == "Delete":
 			direct_deleted(actor, object_id(object))
 	return None
 
-def direct_received(acc, identity, actor, activity, object):
+def direct_received(account, identity, actor, activity, object):
 	remote = object_id(object.get("id"))
 	if not remote_ok(remote) or host_of(remote) != host_of(actor) or object_id(object.get("attributedTo")) not in ("", actor):
 		return
-	if not direct_addressed(acc, activity, object) or mochi.db.exists("select 1 from messages where remote=?", remote):
+	if not direct_addressed(account, activity, object) or mochi.db.exists("select 1 from messages where remote=?", remote):
 		return
-	people = direct_people(acc, actor, activity, object)
-	chat = remote_conversation(acc["id"], people)
+	people = direct_people(account, actor, activity, object)
+	chat = remote_conversation(account["id"], people)
 	if not chat:
-		if not direct_accepted(acc, actor):
+		if not direct_accepted(account, actor):
 			mochi.log.info("Chat dropping a direct message from %s: the policy does not take it", actor)
 			return
-		resolved = [remote_resolve(p) or (p, p) for p in people]
-		name = resolved[0][1] if len(resolved) == 1 else ", ".join([r[1] for r in resolved])[:200]
-		if not mochi.text.valid(name, "name"):
-			name = actor[:200]
+		# The sender chooses who else a note is addressed to, so a stream of
+		# notes each to a fresh set of addresses would each make a conversation:
+		# a person starts at most DIRECT_DAILY a day with the user.
+		started = mochi.db.row("select count(distinct m.chat) as chats from members m join chats c on c.id=m.chat where c.account=? and m.member=? and m.joined>?", account["id"], actor, mochi.time.now() - 86400)
+		if started and started["chats"] >= DIRECT_DAILY:
+			mochi.log.info("Chat dropping a direct message from %s: it has started %d conversations today", actor, started["chats"])
+			return
+		# Only the sender is looked up on their network: the others it names
+		# stand under their addresses until they write here themselves, so a
+		# note costs one lookup whoever it names.
+		resolved = [remote_resolve(actor) or (actor, actor)] + [(p, p) for p in people if p != actor]
+		name = resolved[0][1] if len(resolved) == 1 else text_cut(", ".join([r[1] for r in resolved]), 200)
+		if not mochi.text.valid(name, "display"):
+			name = text_cut(actor, 200)
 		kind = "ChatMessage" if object.get("type") == "ChatMessage" else ""
-		chat = mochi.db.row("select * from chats where id=?", remote_chat_make(acc, name, kind, identity["id"], identity.get("name", ""), resolved))
+		chat = mochi.db.row("select * from chats where id=?", remote_chat_make(account, name, kind, identity["id"], identity.get("name", ""), resolved))
 	else:
 		chat = mochi.db.row("select * from chats where id=?", chat["id"])
 	member = mochi.db.row("select member, name from members where chat=? and member=?", chat["id"], actor)
 	if not member:
 		return
+	# A person named by their address when another's note made the
+	# conversation is looked up once they write in it.
+	if member["name"] == actor:
+		found = remote_resolve(actor)
+		if found and found[1] != actor:
+			mochi.db.execute("update members set name=? where chat=? and member=?", found[1], chat["id"], actor)
+			member["name"] = found[1]
 	body = html_text(object.get("content", ""))
 	for attachment in listed(object.get("attachment")):
 		link = object_id(attachment.get("url")) if type(attachment) == "dict" else ""
@@ -3240,12 +4217,11 @@ def direct_received(acc, identity, actor, activity, object):
 	if created > now + 86400 or created < now - 31536000:
 		created = now
 	id = mochi.uid()
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, remote ) values ( ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], actor, member["name"], body, created, remote)
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, remote, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], actor, member["name"], body, created, remote, message_arrival(chat["id"]))
 	if created > (chat.get("updated") or 0):
 		mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
-	chat_ensure_commit_hook()
-	mochi.db.commit.fire("messages", "insert", id)
-	notify("message", chat["id"], mochi.app.label("notifications.title.message"), mochi.app.label("notifications.body.message", author=member["name"], excerpt=body.strip()[:80]), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
+	chat_fire("messages", "insert", id)
+	notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(member["name"], body, 0), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
 
 # The time of an edit to a message last edited at previous: now, or one past
 # previous where that is later, so each edit is newer than the one before.
@@ -3363,6 +4339,49 @@ def chat_schema_warning():
 	those it was sent with, else empty."""
 	column_add("messages", "warning", "text not null default ''")
 
+def chat_schema_history():
+	"""The column and tables a span a member's stream lost is fetched again
+	with, at creation and by the migration alike: when this server learned
+	each member joined, which bounds the history it gives them; the messages
+	each sequence of the user's own stream named, which a member that lost a
+	span of it asks for; and the spans that could not be fetched, which the
+	conversation shows where they were found."""
+	column_add("members", "joined", "integer not null default 0")
+	mochi.db.execute("create table if not exists sent ( chat text not null, sequence integer not null, message text not null default '', primary key ( chat, sequence, message ) )")
+	mochi.db.execute("create table if not exists gaps ( chat text not null, member text not null, created integer not null, primary key ( chat, member, created ) )")
+
+def chat_schema_documents():
+	"""The column of a message's file kept as the document it went as to the
+	fediverse, at creation and by the migration alike: the attachment it is,
+	so an edit uploads again only the files that have none (remote_edit)."""
+	column_add("links", "attachment", "text not null default ''")
+
+def chat_schema_spans():
+	"""The table of the spans members' streams lost that are still to be
+	asked for, at creation and by the migration alike: the sequence the
+	asking has reached, the requests it has made, whether every answer so far
+	was whole, and when it was last asked, which orders the scheduled runs."""
+	mochi.db.execute("create table if not exists spans ( chat text not null, member text not null, first integer not null, last integer not null, next integer not null, requests integer not null default 0, whole integer not null default 1, created integer not null, asked integer not null default 0, primary key ( chat, member, first ) )")
+
+def chat_schema_arrival():
+	"""The columns and table of schema 22, at creation and by the migration
+	alike: each message's place in the order its chat's messages arrived
+	here (message_arrival), and the read watermark in that order; and the
+	members pruned from a chat when their host could not be reached
+	(error_message_timeout), who are told so if they write to it again."""
+	column_add("messages", "arrival", "integer not null default 0")
+	column_add("chat_read", "arrival", "integer not null default 0")
+	mochi.db.execute("create index if not exists messages_arrival on messages( chat, arrival )")
+	mochi.db.execute("create table if not exists pruned ( chat text not null, member text not null, created integer not null, primary key ( chat, member ) )")
+
+def chat_schema_pair():
+	"""The column of schema 23, at creation and by the migration alike:
+	whether a chat is between two people (chat_pair), each side naming it for
+	the other and taking no one else, or a group, whose name is shared and
+	which takes members however few are left in it. Kept from when the chat
+	was made, and travelling with its roster to the other members."""
+	column_add("chats", "pair", "integer not null default 0")
+
 def chat_schema_encryption():
 	"""The column of phase 27, at creation and by the migration alike: the
 	encrypted content a file went as to an XMPP conversation, which a hosted
@@ -3383,15 +4402,15 @@ def reaction_name(emoji):
 
 # --- Accounts ---
 
-def account_network(acc):
+def account_network(account):
 	"""The network an account holds conversations on, or ''."""
-	if not acc:
+	if not account:
 		return ""
-	if acc.get("hosted"):
-		if acc.get("type") in ("matrix", "xmpp"):
-			return acc["type"]
-		return "fediverse" if acc.get("type") in CHAT_NETWORKS and acc.get("url") and acc.get("kind") != "group" else ""
-	return acc.get("type", "") if acc.get("type") in LINKED_NETWORKS else ""
+	if account.get("hosted"):
+		if account.get("type") in ("matrix", "xmpp"):
+			return account["type"]
+		return "fediverse" if account.get("type") in CHAT_NETWORKS and account.get("url") and account.get("kind") != "group" else ""
+	return account.get("type", "") if account.get("type") in LINKED_NETWORKS else ""
 
 def chat_accounts():
 	"""The accounts conversations are had through, each with its network: the
@@ -3399,14 +4418,14 @@ def chat_accounts():
 	Matrix and Mastodon accounts, as enabled."""
 	out = []
 	seen = {}
-	social = [acc for acc in (mochi.account.list("social") or []) if acc.get("type") == "mastodon"]
-	engines = [acc for acc in (mochi.account.list("network") or []) if acc.get("hosted") and acc.get("type") in ("matrix", "xmpp")]
-	for acc in hosted_accounts() + engines + list(mochi.account.list("chat") or []) + social:
-		network = account_network(acc)
-		if network and acc["id"] not in seen and acc.get("enabled", 1) != 0:
-			seen[acc["id"]] = True
-			acc["network"] = network
-			out.append(acc)
+	social = [account for account in (mochi.account.list("social") or []) if account.get("type") == "mastodon"]
+	engines = [account for account in (mochi.account.list("network") or []) if account.get("hosted") and account.get("type") in ("matrix", "xmpp")]
+	for account in hosted_accounts() + engines + list(mochi.account.list("chat") or []) + social:
+		network = account_network(account)
+		if network and account["id"] not in seen and account.get("enabled", 1) != 0:
+			seen[account["id"]] = True
+			account["network"] = network
+			out.append(account)
 	return out
 
 # The provider an existing account on a network is linked through, where it
@@ -3421,9 +4440,9 @@ def networks_offered(names):
 	linkable = [p.get("type") for p in (mochi.account.providers() or []) if p.get("link")]
 	return [n for n in names if n in hosted or LINKED_THROUGH.get(n, n) in linkable]
 
-def account_entry(acc):
+def account_entry(account):
 	"""An account as the client lists it."""
-	return {"id": acc["id"], "identifier": acc.get("identifier", ""), "network": acc["network"]}
+	return {"id": account["id"], "identifier": account.get("identifier", ""), "network": account["network"]}
 
 def chat_identity():
 	"""The user's own identity, for a function core calls with no action."""
@@ -3494,27 +4513,27 @@ def linked_room_address(network, address):
 		return value
 	return None
 
-def linked_self(acc):
+def linked_self(account):
 	"""The account as chat knows its people."""
-	identifier = str(acc.get("identifier", "") or "")
-	if acc.get("network") == "xmpp":
+	identifier = str(account.get("identifier", "") or "")
+	if account.get("network") == "xmpp":
 		return "xmpp:" + identifier.lower()
-	if acc.get("network") == "mastodon":
+	if account.get("network") == "mastodon":
 		return "acct:" + identifier.lstrip("@").lower()
 	return identifier
 
-def linked_chat_make(acc, name, room, me, my_name, people, status="active"):
+def linked_chat_make(account, name, room, me, my_name, people, status="active"):
 	"""Make a conversation on a linked account: the user and the people its
 	members, a room keeping its id."""
 	chat = mochi.uid()
-	mochi.db.execute("insert into chats ( id, name, key, updated, account, kind, room, status ) values ( ?, ?, ?, ?, ?, '', ?, ? )", chat, name[:200], mochi.random.alphanumeric(16), mochi.time.now(), acc["id"], room, status)
+	mochi.db.execute("insert into chats ( id, name, key, updated, account, kind, room, status, pair ) values ( ?, ?, ?, ?, ?, '', ?, ?, ? )", chat, text_cut(name, 200), mochi.random.alphanumeric(16), mochi.time.now(), account["id"], room, status, 1 if not room and len(people) == 1 else 0)
 	mochi.db.execute("insert or ignore into members ( chat, member, name ) values ( ?, ?, ? )", chat, me, my_name)
 	for person in people:
-		mochi.db.execute("insert or ignore into members ( chat, member, name ) values ( ?, ?, ? )", chat, person[0], person[1][:200])
+		mochi.db.execute("insert or ignore into members ( chat, member, name ) values ( ?, ?, ? )", chat, person[0], text_cut(person[1], 200))
 	chats_changed()
 	return mochi.db.row("select * from chats where id=?", chat)
 
-def linked_join(a, acc, address):
+def linked_join(a, account, address):
 	"""Join a room by its address, its conversation readied first. The join
 	brings the occupants' presences at once, each with their role, and
 	linked_member keeps only those of a conversation it finds, so one made
@@ -3533,7 +4552,7 @@ def linked_join(a, acc, address):
 	# The room's conversation, where there is one. A one-to-one conversation
 	# with the address (a person's, or a room once taken for one) is left to
 	# its own messages, and the room readied beside it.
-	held = linked_room_chat(acc, address)
+	held = linked_room_chat(account, address)
 	readied = None
 	left = None
 	present = False
@@ -3545,11 +4564,11 @@ def linked_join(a, acc, address):
 			present = mochi.db.exists("select 1 from members where chat=? and member=?", held["id"], me)
 			linked_rejoin(held, me, my_name)
 	else:
-		readied = mochi.db.row("select * from chats where account=? and room=? and status='joining' order by updated desc limit 1", acc["id"], address)
+		readied = mochi.db.row("select * from chats where account=? and room=? and status='joining' order by updated desc limit 1", account["id"], address)
 		if not readied:
 			readied = {"id": mochi.uid()}
-			mochi.db.execute("insert into chats ( id, name, key, updated, account, kind, room, status ) values ( ?, ?, ?, ?, ?, '', ?, 'joining' )", readied["id"], address[:200], mochi.random.alphanumeric(16), mochi.time.now(), acc["id"], address)
-	joined = mochi.account.room.join(acc["id"], address)
+			mochi.db.execute("insert into chats ( id, name, key, updated, account, kind, room, status ) values ( ?, ?, ?, ?, ?, '', ?, 'joining' )", readied["id"], text_cut(address, 200), mochi.random.alphanumeric(16), mochi.time.now(), account["id"], address)
+	joined = mochi.account.room.join(account["id"], address)
 	if not joined or not joined.get("conversation"):
 		if readied:
 			linked_unready(readied["id"])
@@ -3562,7 +4581,7 @@ def linked_join(a, acc, address):
 		return joined, mochi.db.row("select * from chats where id=?", held["id"])
 	conversation = str(joined["conversation"])
 	name = str(joined.get("name", "") or "")
-	other = linked_room_chat(acc, conversation)
+	other = linked_room_chat(account, conversation)
 	if other and other["id"] != readied["id"]:
 		# Joined under a conversation already here: it takes the members the
 		# join brought.
@@ -3574,10 +4593,10 @@ def linked_join(a, acc, address):
 		return joined, mochi.db.row("select * from chats where id=?", other["id"])
 	if not mochi.db.exists("select 1 from chats where id=?", readied["id"]):
 		# Readied by another attempt that has since failed and undone it.
-		return joined, other or linked_chat_make(acc, name or address, conversation, me, my_name, [])
+		return joined, other or linked_chat_make(account, name or address, conversation, me, my_name, [])
 	mochi.db.execute("update chats set room=?, updated=? where id=?", conversation, mochi.time.now(), readied["id"])
 	if name:
-		mochi.db.execute("update chats set name=? where id=?", name[:200], readied["id"])
+		mochi.db.execute("update chats set name=? where id=?", text_cut(name, 200), readied["id"])
 	linked_rejoin(readied, me, my_name)
 	return joined, mochi.db.row("select * from chats where id=?", readied["id"])
 
@@ -3588,11 +4607,11 @@ def linked_unready(chat):
 		mochi.db.execute("delete from members where chat=?", chat)
 		mochi.db.execute("delete from chats where id=?", chat)
 
-def chat_create_linked(a, acc, name, addresses):
+def chat_create_linked(a, account, name, addresses):
 	"""A conversation on a linked account: a room joined by its address, a
 	one-to-one conversation with one person (the one there is, where there is
 	one), or a new room with several."""
-	network = acc["network"]
+	network = account["network"]
 	me = a.user.identity.id
 	if not addresses:
 		a.error.label(400, "errors.cannot_chat_with_yourself")
@@ -3602,7 +4621,7 @@ def chat_create_linked(a, acc, name, addresses):
 		address = linked_room_address(network, addresses[0])
 		if not address and network == "xmpp":
 			address = linked_person(network, addresses[0])
-		joined, chat = linked_join(a, acc, address) if address else (None, None)
+		joined, chat = linked_join(a, account, address) if address else (None, None)
 		if chat:
 			return {"data": {"id": chat["id"], "name": chat["name"], "members": []}}
 		# A room that would not have the account is no person to talk to.
@@ -3618,7 +4637,7 @@ def chat_create_linked(a, acc, name, addresses):
 		if not person:
 			a.error.label(404, "errors.person_not_found_on_network")
 			return
-		if person != linked_self(acc) and person not in people:
+		if person != linked_self(account) and person not in people:
 			people.append(person)
 	# No one but the account itself: not a conversation.
 	if not people:
@@ -3628,10 +4647,10 @@ def chat_create_linked(a, acc, name, addresses):
 		a.error.label(400, "errors.too_many_members", maximum=DIRECT_MAXIMUM)
 		return
 	if len(people) == 1:
-		existing = remote_conversation(acc["id"], people)
+		existing = remote_conversation(account["id"], people)
 		if existing:
 			return {"data": {"id": existing["id"], "name": existing["name"], "members": []}}
-	elif not mochi.text.valid(name, "name"):
+	elif not mochi.text.valid(name, "display"):
 		a.error.label(400, "errors.invalid_chat_name")
 		return
 	if network == "mastodon":
@@ -3643,9 +4662,9 @@ def chat_create_linked(a, acc, name, addresses):
 				return
 			label = str(found.get("name", "") or "").strip()
 			named.append((person, label if mochi.text.valid(label, "display") else person[5:]))
-		chat = linked_chat_make(acc, named[0][1] if len(named) == 1 else name, "", me, a.user.identity.name, named)
+		chat = linked_chat_make(account, named[0][1] if len(named) == 1 else name, "", me, a.user.identity.name, named)
 		return {"data": {"id": chat["id"], "name": chat["name"], "members": [{"id": p[0], "name": p[1]} for p in named]}}
-	made = mochi.account.room.create(acc["id"], [p[len("xmpp:"):] if network == "xmpp" else p for p in people], name=name if len(people) > 1 else "")
+	made = mochi.account.room.create(account["id"], [p[len("xmpp:"):] if network == "xmpp" else p for p in people], name=name if len(people) > 1 else "")
 	if not made or not made.get("conversation"):
 		a.error.label(404, "errors.person_not_found_on_network")
 		return
@@ -3657,17 +4676,17 @@ def chat_create_linked(a, acc, name, addresses):
 	label = named[0][1] if len(named) == 1 else name
 	# The account's sync may bring the new room before its answer does, and
 	# make the conversation for it first.
-	chat = mochi.db.row("select * from chats where account=? and room=?", acc["id"], room) if room else None
+	chat = mochi.db.row("select * from chats where account=? and room=?", account["id"], room) if room else None
 	if chat:
-		mochi.db.execute("update chats set name=? where id=?", label[:200], chat["id"])
+		mochi.db.execute("update chats set name=? where id=?", text_cut(label, 200), chat["id"])
 		for person in named:
-			mochi.db.execute("insert or ignore into members ( chat, member, name ) values ( ?, ?, ? )", chat["id"], person[0], person[1][:200])
+			mochi.db.execute("insert or ignore into members ( chat, member, name ) values ( ?, ?, ? )", chat["id"], person[0], text_cut(person[1], 200))
 	else:
-		chat = linked_chat_make(acc, label, room, me, a.user.identity.name, named)
+		chat = linked_chat_make(account, label, room, me, a.user.identity.name, named)
 	# A room made for one person is the one-to-one conversation with them.
 	if room and len(named) == 1:
 		mochi.db.execute("update chats set kind='direct' where id=?", chat["id"])
-	return {"data": {"id": chat["id"], "name": label[:200], "members": [{"id": p[0], "name": p[1]} for p in named]}}
+	return {"data": {"id": chat["id"], "name": text_cut(label, 200), "members": [{"id": p[0], "name": p[1]} for p in named]}}
 
 def linked_rejoin(chat, me, my_name):
 	"""A conversation the user left that its network still carries is theirs
@@ -3676,22 +4695,22 @@ def linked_rejoin(chat, me, my_name):
 	mochi.db.execute("insert or ignore into members ( chat, member, name ) values ( ?, ?, ? )", chat["id"], me, my_name)
 	chats_changed()
 
-def linked_find(acc, conversation):
+def linked_find(account, conversation):
 	"""The conversation on an account an id names: a room by its id, else a
 	one-to-one conversation by its person."""
 	conversation = str(conversation or "")
 	if not conversation:
 		return None
-	room = linked_room_chat(acc, conversation)
+	room = linked_room_chat(account, conversation)
 	if room:
 		return room
-	found = remote_conversation(acc["id"], [conversation])
+	found = remote_conversation(account["id"], [conversation])
 	return mochi.db.row("select * from chats where id=?", found["id"]) if found else None
 
-def linked_room_chat(acc, room):
+def linked_room_chat(account, room):
 	"""The conversation on an account for a room by its id, the active one
 	first. One readied for a join still under way is not yet anyone's."""
-	return mochi.db.row("select * from chats where account=? and room=? and status!='joining' order by status='active' desc, updated desc limit 1", acc["id"], room)
+	return mochi.db.row("select * from chats where account=? and room=? and status!='joining' order by status='active' desc, updated desc limit 1", account["id"], room)
 
 def linked_target(chat):
 	"""A conversation's id on its network: a room's, else its one person's."""
@@ -3700,16 +4719,16 @@ def linked_target(chat):
 	people = [m["member"] for m in mochi.db.rows("select member from members where chat=?", chat["id"]) or [] if not mochi.text.valid(m["member"], "entity")]
 	return people[0] if len(people) == 1 else ""
 
-def linked_message_of(acc, remote):
+def linked_message_of(account, remote):
 	"""A message of a conversation on an account by its id on the network, or
 	by one of its further ids."""
 	remote = str(remote or "")
 	if not remote:
 		return None
-	found = mochi.db.row("select m.* from messages m join chats c on c.id=m.chat where c.account=? and m.remote=?", acc["id"], remote)
+	found = mochi.db.row("select m.* from messages m join chats c on c.id=m.chat where c.account=? and m.remote=?", account["id"], remote)
 	if found:
 		return found
-	return mochi.db.row("select m.* from parts p join messages m on m.id=p.message join chats c on c.id=m.chat where c.account=? and p.remote=?", acc["id"], remote)
+	return mochi.db.row("select m.* from parts p join messages m on m.id=p.message join chats c on c.id=m.chat where c.account=? and p.remote=?", account["id"], remote)
 
 def linked_remote(chat_id, message_id):
 	"""The id on the network of a message of a conversation, or ''."""
@@ -3728,10 +4747,10 @@ def linked_local(chat_id, remote):
 		return found
 	return mochi.db.row("select m.id, m.thread from parts p join messages m on m.id=p.message where m.chat=? and p.remote=?", chat_id, remote)
 
-def linked_reference(chat, acc, message_id):
+def linked_reference(chat, account, message_id):
 	"""The id a message is named by on its network when replying or reacting
 	to it: in an XMPP room the id the room gave it, else its own."""
-	if acc["network"] == "xmpp" and chat.get("room") and message_id:
+	if account["network"] == "xmpp" and chat.get("room") and message_id:
 		row = mochi.db.row("select remote from parts where message=? and kind='archive'", message_id)
 		if row:
 			return row["remote"]
@@ -3743,10 +4762,10 @@ def function_linked_receive(context, account, network, events):
 	"""The events a linked account's session heard: messages, their edits and
 	withdrawals, typing, receipts, presence, rooms and their members, and
 	invitations, each in its conversation."""
-	acc = mochi.account.get(account)
-	if not acc or acc.get("type") != network or network not in LINKED_NETWORKS or account_network(acc) != network:
+	account = mochi.account.get(account)
+	if not account or account.get("type") != network or network not in LINKED_NETWORKS or account_network(account) != network:
 		return None
-	acc["network"] = network
+	account["network"] = network
 	identity = chat_identity()
 	if not identity:
 		return None
@@ -3756,44 +4775,44 @@ def function_linked_receive(context, account, network, events):
 		kind = str(event.get("kind", "") or "")
 		if kind == "session":
 			if network in LINKED_CHAT:
-				mochi.account.presence(acc["id"], chat_switch(mochi.user.preference, "presence"))
+				mochi.account.presence(account["id"], chat_switch(mochi.user.preference, "presence"))
 		elif kind == "message":
-			linked_received(acc, identity, event)
+			linked_received(account, identity, event)
 		elif kind == "decrypted":
-			linked_decrypted(acc, identity, event)
+			linked_decrypted(account, identity, event)
 		elif kind == "edit":
-			linked_edited(acc, identity, event)
+			linked_edited(account, identity, event)
 		elif kind == "delete":
-			linked_withdrawn(acc, identity, event)
+			linked_withdrawn(account, identity, event)
 		elif kind == "reaction":
-			linked_reacted(acc, identity, event)
+			linked_reacted(account, identity, event)
 		elif kind == "sent":
-			linked_sent(acc, event)
+			linked_sent(account, event)
 		elif kind == "typing":
-			linked_typing(acc, event)
+			linked_typing(account, event)
 		elif kind == "receipt":
-			linked_receipt(acc, event)
+			linked_receipt(account, event)
 		elif kind == "presence":
-			linked_presence(acc, event)
+			linked_presence(account, event)
 		elif kind == "room":
-			linked_room(acc, identity, event)
+			linked_room(account, identity, event)
 		elif kind == "member":
-			linked_member(acc, event)
+			linked_member(account, event)
 		elif kind == "invite":
-			linked_invite(acc, identity, event)
+			linked_invite(account, identity, event)
 		elif kind == "named":
-			linked_named(acc, event)
+			linked_named(account, event)
 		elif kind == "verification":
-			linked_verification(acc, event)
+			linked_verification(account, event)
 	return None
 
 def function_linked_accept(context, account, network, person):
 	"""Whether someone on another network may write to one of the user's
 	hosted accounts, which core's engine asks before taking a message from
 	someone not among the account's contacts: chat's acceptance rule."""
-	acc = mochi.account.get(account)
+	account = mochi.account.get(account)
 	identity = chat_identity()
-	if not acc or not acc.get("hosted") or account_network(acc) != network or not identity:
+	if not account or not account.get("hosted") or account_network(account) != network or not identity:
 		return False
 	return invite_accepted(mochi.user.preference, identity["id"], str(person or ""))
 
@@ -3807,15 +4826,15 @@ def function_linked_archive(context, account, network, conversation, start, end,
 	its text as it stands, when, the message it replies to, its encrypted
 	content and its files; with whether more lie beyond the page and whether
 	the message named was found. A withdrawn message is left out."""
-	acc = mochi.account.get(account)
+	account = mochi.account.get(account)
 	identity = chat_identity()
-	if not acc or not acc.get("hosted") or account_network(acc) != "xmpp" or network != "xmpp" or not identity:
+	if not account or not account.get("hosted") or account_network(account) != "xmpp" or network != "xmpp" or not identity:
 		return None
 	me = identity["id"]
 	maximum = min(maximum, 250) if type(maximum) == "int" and maximum >= 0 else 50
 	person = linked_person("xmpp", conversation) if conversation else None
 	chats = {}
-	for c in mochi.db.rows("select id from chats where account=? and room=''", acc["id"]) or []:
+	for c in mochi.db.rows("select id from chats where account=? and room=''", account["id"]) or []:
 		others = [m["member"] for m in mochi.db.rows("select member from members where chat=? and member!=?", c["id"], me) or []]
 		if len(others) == 1 and (not person or others[0] == person):
 			chats[c["id"]] = others[0]
@@ -3862,16 +4881,16 @@ def linked_archive_entry(person, me, message):
 
 def linked_name(value, fallback):
 	"""A name an event gives, where it is one to show."""
-	name = str(value or "").strip()[:200]
-	return name if name and mochi.text.valid(name, "display") else str(fallback)[:200]
+	name = text_cut(str(value or "").strip(), 200)
+	return name if name and mochi.text.valid(name, "display") else text_cut(str(fallback), 200)
 
-def linked_body(acc, chat, event):
+def linked_body(account, chat, event):
 	"""A message's text: a Mastodon status's HTML as text, without the
 	mentions of the conversation's people it begins with."""
-	if acc["network"] != "mastodon":
+	if account["network"] != "mastodon":
 		return str(event.get("body", "") or "")
 	text = html_text(event.get("html", ""))
-	people = ["@" + m["member"][len("acct:"):] for m in mochi.db.rows("select member from members where chat=?", chat["id"]) or [] if m["member"].startswith("acct:")] + ["@" + linked_self(acc)[len("acct:"):]]
+	people = ["@" + m["member"][len("acct:"):] for m in mochi.db.rows("select member from members where chat=?", chat["id"]) or [] if m["member"].startswith("acct:")] + ["@" + linked_self(account)[len("acct:"):]]
 	short = [p.split("@")[1] for p in people if p.count("@") == 2]
 	for _ in range(DIRECT_MAXIMUM + 1):
 		words = text.split(" ", 1)
@@ -3890,12 +4909,12 @@ def linked_warning(event):
 	warning = str(event.get("warning", "") or "")
 	return warning if warning in WARNINGS else ""
 
-def linked_received(acc, identity, event):
+def linked_received(account, identity, event):
 	"""A message: kept in its conversation, which is made where it is new, and
 	the user told; one the user sent from elsewhere is theirs."""
-	network = acc["network"]
+	network = account["network"]
 	remote = str(event.get("id", "") or "")[:REMOTE_MAXIMUM]
-	if not remote or linked_message_of(acc, remote):
+	if not remote or linked_message_of(account, remote):
 		return
 	own = event.get("own") == True
 	sender = str(event.get("from", "") or "")[:REMOTE_MAXIMUM]
@@ -3904,26 +4923,26 @@ def linked_received(acc, identity, event):
 		people = []
 		for p in listed(event.get("people")):
 			person = linked_person("mastodon", str(p))
-			if person and person != linked_self(acc) and person not in people:
+			if person and person != linked_self(account) and person not in people:
 				people.append(person)
 		people = people[:DIRECT_MAXIMUM]
 		if not people:
 			return
-		found = remote_conversation(acc["id"], people)
+		found = remote_conversation(account["id"], people)
 		chat = mochi.db.row("select * from chats where id=?", found["id"]) if found else None
 		if not chat:
 			named = [(p, linked_name(event.get("name"), p[5:]) if p == sender else p[5:]) for p in people]
-			chat = linked_chat_make(acc, named[0][1] if len(named) == 1 else ", ".join([n[1] for n in named]), "", me, identity.get("name", ""), named)
+			chat = linked_chat_make(account, named[0][1] if len(named) == 1 else ", ".join([n[1] for n in named]), "", me, identity.get("name", ""), named)
 	else:
 		conversation = str(event.get("conversation", "") or "")[:REMOTE_MAXIMUM]
 		if not conversation:
 			return
-		chat = linked_find(acc, conversation)
+		chat = linked_find(account, conversation)
 		if not chat:
 			if network == "matrix" or event.get("room") == True:
-				chat = linked_chat_make(acc, linked_name(event.get("name"), conversation), conversation, me, identity.get("name", ""), [])
+				chat = linked_chat_make(account, linked_name(event.get("name"), conversation), conversation, me, identity.get("name", ""), [])
 			else:
-				chat = linked_chat_make(acc, linked_name(event.get("name"), conversation[len("xmpp:"):]), "", me, identity.get("name", ""), [(conversation, linked_name(event.get("name"), conversation[len("xmpp:"):]))])
+				chat = linked_chat_make(account, linked_name(event.get("name"), conversation[len("xmpp:"):]), "", me, identity.get("name", ""), [(conversation, linked_name(event.get("name"), conversation[len("xmpp:"):]))])
 	if chat["status"] == "invited":
 		return
 	if chat["status"] != "active":
@@ -3943,7 +4962,7 @@ def linked_received(acc, identity, event):
 	sealed = 1 if encrypted else 0
 	if encrypted and network == "xmpp":
 		sealed = {"before": 2, "excluded": 3, "changed": 4, "distrusted": 5}.get(event.get("unreadable"), 1)
-	body = message_cut(linked_body(acc, chat, event))
+	body = message_cut(linked_body(account, chat, event))
 	if body and not mochi.text.valid(body, "text"):
 		return
 	created = event.get("created", 0)
@@ -3958,7 +4977,7 @@ def linked_received(acc, identity, event):
 			return
 	id = mochi.uid()
 	files = [f for f in listed(event.get("files")) if type(f) == "dict"][:FILES_MAXIMUM]
-	body = linked_fetched(acc, chat, id, remote, files, body)
+	body = linked_fetched(account, chat, id, remote, files, body)
 	if not body and not files and not encrypted:
 		return
 	thread = ""
@@ -3971,7 +4990,7 @@ def linked_received(acc, identity, event):
 	payload = str(event.get("payload", "") or "") if encrypted and network == "xmpp" else ""
 	if len(payload) > PAYLOAD_MAXIMUM:
 		payload = ""
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, remote, encrypted, thread, payload, warning ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, name, body, created, reply["id"] if reply else None, remote, sealed, thread, payload, linked_warning(event))
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, remote, encrypted, thread, payload, warning, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, name, body, created, reply["id"] if reply else None, remote, sealed, thread, payload, linked_warning(event), message_arrival(chat["id"]))
 	if network == "xmpp":
 		for f in files:
 			link = str(f.get("url", "") or "")
@@ -3986,16 +5005,15 @@ def linked_received(acc, identity, event):
 	# conversation is encrypted while their latest message is.
 	if network == "xmpp" and not chat.get("room") and not own and bool(chat.get("encrypted")) != encrypted:
 		mochi.db.execute("update chats set encrypted=? where id=?", 1 if encrypted else 0, chat["id"])
-	chat_ensure_commit_hook()
-	mochi.db.commit.fire("messages", "insert", id)
+	chat_fire("messages", "insert", id)
 	# History from before the account's device was made, which can never be
 	# read here, is not news.
 	if not own and sealed != 2:
 		# A message whose keys have not yet come has no text to show.
-		excerpt = body.strip()[:80] if body or files else mochi.app.label("messages.encrypted")
-		notify("message", chat["id"], mochi.app.label("notifications.title.message"), mochi.app.label("notifications.body.message", author=name, excerpt=excerpt), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
+		kept = len(attachment_list("chat/" + chat["id"] + "/" + id, chat["id"]) or [])
+		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, kept, sealed=not body and not files), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
 
-def linked_fetched(acc, chat, id, remote, files, body):
+def linked_fetched(account, chat, id, remote, files, body):
 	"""The files a message came with, fetched through the account and kept as
 	the message's attachments; the address of one that could not be is added
 	to its text, which is answered. The message is named by its id on the
@@ -4005,18 +5023,18 @@ def linked_fetched(acc, chat, id, remote, files, body):
 		link = str(f.get("url", "") or "")
 		if not remote_ok(link):
 			continue
-		fetched = mochi.account.media(acc["id"], link, event=remote)
+		fetched = mochi.account.media(account["id"], link, event=remote)
 		kept = None
 		if fetched and fetched.get("status") == 200 and fetched.get("data"):
-			kept = attachment_create(object, str(f.get("name", "") or "file")[:200], fetched["data"], content_type=str(fetched.get("type", "") or f.get("type", "") or "").split(";")[0], description=str(f.get("description", "") or "")[:1000])
+			kept = attachment_create(object, text_cut(str(f.get("name", "") or "file"), 200), fetched["data"], content_type=str(fetched.get("type", "") or f.get("type", "") or "").split(";")[0], description=text_cut(str(f.get("description", "") or ""), 1000))
 		if not kept:
 			body = message_cut((body + "\n" + link).strip())
 	return body
 
-def linked_decrypted(acc, identity, event):
+def linked_decrypted(account, identity, event):
 	"""A message that came encrypted before its keys did, now that they have
 	come: its text and its files, where it is still waiting for them."""
-	message = linked_message_of(acc, event.get("id"))
+	message = linked_message_of(account, event.get("id"))
 	if not message or not message.get("encrypted") or message["body"] or mochi.db.exists("select 1 from deletions where message=?", message["id"]):
 		return
 	if mochi.db.exists("select 1 from attachments where object=?", "chat/" + message["chat"] + "/" + message["id"]):
@@ -4024,18 +5042,18 @@ def linked_decrypted(acc, identity, event):
 	chat = mochi.db.row("select * from chats where id=?", message["chat"])
 	if not chat:
 		return
-	body = message_cut(linked_body(acc, chat, event))
+	body = message_cut(linked_body(account, chat, event))
 	if body and not mochi.text.valid(body, "text"):
 		return
 	files = [f for f in listed(event.get("files")) if type(f) == "dict"][:FILES_MAXIMUM]
-	body = linked_fetched(acc, chat, message["id"], message["remote"], files, body)
+	body = linked_fetched(account, chat, message["id"], message["remote"], files, body)
 	if not body and not files:
 		return
 	mochi.db.execute("update messages set body=?, warning=? where id=?", body, linked_warning(event), message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
-def linked_verification(acc, event):
+def linked_verification(account, event):
 	"""A Matrix account's emoji verification changed, as core tells it: the
 	user's open pages are told to read the verifications again, rather than
 	asking every few seconds. A frame of its own, like typing, since chat
@@ -4044,26 +5062,26 @@ def linked_verification(acc, event):
 	phase = str(event.get("phase", "") or "")
 	if not flow or phase not in ("requested", "ready", "compare", "confirmed", "done", "cancelled"):
 		return
-	chat_websocket(USER_KEY, {"event": "verification", "account": acc["id"], "flow": flow, "phase": phase})
+	chat_websocket(USER_KEY, {"event": "verification", "account": account["id"], "flow": flow, "phase": phase})
 
 def linked_sender(identity, event):
 	"""Who an event says acted: the user where it was them."""
 	return identity["id"] if event.get("own") == True else str(event.get("from", "") or "")
 
-def linked_edited(acc, identity, event):
+def linked_edited(account, identity, event):
 	"""A new version of a message, from whoever sent it. An XMPP message that
 	came encrypted is changed only by a version that came encrypted too: one
 	in the clear is anyone's on the way. Core says how each came."""
-	message = linked_message_of(acc, event.get("id"))
+	message = linked_message_of(account, event.get("id"))
 	if not message or mochi.db.exists("select 1 from deletions where message=?", message["id"]):
 		return
 	sender = linked_sender(identity, event)
 	if sender and message["member"] != sender:
 		return
-	if acc["network"] == "xmpp" and message.get("encrypted") and event.get("encrypted") == False:
+	if account["network"] == "xmpp" and message.get("encrypted") and event.get("encrypted") == False:
 		return
 	chat = mochi.db.row("select * from chats where id=?", message["chat"])
-	body = message_cut(linked_body(acc, chat, event))
+	body = message_cut(linked_body(account, chat, event))
 	if not body or not mochi.text.valid(body, "text") or body == message["body"]:
 		return
 	# The warning is the new version's: the text shown is the one it came
@@ -4072,17 +5090,17 @@ def linked_edited(acc, identity, event):
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
-def linked_withdrawn(acc, identity, event):
+def linked_withdrawn(account, identity, event):
 	"""A message withdrawn: by whoever sent it, or in a room by the room's
 	moderation, which core marks (moderated) where the room said so from its
 	own address, or on Matrix where the room's rules allowed its sender; or a
 	reaction withdrawn, by the id it has on Matrix."""
 	remote = str(event.get("id", "") or "")
-	reacted = mochi.db.row("select r.chat, r.message, r.member from reactions r join chats c on c.id=r.chat where c.account=? and r.remote=?", acc["id"], remote) if remote else None
+	reacted = mochi.db.row("select r.chat, r.message, r.member from reactions r join chats c on c.id=r.chat where c.account=? and r.remote=?", account["id"], remote) if remote else None
 	if reacted:
 		message_reaction_set(reacted["chat"], reacted["message"], reacted["member"], "", None)
 		return
-	message = linked_message_of(acc, event.get("id"))
+	message = linked_message_of(account, event.get("id"))
 	if not message:
 		return
 	chat = mochi.db.row("select * from chats where id=?", message["chat"])
@@ -4101,11 +5119,11 @@ def linked_withdrawn(acc, identity, event):
 		return
 	message_delete_apply(message["chat"], message["id"], sender or message["member"], mochi.time.now())
 
-def linked_reacted(acc, identity, event):
+def linked_reacted(account, identity, event):
 	"""A reaction to a message: kept as one of chat's with the id it has on its
 	network. A reaction chat has no name for is passed over; on XMPP, where a
 	person's reactions to a message come whole, none withdraws theirs."""
-	message = linked_message_of(acc, event.get("id"))
+	message = linked_message_of(account, event.get("id"))
 	given = str(event.get("reaction", "") or "")
 	reaction = reaction_name(given)
 	if not message:
@@ -4114,7 +5132,7 @@ def linked_reacted(acc, identity, event):
 	row = mochi.db.row("select name from members where chat=? and member=?", message["chat"], member)
 	if not row:
 		return
-	if not given and acc["network"] == "xmpp":
+	if not given and account["network"] == "xmpp":
 		message_reaction_set(message["chat"], message["id"], member, row["name"], None)
 		return
 	if not reaction:
@@ -4122,11 +5140,11 @@ def linked_reacted(acc, identity, event):
 	if message_reaction_set(message["chat"], message["id"], member, row["name"], reaction):
 		mochi.db.execute("update reactions set remote=? where chat=? and message=? and member=?", str(event.get("event", "") or "")[:REMOTE_MAXIMUM], message["chat"], message["id"], member)
 
-def linked_sent(acc, event):
+def linked_sent(account, event):
 	"""The id a room gave a message the user sent, by which the room knows it.
 	The room's copy can come back before the send has kept the message's own
 	id, so the message is also found by the key chat sent it under."""
-	chat = linked_find(acc, event.get("conversation"))
+	chat = linked_find(account, event.get("conversation"))
 	archive = str(event.get("archive", "") or "")[:REMOTE_MAXIMUM]
 	if not chat or not archive:
 		return
@@ -4144,48 +5162,47 @@ def linked_keyed(chat_id, remote):
 		return None
 	return mochi.db.row("select id, thread from messages where chat=? and id=?", chat_id, keyed[1])
 
-def linked_typing(acc, event):
+def linked_typing(account, event):
 	"""Someone typing in a conversation, or stopped: shown on its open tabs."""
-	chat = linked_find(acc, event.get("conversation"))
+	chat = linked_find(account, event.get("conversation"))
 	member = str(event.get("from", "") or "")
 	if not chat_active(chat) or not member:
 		return
 	row = mochi.db.row("select name from members where chat=? and member=?", chat["id"], member)
 	chat_websocket(chat["key"], {"event": "typing", "member": member, "name": row["name"] if row else member, "at": mochi.time.now(), "typing": event.get("typing") != False, "held": TYPING_HELD})
 
-def linked_receipt(acc, event):
+def linked_receipt(account, event):
 	"""How far a member has received or read a conversation, by the message
 	they name."""
-	chat = linked_find(acc, event.get("conversation"))
+	chat = linked_find(account, event.get("conversation"))
 	member = str(event.get("from", "") or "")
 	if not chat_active(chat) or not member:
 		return
-	message = linked_message_of(acc, event.get("id"))
+	message = linked_message_of(account, event.get("id"))
 	if not message or message["chat"] != chat["id"]:
 		return
 	at = message["created"]
 	displayed = at if event.get("displayed") == True else 0
 	mochi.db.execute("insert into receipts ( chat, member, delivered, displayed ) values ( ?, ?, ?, ? ) on conflict ( chat, member ) do update set delivered=max(delivered, excluded.delivered), displayed=max(displayed, excluded.displayed)", chat["id"], member, at, displayed)
-	row = mochi.db.row("select delivered, displayed from receipts where chat=? and member=?", chat["id"], member)
-	chat_websocket(chat["key"], {"event": "receipt", "member": member, "delivered": row["delivered"], "displayed": row["displayed"]})
+	chat_fire("receipts", "update", chat["id"] + "/" + member)
 
-def linked_presence(acc, event):
+def linked_presence(account, event):
 	"""The presence someone on the account's network shows, kept for the
 	conversations with them."""
 	member = str(event.get("from", "") or "")[:REMOTE_MAXIMUM]
 	status = str(event.get("status", "") or "")
 	if not member or status not in ("online", "away", "busy", "offline"):
 		return
-	message = str(event.get("message", "") or "")[:200]
-	mochi.db.execute("insert into presence ( account, member, status, message, seen ) values ( ?, ?, ?, ?, ? ) on conflict ( account, member ) do update set status=excluded.status, message=excluded.message, seen=excluded.seen", acc["id"], member, status, message, mochi.time.now())
+	message = text_cut(str(event.get("message", "") or ""), 200)
+	mochi.db.execute("insert into presence ( account, member, status, message, seen ) values ( ?, ?, ?, ?, ? ) on conflict ( account, member ) do update set status=excluded.status, message=excluded.message, seen=excluded.seen", account["id"], member, status, message, mochi.time.now())
 
-def linked_room(acc, identity, event):
+def linked_room(account, identity, event):
 	"""What a sync says of a room: made where it is new and named as other
 	clients name it, renamed, marked encrypted, joined, or left."""
 	conversation = str(event.get("conversation", "") or "")[:REMOTE_MAXIMUM]
 	if not conversation:
 		return
-	chat = mochi.db.row("select * from chats where account=? and room=? order by status='active' desc, updated desc limit 1", acc["id"], conversation)
+	chat = mochi.db.row("select * from chats where account=? and room=? order by status='active' desc, updated desc limit 1", account["id"], conversation)
 	me = identity["id"]
 	if event.get("left") == True:
 		if chat and chat["status"] == "invited":
@@ -4193,29 +5210,29 @@ def linked_room(acc, identity, event):
 		elif chat and chat["status"] == "active":
 			mochi.db.execute("delete from members where chat=? and member=?", chat["id"], me)
 			mochi.db.execute("update chats set status='left', updated=? where id=?", mochi.time.now(), chat["id"])
-			chat_websocket(chat["key"], {"event": "leave", "member": me})
+			chat_fire("members", "leave", chat["id"] + "/" + me)
 		return
 	heroes = [h for h in listed(event.get("heroes")) if type(h) == "dict" and h.get("id")]
 	name = str(event.get("name", "") or "").strip()
 	if not name and heroes:
 		name = ", ".join([linked_name(h.get("name"), h["id"]) for h in heroes])
 	if not chat:
-		chat = linked_chat_make(acc, linked_name(name, conversation), conversation, me, identity.get("name", ""), [(str(h["id"]), linked_name(h.get("name"), h["id"])) for h in heroes])
+		chat = linked_chat_make(account, linked_name(name, conversation), conversation, me, identity.get("name", ""), [(str(h["id"]), linked_name(h.get("name"), h["id"])) for h in heroes])
 	elif chat["status"] != "active":
 		linked_rejoin(chat, me, identity.get("name", ""))
-	if name and event.get("name") and name[:200] != chat["name"]:
-		mochi.db.execute("update chats set name=? where id=?", name[:200], chat["id"])
-		chat_websocket(chat["key"], {"event": "rename", "name": name[:200]})
+	if name and event.get("name") and text_cut(name, 200) != chat["name"]:
+		mochi.db.execute("update chats set name=? where id=?", text_cut(name, 200), chat["id"])
+		chat_fire("chats", "rename", chat["id"])
 	if event.get("encrypted") == True and not chat.get("encrypted"):
 		mochi.db.execute("update chats set encrypted=1 where id=?", chat["id"])
 	# A room its network marks one-to-one is the conversation with its person.
 	if event.get("direct") == True and chat.get("kind") != "direct":
 		mochi.db.execute("update chats set kind='direct' where id=?", chat["id"])
 
-def linked_member(acc, event):
+def linked_member(account, event):
 	"""Someone joining or leaving a room, with the role they have there: kept
 	in its conversation, or in the one readied while the account joins it."""
-	chat = mochi.db.row("select * from chats where account=? and room=? and status in ('active', 'joining') order by status='active' desc, updated desc limit 1", acc["id"], str(event.get("conversation", "") or ""))
+	chat = mochi.db.row("select * from chats where account=? and room=? and status in ('active', 'joining') order by status='active' desc, updated desc limit 1", account["id"], str(event.get("conversation", "") or ""))
 	member = str(event.get("id", "") or "")[:REMOTE_MAXIMUM]
 	if not chat or not member or mochi.text.valid(member, "entity"):
 		return
@@ -4237,30 +5254,30 @@ def linked_role(event):
 		return role
 	return ""
 
-def linked_invite(acc, identity, event):
+def linked_invite(account, identity, event):
 	"""An invitation to a room: a conversation waiting for the user, who is
 	told."""
 	conversation = str(event.get("conversation", "") or "")[:REMOTE_MAXIMUM]
 	inviter = str(event.get("from", "") or "")[:REMOTE_MAXIMUM]
 	if not conversation or not inviter:
 		return
-	if mochi.db.exists("select 1 from chats where account=? and room=? and status in ('active', 'invited')", acc["id"], conversation):
+	if mochi.db.exists("select 1 from chats where account=? and room=? and status in ('active', 'invited')", account["id"], conversation):
 		return
 	# A hosted account's invitations are Mochi's to police: chat's policy
 	# applies, and one from someone the user does not know is passed over
 	# unseen (phase 24). One core marks as a friend's, sent from the friend's
 	# account on this server, is from someone the user knows. A linked
 	# account's server polices its own.
-	if acc.get("hosted") and event.get("friend") != True and not invite_accepted(mochi.user.preference, identity["id"], inviter):
+	if account.get("hosted") and event.get("friend") != True and not invite_accepted(mochi.user.preference, identity["id"], inviter):
 		return
 	name = linked_name(event.get("name"), conversation)
-	chat = linked_chat_make(acc, name, conversation, identity["id"], identity.get("name", ""), [(inviter, inviter)], status="invited")
+	chat = linked_chat_make(account, name, conversation, identity["id"], identity.get("name", ""), [(inviter, inviter)], status="invited")
 	# An invitation to a one-to-one room, which accepting marks as one.
 	if event.get("direct") == True:
 		mochi.db.execute("update chats set kind='direct' where id=?", chat["id"])
-	notify("invite", chat["id"], mochi.app.label("notifications.title.invite"), mochi.app.label("notifications.body.invite", name=name), "/chat/" + chat["id"], name, event_id="invite:" + acc["id"] + ":" + conversation)
+	notify("invite", chat["id"], mochi.app.label("notifications.title.invite"), mochi.app.label("notifications.body.invite", name=name), "/chat/" + chat["id"], name, event_id="invite:" + account["id"] + ":" + conversation)
 
-def linked_named(acc, event):
+def linked_named(account, event):
 	"""The name a room gave once asked, which its invitation, delivered
 	without waiting for it, did not carry: the invitation still waiting for
 	the user takes it."""
@@ -4268,12 +5285,11 @@ def linked_named(acc, event):
 	name = linked_name(event.get("name"), "")
 	if not conversation or not name:
 		return
-	chat = mochi.db.row("select * from chats where account=? and room=? and status='invited'", acc["id"], conversation)
+	chat = mochi.db.row("select * from chats where account=? and room=? and status='invited'", account["id"], conversation)
 	if not chat or name == chat["name"]:
 		return
 	mochi.db.execute("update chats set name=? where id=?", name, chat["id"])
-	chat_websocket(chat["key"], {"event": "rename", "name": name})
-	chats_changed()
+	chat_fire("chats", "rename", chat["id"])
 
 # --- What goes out ---
 
@@ -4281,7 +5297,7 @@ def linked_mentions(chat):
 	"""A Mastodon conversation's people as a status names them."""
 	return " ".join(["@" + m["member"][len("acct:"):] for m in mochi.db.rows("select member from members where chat=?", chat["id"]) or [] if m["member"].startswith("acct:")])
 
-def mastodon_send(chat, acc, message, attachments, unsent=None):
+def mastodon_send(chat, account, message, attachments, unsent=None):
 	"""A message of a Mastodon conversation, as a direct status naming its
 	people, in reply to the conversation's latest."""
 	mentions = linked_mentions(chat)
@@ -4290,7 +5306,7 @@ def mastodon_send(chat, acc, message, attachments, unsent=None):
 	media = []
 	for att in attachments or []:
 		data = mochi.file.read(attachment_filename(att["id"], att["name"]), mochi.file.maximum())
-		uploaded = mochi.account.upload(acc["id"], data, str(att.get("type", "") or att.get("content_type", "") or ""), name=att["name"], description=att.get("caption", "")) if data != None else None
+		uploaded = mochi.account.upload(account["id"], data, str(att.get("type", "") or att.get("content_type", "") or ""), name=att["name"], description=att.get("caption", "")) if data != None else None
 		if uploaded and uploaded.get("id"):
 			media.append(str(uploaded["id"]))
 		elif unsent != None:
@@ -4301,13 +5317,13 @@ def mastodon_send(chat, acc, message, attachments, unsent=None):
 		status["in_reply_to_id"] = before["remote"]
 	if media:
 		status["media_ids"] = media
-	result = mochi.account.object.create(acc["id"], status, key="chat|" + message["id"])
+	result = mochi.account.object.create(account["id"], status, key="chat|" + message["id"])
 	if not result or not result.get("id"):
 		return False
 	mochi.db.execute("update messages set remote=? where id=?", str(result["id"]), message["id"])
 	return True
 
-def linked_send(chat, acc, message, attachments, unsent=None, unencrypted=False, refused=None):
+def linked_send(chat, account, message, attachments, unsent=None, unencrypted=False, refused=None):
 	"""A message of an XMPP or Matrix conversation: its text, then each file
 	as one more message, the first kept as the message's id there and the
 	rest as its further ids. An XMPP conversation that was encrypted and can
@@ -4317,11 +5333,11 @@ def linked_send(chat, acc, message, attachments, unsent=None, unencrypted=False,
 	target = linked_target(chat)
 	if not target:
 		return False
-	clear = unencrypted and acc["network"] == "xmpp"
+	clear = unencrypted and account["network"] == "xmpp"
 	sent = ""
 	if message["body"]:
 		object = {"conversation": target, "content": message["body"]}
-		reply = linked_reference(chat, acc, message.get("reply"))
+		reply = linked_reference(chat, account, message.get("reply"))
 		if reply:
 			object["reply"] = reply
 		thread = linked_remote(chat["id"], message.get("thread"))
@@ -4329,12 +5345,13 @@ def linked_send(chat, acc, message, attachments, unsent=None, unencrypted=False,
 			object["thread"] = thread
 		if clear:
 			object["unencrypted"] = True
-		result = mochi.account.object.create(acc["id"], object, key="chat|" + message["id"])
+		result = mochi.account.object.create(account["id"], object, key="chat|" + message["id"])
 		if result and result.get("refused") == "unencrypted" and refused != None:
 			refused.append("unencrypted")
 		if not result or not result.get("id"):
 			return False
 		sent = str(result["id"])
+		development_hold("archive")
 		linked_archived(message["id"], result, sent)
 		# What it went encrypted as, for a hosted XMPP account's archive.
 		if result.get("payload"):
@@ -4343,7 +5360,7 @@ def linked_send(chat, acc, message, attachments, unsent=None, unencrypted=False,
 		data = mochi.file.read(attachment_filename(att["id"], att["name"]), mochi.file.maximum())
 		# A file for an encrypted conversation is uploaded encrypted, unless
 		# the user chose to send it unencrypted.
-		uploaded = mochi.account.upload(acc["id"], data, str(att.get("type", "") or att.get("content_type", "") or ""), name=att["name"], conversation="" if clear else target) if data != None else None
+		uploaded = mochi.account.upload(account["id"], data, str(att.get("type", "") or att.get("content_type", "") or ""), name=att["name"], conversation="" if clear else target) if data != None else None
 		if not uploaded or uploaded.get("error"):
 			if unsent != None:
 				unsent.append(unsent_entry(att, uploaded))
@@ -4351,7 +5368,7 @@ def linked_send(chat, acc, message, attachments, unsent=None, unencrypted=False,
 		object = {"conversation": target, "file": uploaded}
 		if clear:
 			object["unencrypted"] = True
-		result = mochi.account.object.create(acc["id"], object, key="chat|" + message["id"] + "|" + att["id"]) if uploaded else None
+		result = mochi.account.object.create(account["id"], object, key="chat|" + message["id"] + "|" + att["id"]) if uploaded else None
 		if result and result.get("refused") == "unencrypted" and refused != None and not sent:
 			refused.append("unencrypted")
 		if not result or not result.get("id"):
@@ -4365,7 +5382,7 @@ def linked_send(chat, acc, message, attachments, unsent=None, unencrypted=False,
 			linked_archived(message["id"], result, sent)
 		# The file's address, and what it went encrypted as, for a hosted
 		# XMPP account's archive (phases 26 and 27).
-		if acc["network"] == "xmpp" and uploaded.get("url"):
+		if account["network"] == "xmpp" and uploaded.get("url"):
 			mochi.db.execute("insert or ignore into links ( message, remote, url, payload ) values ( ?, ?, ?, ? )", message["id"], str(result["id"]), str(uploaded["url"])[:REMOTE_MAXIMUM], str(result.get("payload", "") or "")[:PAYLOAD_MAXIMUM])
 	if not sent:
 		return False
@@ -4393,13 +5410,13 @@ def encryption_chat(a):
 		return None, None
 	if not chat_write_allowed(a, chat):
 		return None, None
-	acc = mochi.account.get(chat["account"]) if chat.get("account") else None
-	network = account_network(acc)
+	account = mochi.account.get(chat["account"]) if chat.get("account") else None
+	network = account_network(account)
 	if network not in ("matrix", "xmpp"):
 		a.error.label(400, "errors.encryption_unavailable")
 		return None, None
-	acc["network"] = network
-	return chat, acc
+	account["network"] = network
+	return chat, account
 
 def encryption_person(chat, person):
 	"""Whether someone is one of a conversation's people on its network."""
@@ -4407,33 +5424,33 @@ def encryption_person(chat, person):
 
 def action_encryption(a):
 	"""The account's device and the conversation's people on its network."""
-	chat, acc = encryption_chat(a)
+	chat, account = encryption_chat(a)
 	if not chat:
 		return
-	status = mochi.account.encryption.status(acc["id"])
+	status = mochi.account.encryption.status(account["id"])
 	people = [{"id": m["member"], "name": m["name"]} for m in mochi.db.rows("select member, name from members where chat=?", chat["id"]) or [] if not mochi.text.valid(m["member"], "entity")]
-	return {"data": {"account": acc["id"], "status": status, "people": people}}
+	return {"data": {"account": account["id"], "status": status, "people": people}}
 
 def action_encryption_devices(a):
 	"""A person's devices: one of the conversation's, or the user's own."""
-	chat, acc = encryption_chat(a)
+	chat, account = encryption_chat(a)
 	if not chat:
 		return
 	person = a.input("person", "")
-	status = mochi.account.encryption.status(acc["id"])
+	status = mochi.account.encryption.status(account["id"])
 	own = person == status.get("address") or person == "xmpp:" + str(status.get("address", ""))
 	if not own and not encryption_person(chat, person):
 		a.error.label(404, "errors.member_not_found_in_this_chat")
 		return
-	return {"data": {"devices": mochi.account.encryption.devices(acc["id"], person) or []}}
+	return {"data": {"devices": mochi.account.encryption.devices(account["id"], person) or []}}
 
 def action_encryption_trust(a):
 	"""The user's word on a device of someone's."""
-	chat, acc = encryption_chat(a)
+	chat, account = encryption_chat(a)
 	if not chat:
 		return
 	person = a.input("person", "")
-	status = mochi.account.encryption.status(acc["id"])
+	status = mochi.account.encryption.status(account["id"])
 	own = person == status.get("address") or person == "xmpp:" + str(status.get("address", ""))
 	if not own and not encryption_person(chat, person):
 		a.error.label(404, "errors.member_not_found_in_this_chat")
@@ -4446,9 +5463,9 @@ def action_encryption_trust(a):
 	# to: one whose identity changed since is not decided on unseen.
 	fingerprint = a.input("fingerprint", "")
 	if fingerprint:
-		result = mochi.account.encryption.trust(acc["id"], person, a.input("device", ""), trust, fingerprint=fingerprint)
+		result = mochi.account.encryption.trust(account["id"], person, a.input("device", ""), trust, fingerprint=fingerprint)
 	else:
-		result = mochi.account.encryption.trust(acc["id"], person, a.input("device", ""), trust)
+		result = mochi.account.encryption.trust(account["id"], person, a.input("device", ""), trust)
 	if type(result) == "dict" and result.get("refused") == "changed":
 		a.error.label(409, "errors.identity_changed")
 		return
@@ -4457,21 +5474,21 @@ def action_encryption_trust(a):
 def action_encryption_verify(a):
 	"""Ask to verify someone in a Matrix conversation by comparing emoji, or
 	the user's own other devices."""
-	chat, acc = encryption_chat(a)
+	chat, account = encryption_chat(a)
 	if not chat:
 		return
-	if acc["network"] != "matrix":
+	if account["network"] != "matrix":
 		a.error.label(400, "errors.encryption_unavailable")
 		return
 	person = a.input("person", "")
-	status = mochi.account.encryption.status(acc["id"])
+	status = mochi.account.encryption.status(account["id"])
 	if person == status.get("address"):
-		asked = mochi.account.encryption.verify(acc["id"], person)
+		asked = mochi.account.encryption.verify(account["id"], person)
 	elif not encryption_person(chat, person) or not chat.get("room"):
 		a.error.label(404, "errors.member_not_found_in_this_chat")
 		return
 	else:
-		asked = mochi.account.encryption.verify(acc["id"], person, room=chat["room"])
+		asked = mochi.account.encryption.verify(account["id"], person, room=chat["room"])
 	# Core's device verifies once it holds the account's cross-signing keys.
 	if asked.get("recovery"):
 		a.error.label(409, "errors.recovery_needed")
@@ -4481,33 +5498,33 @@ def action_encryption_verify(a):
 def action_encryption_setup(a):
 	"""Set up a Matrix account's cross-signing and key backup: the recovery
 	key, shown once, or that the account's password is wanted."""
-	chat, acc = encryption_chat(a)
+	chat, account = encryption_chat(a)
 	if not chat:
 		return
-	if acc["network"] != "matrix":
+	if account["network"] != "matrix":
 		a.error.label(400, "errors.encryption_unavailable")
 		return
-	return {"data": mochi.account.encryption.setup(acc["id"], password=a.input("password", ""))}
+	return {"data": mochi.account.encryption.setup(account["id"], password=a.input("password", ""))}
 
 def action_encryption_recover(a):
 	"""Take a Matrix account's recovery key set up on another client."""
-	chat, acc = encryption_chat(a)
+	chat, account = encryption_chat(a)
 	if not chat:
 		return
-	if acc["network"] != "matrix":
+	if account["network"] != "matrix":
 		a.error.label(400, "errors.encryption_unavailable")
 		return
 	key = a.input("key", "")
 	if not key or len(key) > 200:
 		a.error.label(400, "errors.recovery_refused")
 		return
-	result = mochi.account.encryption.recover(acc["id"], key)
+	result = mochi.account.encryption.recover(account["id"], key)
 	# Read before refused, which core also gives with them for one release.
 	if result.get("missing"):
 		a.error.label(409, "errors.recovery_missing")
 		return
 	if result.get("failed"):
-		a.error.label(502, "errors.recovery_failed", reason=str(result["failed"])[:500])
+		a.error.label(502, "errors.recovery_failed", reason=text_cut(str(result["failed"]), 500))
 		return
 	if result.get("refused"):
 		a.error.label(400, "errors.recovery_refused")
@@ -4518,11 +5535,11 @@ def action_encryption_verifications(a):
 	"""The verifications under way on the user's Matrix accounts, each with
 	its account and the name of the person it is with."""
 	out = []
-	for acc in chat_accounts():
-		if acc.get("network") != "matrix":
+	for account in chat_accounts():
+		if account.get("network") != "matrix":
 			continue
-		for v in mochi.account.encryption.verifications(acc["id"]) or []:
-			v["account"] = acc["id"]
+		for v in mochi.account.encryption.verifications(account["id"]) or []:
+			v["account"] = account["id"]
 			member = mochi.db.row("select name from members where member=? and name!='' limit 1", v.get("person", ""))
 			v["name"] = member["name"] if member else ""
 			out.append(v)
@@ -4530,19 +5547,19 @@ def action_encryption_verifications(a):
 
 def action_encryption_act(a):
 	"""A step of a verification on one of the user's Matrix accounts."""
-	account = a.input("account", "")
-	acc = None
+	identifier = a.input("account", "")
+	account = None
 	for candidate in chat_accounts():
-		if candidate["id"] == account and candidate.get("network") == "matrix":
-			acc = candidate
-	if not acc:
+		if candidate["id"] == identifier and candidate.get("network") == "matrix":
+			account = candidate
+	if not account:
 		a.error.label(400, "errors.invalid_account")
 		return
 	action = a.input("action", "")
 	if action not in ("accept", "start", "confirm", "mismatch", "cancel"):
 		a.error.label(400, "errors.invalid_preference")
 		return
-	if mochi.account.encryption.act(acc["id"], a.input("flow", ""), action).get("recovery"):
+	if mochi.account.encryption.act(account["id"], a.input("flow", ""), action).get("recovery"):
 		a.error.label(409, "errors.recovery_needed")
 		return
 	return {"data": {}}
@@ -4554,47 +5571,47 @@ def linked_archived(message_id, result, remote):
 	if archive and archive != remote:
 		mochi.db.execute("insert or ignore into parts ( message, remote, kind ) values ( ?, ?, 'archive' )", message_id, archive)
 
-def linked_edit(chat, acc, message):
+def linked_edit(chat, account, message):
 	"""A new version of a message the user sent, on its network."""
-	if acc["network"] == "mastodon":
-		mochi.account.object.update(acc["id"], message["remote"], {"status": (linked_mentions(chat) + " " + message["body"]).strip()})
+	if account["network"] == "mastodon":
+		mochi.account.object.update(account["id"], message["remote"], {"status": (linked_mentions(chat) + " " + message["body"]).strip()})
 		return
 	target = linked_target(chat)
 	if target:
-		mochi.account.object.update(acc["id"], message["remote"], {"conversation": target, "content": message["body"]})
+		mochi.account.object.update(account["id"], message["remote"], {"conversation": target, "content": message["body"]})
 
-def linked_delete(chat, acc, message_id, remote):
+def linked_delete(chat, account, message_id, remote):
 	"""A message the user sent withdrawn from its network, with its files: in
 	an XMPP room by the ids the room gave them."""
-	if acc["network"] == "mastodon":
-		mochi.account.object.delete(acc["id"], remote)
+	if account["network"] == "mastodon":
+		mochi.account.object.delete(account["id"], remote)
 		return
 	target = linked_target(chat)
 	if not target:
 		return
 	ids = [remote] + [p["remote"] for p in mochi.db.rows("select remote from parts where message=? and kind='file'", message_id) or []]
-	if acc["network"] == "xmpp" and chat.get("room"):
+	if account["network"] == "xmpp" and chat.get("room"):
 		ids = [p["remote"] for p in mochi.db.rows("select remote from parts where message=? and kind='archive'", message_id) or []]
 	for id in ids:
 		if id:
-			mochi.account.object.delete(acc["id"], id, conversation=target)
+			mochi.account.object.delete(account["id"], id, conversation=target)
 
-def linked_react(chat, acc, me, message_id, reaction, previous):
+def linked_react(chat, account, me, message_id, reaction, previous):
 	"""The user's reaction to a message of a Matrix or XMPP conversation, there
 	too: on Matrix the one before withdrawn and the new one sent, its id kept;
 	on XMPP, where a person's reactions to a message go whole, the new one
 	replacing the one before, and none withdrawing it. In an XMPP room the
 	message is named by the id the room gave it."""
 	target = linked_target(chat)
-	remote = linked_reference(chat, acc, message_id)
+	remote = linked_reference(chat, account, message_id)
 	if not target or not remote:
 		return
 	emoji = REACTION_EMOJI.get(reaction or "", "")
-	if previous and (acc["network"] != "xmpp" or not emoji):
-		mochi.account.object.delete(acc["id"], previous, conversation=target)
+	if previous and (account["network"] != "xmpp" or not emoji):
+		mochi.account.object.delete(account["id"], previous, conversation=target)
 	if not emoji:
 		return
-	result = mochi.account.object.create(acc["id"], {"conversation": target, "reaction": emoji, "message": remote}, key="chat|react|" + message_id + "|" + mochi.uid())
+	result = mochi.account.object.create(account["id"], {"conversation": target, "reaction": emoji, "message": remote}, key="chat|react|" + message_id + "|" + mochi.uid())
 	if result and result.get("id"):
 		mochi.db.execute("update reactions set remote=? where chat=? and message=? and member=?", str(result["id"]), chat["id"], message_id, me)
 
@@ -4602,19 +5619,19 @@ def linked_read(chat, user_id, preference, read):
 	"""Tell a linked conversation how far the user has read it, up to the
 	latest message from someone else: its members where the user's switch
 	allows, else the server alone where the network has that."""
-	acc = chat_account(chat)
-	if not acc or acc["network"] not in LINKED_CHAT:
+	account = chat_account(chat)
+	if not account or account["network"] not in LINKED_CHAT:
 		return
 	target = linked_target(chat)
 	latest = mochi.db.row("select remote from messages where chat=? and member!=? and remote!='' and created<=? order by created desc limit 1", chat["id"], user_id, read)
 	if target and latest:
-		mochi.account.read(acc["id"], target, latest["remote"], shared=chat_switch(preference, "receipts"))
+		mochi.account.read(account["id"], target, latest["remote"], shared=chat_switch(preference, "receipts"))
 
 def linked_presence_share(user, shared):
 	"""Tell each linked chat account whether the user's presence is shared."""
-	for acc in chat_accounts():
-		if acc["network"] in LINKED_CHAT:
-			mochi.account.presence(acc["id"], shared)
+	for account in chat_accounts():
+		if account["network"] in LINKED_CHAT:
+			mochi.account.presence(account["id"], shared)
 
 # --- Invitations ---
 
@@ -4626,12 +5643,12 @@ def action_accept(a):
 	if chat["status"] != "invited":
 		a.error.label(400, "errors.not_invited")
 		return
-	acc = chat_account(chat)
+	account = chat_account(chat)
 	person = ""
 	if chat.get("kind") == "direct":
 		people = [m["member"] for m in mochi.db.rows("select member from members where chat=?", chat["id"]) or [] if not mochi.text.valid(m["member"], "entity")]
 		person = people[0] if len(people) == 1 else ""
-	if not acc or not mochi.account.room.join(acc["id"], chat["room"], person=person):
+	if not account or not mochi.account.room.join(account["id"], chat["room"], person=person):
 		a.error.label(502, "errors.join_failed")
 		return
 	mochi.db.execute("update chats set status='active', updated=? where id=?", mochi.time.now(), chat["id"])
@@ -4646,9 +5663,9 @@ def action_decline(a):
 	if chat["status"] != "invited":
 		a.error.label(400, "errors.not_invited")
 		return
-	acc = chat_account(chat)
-	if acc:
-		mochi.account.room.leave(acc["id"], chat["room"])
+	account = chat_account(chat)
+	if account:
+		mochi.account.room.leave(account["id"], chat["room"])
 	chat_delete_local(chat["id"])
 	return {"data": {"declined": True}}
 
@@ -4745,25 +5762,25 @@ def bridge_add(a, chat, person):
 	mochi.db.execute("update chats set updated=? where id=?", mochi.time.now(), chat["id"])
 	others = [m["member"] for m in mochi.db.rows("select member from members where chat=? and member!=?", chat["id"], person) or []]
 	broadcast_chat(chat["id"], me, others, "member/add", {"id": chat["id"], "member": person, "name": name, "relay": me}, exclude=me)
-	chat_websocket(chat["key"], {"event": "member/add", "member": person, "name": name})
+	chat_fire("members", "insert", chat["id"] + "/" + person)
 	return {"data": {"success": True, "member": {"id": person, "name": name}}}
 
 def bridge_remote(chat_id, message_id):
 	"""A message's id in the relayed room, or ''."""
 	return linked_remote(chat_id, message_id) if message_id else ""
 
-def bridge_bytes(att):
+def bridge_bytes(attachment):
 	"""An attachment's bytes, fetched from its member's server, as the user,
 	where this one holds only its description."""
-	row = attachment_row(att["id"])
+	row = attachment_row(attachment["id"])
 	if not row:
 		return None
 	if not row.get("entity"):
-		return mochi.file.read(attachment_filename(att["id"], row["name"]), mochi.file.maximum())
+		return mochi.file.read(attachment_filename(attachment["id"], row["name"]), mochi.file.maximum())
 	me = chat_identity()
-	if not me or not attachment_fetch(att["id"], me["id"]):
+	if not me or not attachment_fetch(attachment["id"], me["id"]):
 		return None
-	return mochi.cache.read(attachment_cache_name(att["id"]))
+	return mochi.cache.read(attachment_cache_name(attachment["id"]))
 
 def bridge_forward(chat, message_id, member, body, reply, thread, attachments):
 	"""A Mochi member's message, passed to the relayed room as their stand-in:
@@ -4841,7 +5858,7 @@ def bridge_depart(chat, member):
 	from Matrix they relayed go with them."""
 	for row in mochi.db.rows("select member from members where chat=? and relay=?", chat["id"], member) or []:
 		mochi.db.execute("delete from members where chat=? and member=?", chat["id"], row["member"])
-		chat_websocket(chat["key"], {"event": "member/remove", "member": row["member"]})
+		chat_fire("members", "delete", chat["id"] + "/" + row["member"])
 
 # --- What arrives from the room ---
 
@@ -4903,32 +5920,31 @@ def bridge_received(chat, identity, event):
 	for f in [f for f in listed(event.get("files")) if type(f) == "dict"][:FILES_MAXIMUM]:
 		fetched = mochi.bridge.media(chat["relay"], str(f.get("url", "") or ""))
 		if fetched and fetched.get("status") == 200 and fetched.get("data"):
-			attachment_create(object, str(f.get("name", "") or "file")[:200], fetched["data"], content_type=str(fetched.get("type", "") or f.get("type", "") or "").split(";")[0])
+			attachment_create(object, text_cut(str(f.get("name", "") or "file"), 200), fetched["data"], content_type=str(fetched.get("type", "") or f.get("type", "") or "").split(";")[0])
 	if not body and not attachment_list(object, chat["id"]):
 		return
 	reply = linked_local(chat["id"], str(event.get("reply", "") or ""))
 	root = linked_local(chat["id"], str(event.get("thread", "") or ""))
 	thread = root["id"] if root and not root["thread"] else ""
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, remote, thread ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], sender, name, body, created, reply["id"] if reply else None, remote, thread)
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, remote, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], sender, name, body, created, reply["id"] if reply else None, remote, thread, message_arrival(chat["id"]))
 	# On XMPP the id the room gave it, which reactions and withdrawals name.
 	archive = str(event.get("archive", "") or "")[:REMOTE_MAXIMUM]
 	if archive and archive != remote:
 		mochi.db.execute("insert or ignore into parts ( message, remote, kind ) values ( ?, ?, 'archive' )", id, archive)
 	if created > (chat.get("updated") or 0):
 		mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
-	chat_ensure_commit_hook()
-	mochi.db.commit.fire("messages", "insert", id)
-	attachments = attachment_list(object, chat["id"])
+	chat_fire("messages", "insert", id)
+	attachments = attachment_list(object, chat["id"]) or []
 	data = {"chat": chat["id"], "message": id, "member": sender, "created": created, "body": body}
 	if reply:
 		data["reply"] = reply["id"]
 	if thread:
 		data["thread"] = thread
 	if attachments:
-		data["attachments"] = [{"id": att["id"], "name": att["name"], "size": att["size"], "content_type": att.get("type", ""), "rank": att.get("rank", 0), "created": att.get("created", created), "caption": att.get("caption", ""), "description": att.get("description", "")} for att in attachments]
+		data["attachments"] = [{"id": attachment["id"], "name": attachment["name"], "size": attachment["size"], "content_type": attachment.get("type", ""), "rank": attachment.get("rank", 0), "created": attachment.get("created", created), "caption": attachment.get("caption", ""), "description": attachment.get("description", "")} for attachment in attachments]
 	broadcast_chat(chat["id"], me, bridge_peers(chat, me), "bridge/message", data)
 	if chat.get("kind") != "bridge":
-		notify("message", chat["id"], mochi.app.label("notifications.title.message"), mochi.app.label("notifications.body.message", author=name, excerpt=body.strip()[:80]), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
+		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, len(attachments)), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
 
 def bridge_message(chat, remote):
 	"""A message of a relayed group by its id in the room, its own or the one
@@ -4999,7 +6015,7 @@ def bridge_departed(chat, identity, person):
 	mochi.db.execute("delete from members where chat=? and member=?", chat["id"], person)
 	others = [m["member"] for m in mochi.db.rows("select member from members where chat=? and member!=?", chat["id"], me) or []]
 	broadcast_chat(chat["id"], me, others, "member/remove", {"id": chat["id"], "member": person}, exclude=me)
-	chat_websocket(chat["key"], {"event": "member/remove", "member": person})
+	chat_fire("members", "delete", chat["id"] + "/" + person)
 
 def bridge_invited(identity, room, event):
 	"""A person from Matrix starting a conversation with a member's stand-in:
@@ -5060,7 +6076,7 @@ def event_bridge_withdrawn(e):
 		chat_delete_local(chat["id"])
 		return
 	mochi.db.execute("delete from members where chat=? and member=?", chat["id"], person["member"])
-	chat_websocket(chat["key"], {"event": "member/remove", "member": person["member"]})
+	chat_fire("members", "delete", chat["id"] + "/" + person["member"])
 
 def event_bridge_new(e):
 	"""A person from Matrix starting a conversation with the user through the
@@ -5113,7 +6129,7 @@ def event_bridge_message(e):
 		return
 	created = content_number(e, "created", None)
 	now = mochi.time.now()
-	if created == None or created > now + 86400 or created < now - 31536000 * 20:
+	if created == None or created > now + FUTURE or created < now - 31536000 * 20:
 		return
 	body = content_text(e, "body", "")
 	if not mochi.text.valid(body, "text") or message_long(body):
@@ -5121,19 +6137,19 @@ def event_bridge_message(e):
 	reply = content_text(e, "reply", "")
 	if reply and not mochi.db.exists("select 1 from messages where id=? and chat=?", reply, chat["id"]):
 		reply = ""
-	thread = content_text(e, "thread", "")
-	if thread and not mochi.text.valid(thread, "id"):
-		thread = ""
+	# Held to a root of this chat, as a member's own message is (thread_held).
+	thread = thread_held(chat["id"], content_text(e, "thread", ""), id)
 	name = mochi.db.row("select name from members where chat=? and member=?", chat["id"], member)["name"]
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, thread ) values ( ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, name, body, created, reply or None, thread)
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, name, body, created, reply or None, thread, message_arrival(chat["id"]))
+	thread_orphans(chat["id"], id, thread)
 	if created > (chat.get("updated") or 0):
 		mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
 	attachments = e.content("attachments") or []
 	if attachments:
-		attachment_store(attachments, e.header("from"), "chat/" + chat["id"] + "/" + id)
-	chat_ensure_commit_hook()
-	mochi.db.commit.fire("messages", "insert", id)
-	notify("message", chat["id"], mochi.app.label("notifications.title.message"), mochi.app.label("notifications.body.message", author=name, excerpt=body.strip()[:80]), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
+		attachment_store(attachments, e.header("from"), "chat/" + chat["id"] + "/" + id)  # attachment-ok: bridge_member_ok holds the sender to the member it relays, and the message is new
+	chat_fire("messages", "insert", id)
+	files = len(attachment_list("chat/" + chat["id"] + "/" + id, chat["id"]) or [])
+	notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, files), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
 
 def event_bridge_edit(e):
 	"""A person from Matrix's edit, from the member who relays them."""
@@ -5199,7 +6215,7 @@ def function_directory(context, query):
 	out = []
 	seen = {}
 	query = str(query or "")
-	accounts = [acc["id"] for acc in chat_accounts() if acc["network"] == "matrix"]
+	accounts = [account["id"] for account in chat_accounts() if account["network"] == "matrix"]
 	# A core with mochi.account.directories searches the accounts together,
 	# so a search costs its slowest account rather than all of them in turn.
 	if hasattr(mochi.account, "directories"):

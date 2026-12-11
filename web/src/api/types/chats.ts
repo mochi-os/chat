@@ -41,6 +41,10 @@ export interface Chat {
   room?: string
   // Whether its network encrypts it, which the server does for it.
   encrypted?: number
+  // 1 for a chat between two people, kept from when it was made: its name is
+  // each side's own label and it takes no third member; a group, however
+  // few are left in it, is 0.
+  pair?: number
 }
 
 export interface MarkReadRequest {
@@ -141,6 +145,14 @@ export interface ChatReceipt {
   displayed: number
 }
 
+// Where messages a member sent could not be received: a span of their stream
+// that was lost and could not be fetched again, found at `created`.
+export interface ChatGap {
+  member: string
+  name: string
+  created: number
+}
+
 interface PaginationMeta {
   total?: number
   page?: number
@@ -158,6 +170,7 @@ export interface GetMessagesResponse extends PaginationMeta {
   // Opaque keyset cursor for the next (older) page; null on the last one.
   cursor?: string | null
   receipts?: ChatReceipt[]
+  gaps?: ChatGap[]
 }
 
 export interface ChatSearchResult {
@@ -314,7 +327,7 @@ export interface ChatPreferences {
   typing: boolean
 }
 
-export type PresenceStatus = 'online' | 'away' | 'busy' | 'offline' | ''
+type PresenceStatus = 'online' | 'away' | 'busy' | 'offline' | ''
 
 export interface ChatPresence {
   member: string

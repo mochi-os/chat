@@ -17,11 +17,13 @@ import {
   isImage,
   isVideo,
   normalizeEntityUrl,
+  shellDownload,
   useFormat,
   type GalleryAttachment,
 } from '@mochi/web'
 import type { ChatMessageAttachment } from '@/api/chats'
 import { attachmentAddress } from '../addresses'
+import { playableCaption } from '../utils/audio-peaks'
 import { VoiceNotePlayer } from './audio-player'
 import { MessageMediaGrid } from './message-media-grid'
 
@@ -102,14 +104,17 @@ function MessageFileList({
             className='w-full max-w-full min-w-0'
           >
             <AttachmentTrigger asChild>
-              <a
-                href={getUrl(attachment)}
-                onClick={(e) => e.stopPropagation()}
-                target='_blank'
-                rel='noopener noreferrer'
+              {/* A button, not an <a href>: the address carries the asset
+                token, which must not sit in the DOM or a copied link. */}
+              <button
+                type='button'
+                onClick={(e) => {
+                  e.stopPropagation()
+                  void shellDownload(getUrl(attachment), attachment.name) // method-ok: an attachment's address, an asset route
+                }}
               >
                 <span className='sr-only'>{attachment.name}</span>
-              </a>
+              </button>
             </AttachmentTrigger>
             <AttachmentMedia>
               <FileIcon />
@@ -207,13 +212,16 @@ export function MessageAttachments({
     att: (typeof normalizedAttachments)[number],
     kind: 'voice' | 'audio'
   ) => {
-    const colon = att.caption!.indexOf(':')
-    const duration = parseInt(att.caption!.slice(colon + 1), 10) || 0
+    // The duration, and the waveform the recorder sent with the note, from
+    // its caption: nothing is fetched or decoded to draw it.
+    const { duration, peaks } = playableCaption(att.caption!)
     return (
       <VoiceNotePlayer
         key={att.id}
         src={getUrl(att)}
         durationSecs={duration}
+        peaks={peaks}
+        size={att.size}
         kind={kind}
         title={kind === 'audio' ? att.name : undefined}
         variant={isSent ? 'sent' : 'received'}

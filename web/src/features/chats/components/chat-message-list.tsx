@@ -29,18 +29,22 @@ import {
   TooltipTrigger,
   cn,
   Skeleton,
-  authenticatedUrl,
   BubbleGroup,
   useFormat,
   addressByAuthor,
 } from '@mochi/web'
 import { ChevronsDown, MessageCircle } from 'lucide-react'
 import type { ChatMessage } from '@/api/chats'
-import type { ChatReceipt, GetMessagesResponse } from '@/api/types/chats'
+import type {
+  ChatGap,
+  ChatReceipt,
+  GetMessagesResponse,
+} from '@/api/types/chats'
 import { messageAsset } from '../addresses'
 import type { ReactionId } from '../constants/reactions'
 import { formatCountBadge } from '../utils'
 import { collapseEarlierHistory, isEarlierHistory } from '../utils/encryption'
+import { isMessage, timeline, type TimelineItem } from '../utils/gaps'
 import { receiptState, seenBy } from '../utils/receipts'
 import { checkIsAtBottom, pinToBottom } from '../utils/scroll'
 import { InlineMessageEditor } from './inline-message-editor'
@@ -51,15 +55,20 @@ import {
 } from './message-bubble'
 
 const MESSAGE_ENTER_MS = 200
-function groupMessagesBySender(messages: ChatMessage[]) {
-  const groups: ChatMessage[][] = []
+function groupMessagesBySender(items: TimelineItem[]) {
+  const groups: (ChatMessage[] | ChatGap)[] = []
   let currentGroup: ChatMessage[] = []
   let currentSenderId: string | null = null
 
-  for (const msg of messages) {
-    // History from before the account was added to Mochi stands alone, as
-    // one line for its run.
-    if (isEarlierHistory(msg)) {
+  for (const msg of items) {
+    // A gap, and history from before the account was added to Mochi, stand
+    // alone, as one line for the run.
+    if (!isMessage(msg)) {
+      if (currentGroup.length > 0) groups.push(currentGroup)
+      groups.push(msg)
+      currentGroup = []
+      currentSenderId = null
+    } else if (isEarlierHistory(msg)) {
       if (currentGroup.length > 0) groups.push(currentGroup)
       groups.push([msg])
       currentGroup = []
@@ -74,6 +83,20 @@ function groupMessagesBySender(messages: ChatMessage[]) {
   }
   if (currentGroup.length > 0) groups.push(currentGroup)
   return groups
+}
+
+// Where messages a member sent could not be received: lost on the way and not
+// to be had from them again.
+function GapLine({ name }: { name: string }) {
+  return (
+    <p className='text-muted-foreground mb-4 text-center text-xs italic'>
+      {name ? (
+        <Trans>Some messages from {name} could not be received</Trans>
+      ) : (
+        <Trans>Some messages could not be received</Trans>
+      )}
+    </p>
+  )
 }
 
 interface ChatMessageListProps {
@@ -102,6 +125,9 @@ interface ChatMessageListProps {
   // Each other member's watermarks, for the ticks on the user's own
   // messages; absent where the conversation has none to show.
   receipts?: ChatReceipt[]
+  // Where members' messages could not be received, shown among the
+  // messages at the time each was found.
+  gaps?: ChatGap[]
   onReact?: (messageId: string, reaction: ReactionId | '') => void
   onScrollToMessage?: (messageId: string) => void
   onForward?: (message: ChatMessage) => void
@@ -145,6 +171,7 @@ export function ChatMessageList({
   onReply,
   onThread,
   receipts,
+  gaps,
   onReact,
   onScrollToMessage,
   onForward,
@@ -167,13 +194,6 @@ export function ChatMessageList({
 }: ChatMessageListProps) {
   const { t } = useLingui()
   const { formatDate, formatNumber, formatList } = useFormat()
-
-  // The asset route is member-only, so the <img> carries the app token: cookies
-  // are refused, and none are sent inside the shell's sandboxed iframe.
-  // authenticatedUrl() in both windows. Core also accepts ?token=, but that
-  // puts the raw app JWT in access logs, the Referer header and browser
-  // history, and the shell branch was already avoiding it.
-  const assetUrl = (path: string) => authenticatedUrl(path)
 
   // What the bubbles offer, and the callbacks behind it: the page makes the
   // callbacks anew on every render, so the bubbles read them from here when
@@ -327,19 +347,11 @@ export function ChatMessageList({
     isAtBottomRef.current = true
   }, [])
 
-  // Group messages by date
-  const groupedMessages = useMemo(() => {
-    const groups: Record<string, ChatMessage[]> = {}
-    collapseEarlierHistory(chatMessages).forEach((message) => {
-      const d = new Date(message.created * 1000)
-      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-      if (!groups[date]) {
-        groups[date] = []
-      }
-      groups[date].push(message)
-    })
-    return groups
-  }, [chatMessages])
+  // Group messages by date, with the places members' messages were lost
+  const groupedMessages = useMemo(
+    () => timeline(collapseEarlierHistory(chatMessages), gaps ?? []),
+    [chatMessages, gaps]
+  )
 
   const messagesById = useMemo(
     () => new Map(chatMessages.map((m) => [m.id, m])),
@@ -549,6 +561,14 @@ export function ChatMessageList({
 
               {groupMessagesBySender(groupedMessages[key]).map(
                 (messageGroup) => {
+                  if (!Array.isArray(messageGroup)) {
+                    return (
+                      <GapLine
+                        key={`gap-${messageGroup.member}-${messageGroup.created}`}
+                        name={messageGroup.name}
+                      />
+                    )
+                  }
                   if (isEarlierHistory(messageGroup[0])) {
                     return (
                       <p
@@ -642,12 +662,11 @@ export function ChatMessageList({
                                   !isSent &&
                                   (index === 0 ? (
                                     <EntityAvatar
-                                      src={assetUrl(
-                                        `${avatarFor(message)}/avatar`
-                                      )}
-                                      styleUrl={assetUrl(
-                                        `${avatarFor(message)}/style`
-                                      )}
+                                      // The asset route is member-only: the
+                                      // avatar and its style fetch it with the
+                                      // asset token in a header (EntityAvatar).
+                                      src={`${avatarFor(message)}/avatar`}
+                                      styleUrl={`${avatarFor(message)}/style`}
                                       seed={message.member}
                                       name={message.name}
                                       size='xs'

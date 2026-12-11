@@ -22,7 +22,11 @@ import {
   type ChatWebsocketMessagePayload,
   type WebsocketConnectionStatus,
 } from '@/lib/websocket-manager'
-import { chatKeys, invalidateChatsExceptChat } from '@/hooks/useChats'
+import {
+  chatKeys,
+  invalidateChatsExceptChat,
+  patchThreadMessages,
+} from '@/hooks/useChats'
 import { useWebsocketManager } from '@/hooks/useWebsocketManager'
 import { isReactionId } from '@/features/chats/constants/reactions'
 import { applyMessageEditLWW } from '@/features/chats/utils/message-edit-lww'
@@ -214,7 +218,7 @@ const patchMessageReactionFromWebsocket = (
 
 // How many of a thread's replies its root's bubble shows: the newest, as the
 // server sends them (THREAD_SHOWN in chat.star).
-export const THREAD_SHOWN = 3
+const THREAD_SHOWN = 3
 
 // Whether a root has earlier replies than its bubble shows.
 const capped = (message: ChatMessage) =>
@@ -329,6 +333,19 @@ const markMessageDeletedFromWebsocket = (
   if (reread) {
     void queryClient.invalidateQueries({ queryKey: chatKeys.messages(chatId) })
   }
+  // A thread open in its panel holds the message apart from the timeline.
+  patchThreadMessages(queryClient, chatId, (message) =>
+    message.id === messageId
+      ? {
+          ...message,
+          deleted: true,
+          body: '',
+          attachments: [],
+          reactions: {},
+          reaction: null,
+        }
+      : message
+  )
 }
 
 const patchMessageEditFromWebsocket = (
@@ -378,6 +395,12 @@ const patchMessageEditFromWebsocket = (
       return found ? { ...current, pages } : current
     }
   )
+  // A thread open in its panel holds the message apart from the timeline.
+  patchThreadMessages(queryClient, chatId, (message) =>
+    message.id === messageId
+      ? applyMessageEditLWW(message, { body, edited, warning })
+      : message
+  )
 }
 
 // A member's delivered and displayed watermarks, onto the newest page whose
@@ -412,6 +435,35 @@ const patchReceiptFromWebsocket = (
           )
         : [...receipts, { member, name: '', delivered, displayed }]
       return { ...current, pages: [{ ...newest, receipts: next }, ...rest] }
+    }
+  )
+}
+
+// A span of a member's messages that could not be received, onto the newest
+// page, where the conversation shows it at the time it was found. The page
+// lists each gap once, as the server does.
+const patchGapFromWebsocket = (
+  chatId: string,
+  payload: NormalizedChatWebsocketMessagePayload,
+  queryClient: QueryClient
+) => {
+  const member = typeof payload.member === 'string' ? payload.member : ''
+  const created = typeof payload.created === 'number' ? payload.created : 0
+  if (!member || !created) return
+  const name = typeof payload.name === 'string' ? payload.name : ''
+  queryClient.setQueryData<InfiniteData<GetMessagesResponse>>(
+    chatKeys.messages(chatId),
+    (current) => {
+      if (!current?.pages?.length) return current
+      const held = current.pages.some((page) =>
+        (page.gaps ?? []).some(
+          (gap) => gap.member === member && gap.created === created
+        )
+      )
+      if (held) return current
+      const [newest, ...rest] = current.pages
+      const gaps = [...(newest.gaps ?? []), { member, name, created }]
+      return { ...current, pages: [{ ...newest, gaps }, ...rest] }
     }
   )
 }
@@ -594,6 +646,9 @@ export const handleWebsocketEvent = (
         return 'event'
       case 'receipt':
         patchReceiptFromWebsocket(chatId, payload, queryClient)
+        return 'event'
+      case 'gap':
+        patchGapFromWebsocket(chatId, payload, queryClient)
         return 'event'
       case 'removed':
       case 'rename':

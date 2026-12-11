@@ -59,7 +59,7 @@ import {
 } from 'lucide-react'
 import { MESSAGE_MAX_LENGTH, messageLength } from '../constants/limits'
 import { useMessageEditor } from '../editor/use-message-editor'
-import { tooLong, type PendingAttachment } from '../utils'
+import { keptMentions, tooLong, type PendingAttachment } from '../utils'
 import type { ReplyTarget } from '../utils/reply'
 import { VoiceNotePlayer } from './audio-player'
 import { FormattingToolbar } from './formatting-toolbar'
@@ -139,9 +139,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       value: newMessage,
       onValueChange: (val) => {
         setNewMessage(val)
-        const nextMentions = selectedMentions.filter((m) =>
-          val.includes(`@[${m.name}]`)
-        )
+        const nextMentions = keptMentions(val, selectedMentions)
         if (nextMentions.length !== selectedMentions.length) {
           onMentionsChange(nextMentions)
         }
@@ -654,6 +652,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                       key={attachment.id}
                       src={attachment.previewUrl ?? ''}
                       durationSecs={attachment.duration ?? 1}
+                      peaks={attachment.peaks}
                       kind={attachment.playable === 'audio' ? 'audio' : 'voice'}
                       title={
                         attachment.playable === 'audio'
