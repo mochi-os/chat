@@ -259,8 +259,9 @@ export const MessageBubble = memo(function MessageBubble({
             ) : null}
           </>
         )}
-        {/* A Matrix message read from a device the user distrusted, or one
-            whose keys do not match: shown, with the warning. */}
+        {/* A Matrix message read from a device the user distrusted, one
+            whose keys do not match, or with a key from no device known to
+            be the sender's: shown, with the warning. */}
         {message.warning && !isDeleted ? (
           <p
             className={cn(
@@ -271,6 +272,10 @@ export const MessageBubble = memo(function MessageBubble({
             <ShieldAlert className='size-3.5 shrink-0' aria-hidden='true' />
             {message.warning === 'distrusted' ? (
               <Trans>Sent from a device you distrusted</Trans>
+            ) : message.warning === 'unknown' ? (
+              <Trans>Sent from an unknown or deleted device</Trans>
+            ) : message.warning === 'forwarded' ? (
+              <Trans>The authenticity of this message cannot be confirmed</Trans>
             ) : (
               <Trans>Sent from a device whose keys do not match</Trans>
             )}

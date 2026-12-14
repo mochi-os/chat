@@ -85,6 +85,39 @@ describe('handleWebsocketEvent', () => {
     expect(held()?.reaction).toBe('love')
   })
 
+  it("puts a received message's quote, read after it was kept, on the message", () => {
+    const client = seeded()
+    const quote = {
+      network: 'fediverse',
+      url: 'https://social.example/@a/1',
+      id: 'https://social.example/users/a/statuses/1',
+      text: 'Quoted text',
+      image: '',
+      created: 0,
+    }
+    const held = () =>
+      client.getQueryData<{ pages: GetMessagesResponse[] }>(
+        chatKeys.messages('c1')
+      )?.pages[0].messages
+    const kind = handleWebsocketEvent(
+      'c1',
+      { event: 'quote', message: 'm1', quote },
+      client,
+      'me'
+    )
+    expect(kind).toBe('event')
+    expect(held()?.[0].quote).toEqual(quote)
+    expect(held()).toHaveLength(1)
+    // A frame naming another message, or carrying no quote, changes nothing.
+    handleWebsocketEvent(
+      'c1',
+      { event: 'quote', message: 'm1', quote: { text: 'no link' } },
+      client,
+      'me'
+    )
+    expect(held()?.[0].quote).toEqual(quote)
+  })
+
   it('reads the messages again when an encrypted message is decrypted, adding nothing', () => {
     const client = seeded()
     const invalidate = vi.spyOn(client, 'invalidateQueries')
@@ -146,6 +179,21 @@ describe('handleWebsocketEvent', () => {
     )
     expect(held()?.body).toBe('beware, edited')
     expect(held()?.warning).toBe('')
+    // A key from no device known to be the sender's is kept as each word.
+    for (const warning of ['unknown', 'forwarded'] as const) {
+      appendMessageToCache(
+        'c1',
+        { id: `w-${warning}`, member: 'them', name: 'Them', body: warning, created: 3, attachments: [], warning },
+        client,
+        'Unknown',
+        'me'
+      )
+      expect(
+        client
+          .getQueryData<{ pages: GetMessagesResponse[] }>(chatKeys.messages('c1'))
+          ?.pages[0].messages.find((m) => m.id === `w-${warning}`)?.warning
+      ).toBe(warning)
+    }
   })
 
   it('invalidates the list and detail keys exactly on a rename, not every loaded page', () => {

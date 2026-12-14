@@ -141,7 +141,11 @@ const createMessageFromPayload = (
 
 // The warning a message comes with, where it is one the client shows.
 const parseWarning = (value: unknown): MessageWarning | undefined =>
-  value === 'distrusted' || value === 'mismatched' || value === ''
+  value === 'distrusted' ||
+  value === 'mismatched' ||
+  value === 'unknown' ||
+  value === 'forwarded' ||
+  value === ''
     ? value
     : undefined
 
@@ -401,6 +405,40 @@ const patchMessageEditFromWebsocket = (
   )
 }
 
+// A received message's quote, which the server reads after keeping the
+// message: onto the message wherever it is held, in the timeline, in its
+// root's bubble and in an open thread.
+const patchMessageQuoteFromWebsocket = (
+  chatId: string,
+  payload: NormalizedChatWebsocketMessagePayload,
+  queryClient: QueryClient
+) => {
+  const messageId =
+    typeof payload.message === 'string' ? payload.message : undefined
+  if (!messageId || !isQuote(payload.quote)) return
+  const quote = payload.quote
+  const quoted = (message: ChatMessage) =>
+    message.id === messageId ? { ...message, quote } : message
+  queryClient.setQueryData<InfiniteData<GetMessagesResponse>>(
+    chatKeys.messages(chatId),
+    (current) => {
+      if (!current?.pages) return current
+      return {
+        ...current,
+        pages: current.pages.map((page) => ({
+          ...page,
+          messages: page.messages.map((message) =>
+            message.answers?.some((answer) => answer.id === messageId)
+              ? { ...message, answers: message.answers.map(quoted) }
+              : quoted(message)
+          ),
+        })),
+      }
+    }
+  )
+  patchThreadMessages(queryClient, chatId, quoted)
+}
+
 // A member's delivered and displayed watermarks, onto the newest page whose
 // receipts the conversation reads.
 const patchReceiptFromWebsocket = (
@@ -568,6 +606,9 @@ export const handleWebsocketEvent = (
       case 'edit':
         patchMessageEditFromWebsocket(chatId, payload, queryClient)
         return 'event'
+      case 'quote':
+        patchMessageQuoteFromWebsocket(chatId, payload, queryClient)
+        return 'event'
       case 'decrypted':
         // A message whose keys came: its text and files are read again.
         void queryClient.invalidateQueries({
@@ -638,7 +679,7 @@ export const handleWebsocketEvent = (
 }
 
 // The frames that change the messages a page holds.
-const CHANGES = new Set(['delete', 'edit', 'reaction'])
+const CHANGES = new Set(['delete', 'edit', 'quote', 'reaction'])
 
 export const appendMessageToCache = (
   chatId: string,

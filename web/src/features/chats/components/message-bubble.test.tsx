@@ -167,8 +167,9 @@ describe('the bubbles are memoised', () => {
   })
 })
 
-// A Matrix message read from a device the user distrusted, or from one whose
-// keys do not match, is shown with a warning naming which; another with none.
+// A Matrix message read from a device the user distrusted, from one whose
+// keys do not match, or with a key from no device known to be its sender's,
+// is shown with a warning naming which; another with none.
 describe('a message read from a device to warn of', () => {
   it('says which warning it came with, and none for a message without one', () => {
     render(
@@ -183,6 +184,14 @@ describe('a message read from a device to warn of', () => {
             warning: 'mismatched',
           },
           message('m3', 'From a device in good standing', 1700000200),
+          {
+            ...message('m4', 'From an unknown device', 1700000300),
+            warning: 'unknown',
+          },
+          {
+            ...message('m5', 'With a forwarded key', 1700000400),
+            warning: 'forwarded',
+          },
         ],
         () => {}
       )
@@ -193,7 +202,17 @@ describe('a message read from a device to warn of', () => {
     expect(
       screen.getByText('Sent from a device whose keys do not match')
     ).toBeInTheDocument()
-    expect(screen.getAllByText(/Sent from a device/)).toHaveLength(2)
+    expect(
+      screen.getByText('Sent from an unknown or deleted device')
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('The authenticity of this message cannot be confirmed')
+    ).toBeInTheDocument()
+    expect(
+      screen.getAllByText(
+        /Sent from a device|Sent from an unknown|The authenticity/
+      )
+    ).toHaveLength(4)
   })
 })
 

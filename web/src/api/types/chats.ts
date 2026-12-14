@@ -130,12 +130,19 @@ export interface ChatMessage {
   // from the one the user decided on, and 5 from a device the user
   // distrusted, none of which can be read here.
   encrypted?: number
-  // A Matrix message read from a device the user distrusted, or from one
-  // whose keys do not match those it was sent with: shown with the warning.
+  // A Matrix message read from a device the user distrusted, from one whose
+  // keys do not match those it was sent with, or whose key came from no
+  // device known to be the sender's, made by one (unknown) or passed on by
+  // one (forwarded): shown with the warning.
   warning?: MessageWarning
 }
 
-export type MessageWarning = '' | 'distrusted' | 'mismatched'
+export type MessageWarning =
+  | ''
+  | 'distrusted'
+  | 'mismatched'
+  | 'unknown'
+  | 'forwarded'
 
 // How far a member has received and read the conversation: every message up
 // to each time.
