@@ -359,6 +359,82 @@ describe('signals and threads (phase 22)', () => {
     ).toEqual(['r1'])
   })
 
+  // A thread open beside the conversation, holding one reply.
+  const openThread = () => {
+    const client = seeded()
+    client.setQueryData(chatKeys.thread('c1', 'm1'), {
+      pages: [{ messages: [{ ...message('r1'), thread: 'm1' }] }],
+      pageParams: [undefined],
+    })
+    return client
+  }
+
+  it('sets a reaction on a thread reply in place, reading no thread again', () => {
+    // THE POINT: a reaction anywhere in the chat reloaded every open thread.
+    const client = openThread()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    handleWebsocketEvent(
+      'c1',
+      {
+        event: 'reaction',
+        message: 'r1',
+        reactions: { love: 2 },
+        reaction: 'love',
+        member: 'me',
+      },
+      client,
+      'me'
+    )
+    const reply = pages(client, chatKeys.thread('c1', 'm1'))[0].messages[0]
+    expect(reply.reactions).toEqual({ love: 2 })
+    expect(reply.reaction).toBe('love')
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it("keeps the viewer's own reaction on a thread reply when another member reacts", () => {
+    const client = openThread()
+    handleWebsocketEvent(
+      'c1',
+      {
+        event: 'reaction',
+        message: 'r1',
+        reactions: { like: 2 },
+        member: 'bob',
+      },
+      client,
+      'me'
+    )
+    const reply = pages(client, chatKeys.thread('c1', 'm1'))[0].messages[0]
+    expect(reply.reactions).toEqual({ like: 2 })
+    expect(reply.reaction).toBe('like')
+  })
+
+  it('leaves an open thread alone on a reaction to a message outside it', () => {
+    const client = openThread()
+    const before = client.getQueryData(chatKeys.thread('c1', 'm1'))
+    handleWebsocketEvent(
+      'c1',
+      { event: 'reaction', message: 'm1', reactions: { like: 3 } },
+      client,
+      'me'
+    )
+    expect(client.getQueryData(chatKeys.thread('c1', 'm1'))).toBe(before)
+  })
+
+  it('sets an edit on a thread reply in place, reading no thread again', () => {
+    const client = openThread()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    handleWebsocketEvent(
+      'c1',
+      { event: 'edit', message: 'r1', body: 'changed', edited: 9 },
+      client,
+      'me'
+    )
+    const reply = pages(client, chatKeys.thread('c1', 'm1'))[0].messages[0]
+    expect(reply.body).toBe('changed')
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
   // A root seeded with its thread's replies, as the server sends them.
   const threaded = () => {
     const client = new QueryClient()

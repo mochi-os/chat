@@ -15,6 +15,7 @@ import {
 } from '@mochi/web'
 import { Label } from '@mochi/web/components/ui/label'
 import type { Editor } from '@tiptap/core'
+import { Check } from 'lucide-react'
 import { normaliseUrl, type LinkTarget } from '../editor/link'
 
 interface LinkDialogProps {
@@ -147,7 +148,11 @@ function LinkForm({
         <Button type='button' variant='outline' onClick={onClose}>
           <Trans>Cancel</Trans>
         </Button>
-        <Button type='submit' disabled={!url}>
+        <Button
+          type='submit'
+          disabled={!url}
+          icon={<Check className='size-4' />}
+        >
           <Trans>Save</Trans>
         </Button>
       </ResponsiveDialogFooter>

@@ -153,7 +153,10 @@ export function FormattingToolbar({
               disabled={!editor}
               className={cn(
                 'text-muted-foreground hover:text-foreground size-7',
-                active?.[format] && 'bg-accent text-foreground'
+                // The theme declares no accent colour; this is the
+                // selected-option tint the other apps use.
+                active?.[format] &&
+                  'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
               )}
               aria-label={label}
               aria-pressed={active?.[format] ?? false}

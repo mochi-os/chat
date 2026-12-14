@@ -214,6 +214,17 @@ const patchMessageReactionFromWebsocket = (
       return found ? { ...current, pages } : current
     }
   )
+  // The reaction may be on a reply in a thread the client holds: the frame
+  // carries the counts, so each thread takes them in place rather than being
+  // read again, which made an open thread reload on any reaction anywhere in
+  // the chat.
+  patchThreadMessages(queryClient, chatId, (message) =>
+    message.id !== messageId
+      ? message
+      : mine
+        ? { ...message, reactions: reactionCounts, reaction }
+        : { ...message, reactions: reactionCounts }
+  )
 }
 
 // How many of a thread's replies its root's bubble shows: the newest, as the
@@ -546,14 +557,6 @@ const addThreadReply = (
   }
 }
 
-// A reaction or edit may be on a reply in a thread. The patches above reach
-// the main timeline and the replies in a root's bubble; the open thread panel
-// reads its own query, which is read again. A thread not open is only marked
-// stale.
-const refreshThreads = (chatId: string, queryClient: QueryClient) => {
-  void queryClient.invalidateQueries({ queryKey: chatKeys.threads(chatId) })
-}
-
 // A deleted reply is marked so in every thread the client holds, as the main
 // timeline marks it, rather than reading the thread again: the delete frame
 // already carries all there is to know, and the root's thread summary it
@@ -611,7 +614,6 @@ export const handleWebsocketEvent = (
           queryClient,
           currentUserId
         )
-        refreshThreads(chatId, queryClient)
         return 'reaction'
       case 'delete':
         markMessageDeletedFromWebsocket(chatId, payload, queryClient)
@@ -619,7 +621,6 @@ export const handleWebsocketEvent = (
         return 'event'
       case 'edit':
         patchMessageEditFromWebsocket(chatId, payload, queryClient)
-        refreshThreads(chatId, queryClient)
         return 'event'
       case 'decrypted':
         // A message whose keys came: its text and files are read again.
