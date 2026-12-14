@@ -110,6 +110,7 @@ msgstr "Axustes de {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Seleccionouse a # mensaxe máis recente, o máximo que se pode reenviar ou eliminar dunha vez} other {Seleccionáronse as # mensaxes máis recentes, o máximo que se pode reenviar ou eliminar dunha vez}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Podes anexar como máximo # ficheiro a unha mensaxe} other {Podes anexar como máximo # ficheiros a unha mensaxe}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {A mensaxe ten {count} carácter de máis} other {A m
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} de {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Omitiuse # ficheiro que non é audio} other {Omitíronse # ficheiros que non son audio}}"
 
@@ -507,6 +508,7 @@ msgstr "Anexar ficheiros da resposta"
 msgid "Attachment"
 msgstr "Anexo"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Os anexos son demasiado grandes para cargalos. Elimina ou reduce os ficheiros e téntao de novo."
@@ -2092,6 +2094,7 @@ msgstr "Accións da mensaxe"
 msgid "Message copied"
 msgstr "Mensaxe copiada"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Non se puido enviar a mensaxe. Pode que os anexos sexan demasiado grandes ou que fallase a túa conexión. Proba con ficheiros máis pequenos."
@@ -3138,10 +3141,6 @@ msgstr "Seleccionar tarxeta anterior"
 msgid "Selected: <0>{0}</0>"
 msgstr "Seleccionado: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Enviar"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Enviar de novo"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Enviar confirmacións de lectura"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Enviar sen cifrar"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Escribe a túa mensaxe"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Escribe a túa resposta"
 

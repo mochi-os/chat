@@ -110,6 +110,7 @@ msgstr "{0} seaded"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Valiti # uusim sõnum – rohkem ei saa korraga edastada ega kustutada} other {Valiti # uusimat sõnumit – rohkem ei saa korraga edastada ega kustutada}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Ühele sõnumile saab lisada kuni # faili} other {Ühele sõnumile saab lisada kuni # faili}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Sõnum on {count} märgi võrra liiga pikk} other {S
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Jäeti vahele # fail, mis pole heli} other {Jäeti vahele # faili, mis pole heli}}"
 
@@ -507,6 +508,7 @@ msgstr "Lisa vastuse failid"
 msgid "Attachment"
 msgstr "Manus"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Manused on üleslaadimiseks liiga suured. Eemalda või vähenda faile ja proovi uuesti."
@@ -2092,6 +2094,7 @@ msgstr "Sõnumi toimingud"
 msgid "Message copied"
 msgstr "Sõnum kopeeritud"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Sõnumit ei õnnestunud saata. Manused võivad olla liiga suured või ühendus ebaõnnestus. Proovi väiksemaid faile."
@@ -3138,10 +3141,6 @@ msgstr "Vali eelmine kaart"
 msgid "Selected: <0>{0}</0>"
 msgstr "Valitud: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Saada"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Saada uuesti"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Saada lugemiskinnitusi"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Saada krüpteerimata"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Sisesta oma sõnum"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Kirjuta oma vastus"
 

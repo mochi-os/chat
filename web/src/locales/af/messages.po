@@ -110,6 +110,7 @@ msgstr "{0} instellings"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Die nuutste # boodskap is gekies, die meeste wat gelyk aangestuur of geskrap kan word} other {Die nuutste # boodskappe is gekies, die meeste wat gelyk aangestuur of geskrap kan word}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Jy kan hoogstens # lêer aan 'n boodskap heg} other {Jy kan hoogstens # lêers aan 'n boodskap heg}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Die boodskap is {count} karakter te lank} other {Die
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} van {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# lêer oorgeslaan wat nie oudio is nie} other {# lêers oorgeslaan wat nie oudio is nie}}"
 
@@ -507,6 +508,7 @@ msgstr "Heg antwoordlêers aan"
 msgid "Attachment"
 msgstr "Aanhegsel"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Aanhangsels is te groot om op te laai. Verwyder of verklein lêers en probeer weer."
@@ -2092,6 +2094,7 @@ msgstr "Boodskapaksies"
 msgid "Message copied"
 msgstr "Boodskap gekopieer"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Boodskap kon nie gestuur word nie. Aanhangsels is dalk te groot, of jou verbinding het misluk. Probeer kleiner lêers."
@@ -3138,10 +3141,6 @@ msgstr "Kies vorige kaart"
 msgid "Selected: <0>{0}</0>"
 msgstr "Gekies: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Stuur"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Stuur weer"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Stuur leesbewyse"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Stuur onversleuteld"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Tik jou boodskap"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Tik jou antwoord"
 

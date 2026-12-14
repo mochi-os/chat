@@ -110,6 +110,7 @@ msgstr "Mipangilio ya {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Imechagua ujumbe # mpya zaidi, idadi kubwa zaidi inayoweza kusambazwa au kufutwa kwa wakati mmoja} other {Imechagua ujumbe # mpya zaidi, idadi kubwa zaidi inayoweza kusambazwa au kufutwa kwa wakati mmoja}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Unaweza kuambatisha faili # kwa juu zaidi kwenye ujumbe} other {Unaweza kuambatisha faili # kwa juu zaidi kwenye ujumbe}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Ujumbe umezidi kwa herufi {count}} other {Ujumbe ume
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} kati ya {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Faili # lisilo la sauti limerukwa} other {Faili # yasiyo ya sauti yamerukwa}}"
 
@@ -507,6 +508,7 @@ msgstr "Ambatisha faili za jibu"
 msgid "Attachment"
 msgstr "Kiambatisho"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Viambatisho ni vikubwa mno kupakiwa. Ondoa au punguza ukubwa wa faili kisha ujaribu tena."
@@ -2092,6 +2094,7 @@ msgstr "Vitendo vya ujumbe"
 msgid "Message copied"
 msgstr "Ujumbe umenakiliwa"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Ujumbe haukuweza kutumwa. Huenda viambatisho ni vikubwa mno, au muunganisho wako ulishindwa. Jaribu faili ndogo zaidi."
@@ -3138,10 +3141,6 @@ msgstr "Chagua kadi iliyotangulia"
 msgid "Selected: <0>{0}</0>"
 msgstr "Imechaguliwa: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Tuma"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Tuma tena"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Tuma arifa za kusomwa"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Tuma bila kusimba"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Andika ujumbe wako"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Andika jibu lako"
 

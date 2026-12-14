@@ -110,6 +110,7 @@ msgstr "Àwọn ìṣètò {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, other {A yan ìránṣẹ́ # tí ó tuntun jùlọ, èyí ni ó pọ̀ jù tí a lè fi ránṣẹ́ tàbí paarẹ́ lẹ́ẹ̀kan}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, other {O lè so fáìlì # mọ́ ìránṣẹ́ kan ní pípọ̀ jùlọ}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, other {Ìfiránṣẹ́ náà gùn jù lọ pẹ̀lú àm
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} nínú {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {A fo fáìlì # tí kì í ṣe ohùn} other {A fo àwọn fáìlì # tí kì í ṣe ohùn}}"
 
@@ -507,6 +508,7 @@ msgstr "So àwọn fáìlì ìdáhùn pọ̀"
 msgid "Attachment"
 msgstr "Àsomọ́"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Àwọn àsomọ́ tóbi jù láti gbé sókè. Yọ àwọn fáìlì kúrò tàbí dín wọn kù, kí o sì gbìyànjú lẹ́ẹ̀kan sí i."
@@ -2092,6 +2094,7 @@ msgstr "Àwọn ìṣe ìfiránṣẹ́"
 msgid "Message copied"
 msgstr "A ti dàkọ ìfiránṣẹ́"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Kò lè fi ìfiránṣẹ́ ránṣẹ́. Ó ṣeé ṣe kí àwọn àsomọ́ tóbi jù, tàbí kí ìsopọ̀ rẹ kùnà. Gbìyànjú àwọn fáìlì tí ó kéré."
@@ -3138,10 +3141,6 @@ msgstr "Yan káàdì tó wà ṣáájú"
 msgid "Selected: <0>{0}</0>"
 msgstr "Yan: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Firánṣẹ́"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Fi ránṣẹ́ lẹ́ẹ̀kan sí i"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Fi ìjẹ́rìí kíkà ránṣẹ́"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Firánṣẹ́ láìsí ìfipamọ́"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Tẹ ìránṣẹ́ rẹ"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Tẹ èsì rẹ"
 

@@ -110,6 +110,7 @@ msgstr "Tetapan {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, other {Memilih # mesej terbaharu, jumlah maksimum yang boleh dimajukan atau dipadam serentak}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, other {Anda boleh melampirkan maksimum # fail pada satu mesej}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, other {Mesej terlalu panjang sebanyak {count} aksara}}"
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} daripada {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, other {Melangkau # fail yang bukan audio}}"
 
@@ -507,6 +508,7 @@ msgstr "Lampirkan fail balasan"
 msgid "Attachment"
 msgstr "Lampiran"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Lampiran terlalu besar untuk dimuat naik. Buang atau kecilkan fail dan cuba lagi."
@@ -2092,6 +2094,7 @@ msgstr "Tindakan mesej"
 msgid "Message copied"
 msgstr "Mesej disalin"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Mesej tidak dapat dihantar. Lampiran mungkin terlalu besar, atau sambungan anda gagal. Cuba fail yang lebih kecil."
@@ -3138,10 +3141,6 @@ msgstr "Pilih kad sebelumnya"
 msgid "Selected: <0>{0}</0>"
 msgstr "Dipilih: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Hantar"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Hantar semula"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Hantar resit baca"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Hantar tanpa penyulitan"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Taip mesej anda"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Taip balasan anda"
 

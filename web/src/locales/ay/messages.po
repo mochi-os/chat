@@ -110,6 +110,7 @@ msgstr "{0} wakichäwinaka"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Machaqa # mensajenakaw ajllita, mä kutix apayasispa jan ukax chhaqtayasispa uka jilïri} other {Machaqa # mensajenakaw ajllita, mä kutix apayasispa jan ukax chhaqtayasispa uka jilïri}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Mä mensajer # archivonakakiw chikt'asma} other {Mä mensajer # archivonakakiw chikt'asma}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, other {Yatiyawix {count} qillqanakampi sinti jach'awa}}"
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# archivo jan ist'awïki ukax jaytatawa} other {# archivonaka jan ist'awïpki ukanakax jaytatawa}}"
 
@@ -507,6 +508,7 @@ msgstr "Jaysawi archivonak apkataña"
 msgid "Attachment"
 msgstr "Adjunto"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Adjuntonakax sinti jach'awa apkatañataki. Archivonaka apaqam jan ukax jisk'acham, ukat wasitat yant'asim."
@@ -2092,6 +2094,7 @@ msgstr "Mensaje lurawinaka"
 msgid "Message copied"
 msgstr "Mensajex copiatawa"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Janiw mensaje apayaña atkiti. Adjuntonakax inas sinti jach'äspa, jan ukax internet conexionamax jan walïkiti. Jisk'a archivonakamp yant'asim."
@@ -3138,10 +3141,6 @@ msgstr "Nayrïr tarjeta ajlliña"
 msgid "Selected: <0>{0}</0>"
 msgstr "Ajllita: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Apayaña"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Wasitata apayaña"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Ullt'at yatiyawinak apayaña"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Jan imantata apayaña"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Mensajem qillqam"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Jaysawim qillqam"
 

@@ -110,6 +110,7 @@ msgstr "Postavke za {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Odabrana je najnovija # poruka, najviše što se odjednom može proslijediti ili izbrisati} few {Odabrane su najnovije # poruke, najviše što se odjednom može proslijediti ili izbrisati} other {Odabrano je najnovijih # poruka, najviše što se odjednom može proslijediti ili izbrisati}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Poruci možete priložiti najviše # datoteku} few {Poruci možete priložiti najviše # datoteke} other {Poruci možete priložiti najviše # datoteka}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Poruka je predugačka za {count} znak} few {Poruka j
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} od {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Preskočena je # datoteka koja nije zvuk} few {Preskočene su # datoteke koje nisu zvuk} other {Preskočeno je # datoteka koje nisu zvuk}}"
 
@@ -507,6 +508,7 @@ msgstr "Priloži datoteke odgovora"
 msgid "Attachment"
 msgstr "Privitak"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Privici su preveliki za učitavanje. Uklonite ili smanjite datoteke i pokušajte ponovno."
@@ -2092,6 +2094,7 @@ msgstr "Radnje poruke"
 msgid "Message copied"
 msgstr "Poruka kopirana"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Poruka se nije mogla poslati. Privici su možda preveliki ili je veza prekinuta. Pokušajte s manjim datotekama."
@@ -3138,10 +3141,6 @@ msgstr "Odaberi prethodnu karticu"
 msgid "Selected: <0>{0}</0>"
 msgstr "Odabrano: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Pošalji"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Pošalji ponovno"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Šalji potvrde o čitanju"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Pošalji nešifrirano"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Upišite svoju poruku"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Upišite svoj odgovor"
 

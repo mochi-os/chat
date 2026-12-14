@@ -110,6 +110,7 @@ msgstr "{0} সেটিংস"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {সর্বশেষ #টি বার্তা নির্বাচিত হয়েছে, একসাথে যতগুলি ফরওয়ার্ড বা মুছে ফেলা যায়} other {সর্বশেষ #টি বার্তা নির্বাচিত হয়েছে, একসাথে যতগুলি ফরওয়ার্ড বা মুছে ফেলা যায়}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {একটি বার্তায় সর্বাধিক #টি ফাইল সংযুক্ত করতে পারেন} other {একটি বার্তায় সর্বাধিক #টি ফাইল সংযুক্ত করতে পারেন}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {বার্তাটি সীমার চেয�
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel}-এর মধ্যে {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# ফাইল বাদ দেওয়া হয়েছে যা অডিও নয়} other {# ফাইল বাদ দেওয়া হয়েছে যা অডিও নয়}}"
 
@@ -507,6 +508,7 @@ msgstr "উত্তরের ফাইল সংযুক্ত করুন"
 msgid "Attachment"
 msgstr "সংযুক্তি"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "অ্যাটাচমেন্টগুলি আপলোড করার জন্য খুব বড়। ফাইল সরান বা ছোট করুন এবং আবার চেষ্টা করুন।"
@@ -2092,6 +2094,7 @@ msgstr "বার্তার অ্যাকশন"
 msgid "Message copied"
 msgstr "বার্তা কপি করা হয়েছে"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "বার্তাটি পাঠানো যায়নি। অ্যাটাচমেন্টগুলি খুব বড় হতে পারে, অথবা আপনার সংযোগ ব্যর্থ হয়েছে। ছোট ফাইল দিয়ে চেষ্টা করুন।"
@@ -3138,10 +3141,6 @@ msgstr "পূর্ববর্তী কার্ড নির্বাচন 
 msgid "Selected: <0>{0}</0>"
 msgstr "নির্বাচিত: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "পাঠান"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "আবার পাঠান"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "পড়ার রসিদ পাঠান"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "এনক্রিপশন ছাড়াই পাঠান"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "আপনার বার্তা টাইপ করুন"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "আপনার উত্তর লিখুন"
 

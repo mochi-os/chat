@@ -110,6 +110,7 @@ msgstr "تنظیمات {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {جدیدترین # پیام انتخاب شد؛ بیشترین تعدادی که یکجا می‌توان بازارسال یا حذف کرد} other {جدیدترین # پیام انتخاب شد؛ بیشترین تعدادی که یکجا می‌توان بازارسال یا حذف کرد}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {به هر پیام می‌توانید حداکثر # فایل پیوست کنید} other {به هر پیام می‌توانید حداکثر # فایل پیوست کنید}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {پیام {count} نویسه از حد مجاز طو�
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} از {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {از # پرونده که صدا نیست صرف‌نظر شد} other {از # پرونده که صدا نیستند صرف‌نظر شد}}"
 
@@ -507,6 +508,7 @@ msgstr "پیوست فایل‌های پاسخ"
 msgid "Attachment"
 msgstr "پیوست"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "پیوست‌ها برای بارگذاری بیش از حد بزرگ هستند. فایل‌ها را حذف یا کوچک کنید و دوباره تلاش کنید."
@@ -2092,6 +2094,7 @@ msgstr "عملیات پیام"
 msgid "Message copied"
 msgstr "پیام کپی شد"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "پیام ارسال نشد. ممکن است پیوست‌ها بیش از حد بزرگ باشند یا اتصال شما قطع شده باشد. فایل‌های کوچک‌تری را امتحان کنید."
@@ -3138,10 +3141,6 @@ msgstr "انتخاب کارت قبلی"
 msgid "Selected: <0>{0}</0>"
 msgstr "انتخاب‌شده: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "ارسال"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "ارسال مجدد"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "ارسال رسید خواندن"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "ارسال بدون رمزگذاری"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "پیام خود را تایپ کنید"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "پاسخ خود را بنویسید"
 

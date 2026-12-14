@@ -110,6 +110,7 @@ msgstr "{0} の設定"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, other {最新の # 件を選択しました。一度に転送または削除できる上限です}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, other {1 件のメッセージに添付できるのは最大 # 件です}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, other {メッセージが{count}文字超過していま�
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, other {音声ではないファイル # 件をスキップしました}}"
 
@@ -507,6 +508,7 @@ msgstr "返信にファイルを添付"
 msgid "Attachment"
 msgstr "添付ファイル"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "添付ファイルが大きすぎるためアップロードできません。ファイルを削除するか小さくして、もう一度お試しください。"
@@ -2092,6 +2094,7 @@ msgstr "メッセージ操作"
 msgid "Message copied"
 msgstr "メッセージをコピーしました"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "メッセージを送信できませんでした。添付ファイルが大きすぎるか、接続に問題があった可能性があります。より小さいファイルでお試しください。"
@@ -3138,10 +3141,6 @@ msgstr "前のカードを選択"
 msgid "Selected: <0>{0}</0>"
 msgstr "選択中: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "送信"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "再送信"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "既読通知を送信"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "暗号化せずに送信"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "メッセージを入力"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "返信を入力"
 

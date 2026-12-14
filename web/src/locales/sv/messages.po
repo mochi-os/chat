@@ -110,6 +110,7 @@ msgstr "{0} inställningar"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Valde det senaste # meddelandet, det mesta som kan vidarebefordras eller raderas samtidigt} other {Valde de senaste # meddelandena, det mesta som kan vidarebefordras eller raderas samtidigt}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Du kan bifoga högst # fil till ett meddelande} other {Du kan bifoga högst # filer till ett meddelande}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Meddelandet är {count} tecken för långt} other {M
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} av {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Hoppade över # fil som inte är ljud} other {Hoppade över # filer som inte är ljud}}"
 
@@ -507,6 +508,7 @@ msgstr "Bifoga svarsfiler"
 msgid "Attachment"
 msgstr "Bilaga"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Bilagorna är för stora för att laddas upp. Ta bort eller förminska filerna och försök igen."
@@ -2092,6 +2094,7 @@ msgstr "Meddelandeåtgärder"
 msgid "Message copied"
 msgstr "Meddelandet har kopierats"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Meddelandet kunde inte skickas. Bilagorna kan vara för stora, eller så bröts anslutningen. Prova med mindre filer."
@@ -3138,10 +3141,6 @@ msgstr "Välj föregående kort"
 msgid "Selected: <0>{0}</0>"
 msgstr "Valt: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Skicka"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Skicka igen"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Skicka läskvitton"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Skicka okrypterat"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Skriv ditt meddelande"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Skriv ditt svar"
 

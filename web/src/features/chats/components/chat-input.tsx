@@ -101,6 +101,9 @@ interface ChatInputProps {
   onSendUnencrypted?: () => void
   replyTo?: ReplyTarget | null
   onClearReply?: () => void
+  /** The text box's name and hint, where the box is not the conversation's. */
+  ariaLabel?: string
+  placeholder?: string
 }
 
 export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
@@ -125,6 +128,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       onSendUnencrypted,
       replyTo,
       onClearReply,
+      ariaLabel,
+      placeholder,
     },
     ref
   ) {
@@ -146,8 +151,9 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       },
       onSubmit: onSendMessage,
       onEscape: replyTo ? onClearReply : undefined,
-      placeholder: replyTo ? t`Type your reply` : t`Type your message`,
-      ariaLabel: t`Chat text box`,
+      placeholder:
+        placeholder ?? (replyTo ? t`Type your reply` : t`Type your message`),
+      ariaLabel: ariaLabel ?? t`Chat text box`,
       people,
       onMentionSelect: (person) => {
         if (selectedMentions.some((m) => m.id === person.id)) return

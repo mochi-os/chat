@@ -110,6 +110,7 @@ msgstr "Setări {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {A fost selectat cel mai recent # mesaj, maximul care poate fi redirecționat sau șters odată} few {Au fost selectate cele mai recente # mesaje, maximul care poate fi redirecționat sau șters odată} other {Au fost selectate cele mai recente # de mesaje, maximul care poate fi redirecționat sau șters odată}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Poți atașa cel mult # fișier la un mesaj} few {Poți atașa cel mult # fișiere la un mesaj} other {Poți atașa cel mult # de fișiere la un mesaj}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Mesajul este prea lung cu {count} caracter} few {Mes
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} din {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {S-a omis # fișier care nu este audio} few {S-au omis # fișiere care nu sunt audio} other {S-au omis # de fișiere care nu sunt audio}}"
 
@@ -507,6 +508,7 @@ msgstr "Atașează fișiere la răspuns"
 msgid "Attachment"
 msgstr "Atașament"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Atașamentele sunt prea mari pentru a fi încărcate. Elimină sau micșorează fișierele și încearcă din nou."
@@ -2092,6 +2094,7 @@ msgstr "Acțiuni mesaj"
 msgid "Message copied"
 msgstr "Mesaj copiat"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Mesajul nu a putut fi trimis. Atașamentele ar putea fi prea mari sau conexiunea a eșuat. Încearcă fișiere mai mici."
@@ -3138,10 +3141,6 @@ msgstr "Selectează cardul anterior"
 msgid "Selected: <0>{0}</0>"
 msgstr "Selectat: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Trimite"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Trimite din nou"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Trimite confirmări de citire"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Trimite necriptat"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Tastează mesajul tău"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Scrie răspunsul tău"
 

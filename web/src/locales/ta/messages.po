@@ -110,6 +110,7 @@ msgstr "{0} அமைப்புகள்"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {சமீபத்திய # செய்திகள் தேர்ந்தெடுக்கப்பட்டன, ஒரே நேரத்தில் அனுப்பவோ நீக்கவோ கூடிய அதிகபட்சம்} other {சமீபத்திய # செய்திகள் தேர்ந்தெடுக்கப்பட்டன, ஒரே நேரத்தில் அனுப்பவோ நீக்கவோ கூடிய அதிகபட்சம்}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {ஒரு செய்தியில் அதிகபட்சம் # கோப்புகளை இணைக்கலாம்} other {ஒரு செய்தியில் அதிகபட்சம் # கோப்புகளை இணைக்கலாம்}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {செய்தி {count} எழுத்து அ
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel}இல் {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {ஒலி அல்லாத # கோப்பு தவிர்க்கப்பட்டது} other {ஒலி அல்லாத # கோப்புகள் தவிர்க்கப்பட்டன}}"
 
@@ -507,6 +508,7 @@ msgstr "பதிலளிப்பு கோப்புகளை இணை"
 msgid "Attachment"
 msgstr "இணைப்பு"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "இணைப்புகள் பதிவேற்ற முடியாத அளவுக்கு மிகப் பெரியவை. கோப்புகளை அகற்றவும் அல்லது சுருக்கவும், பின்னர் மீண்டும் முயற்சிக்கவும்."
@@ -2092,6 +2094,7 @@ msgstr "செய்தி செயல்கள்"
 msgid "Message copied"
 msgstr "செய்தி நகலெடுக்கப்பட்டது"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "செய்தியை அனுப்ப முடியவில்லை. இணைப்புகள் மிகப் பெரியதாக இருக்கலாம் அல்லது உங்கள் இணைய இணைப்பு தோல்வியடைந்திருக்கலாம். சிறிய கோப்புகளை முயற்சிக்கவும்."
@@ -3138,10 +3141,6 @@ msgstr "முந்தைய அட்டையை தேர்ந்தெட�
 msgid "Selected: <0>{0}</0>"
 msgstr "தேர்ந்தெடுக்கப்பட்டது: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "அனுப்பு"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "மீண்டும் அனுப்பு"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "படித்த அறிவிப்புகளை அனுப்பு"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "மறையாக்கம் இல்லாமல் அனுப்பு"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "உங்கள் செய்தியை தட்டச்சு செய்"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "உங்கள் பதிலை உள்ளிடுங்கள்"
 

@@ -137,6 +137,7 @@ function setup() {
   )
   const view = render(panel(root))
   return {
+    container: view.container,
     invalidate,
     close: () => view.rerender(panel(null)),
     // The mocked query does not tell the panel its replies changed, as the
@@ -171,7 +172,7 @@ describe('ThreadPanel', () => {
     )
     const { invalidate, close } = setup()
     type(screen.getByLabelText('Reply in thread'), 'Hello')
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
     await waitFor(() => expect(calls.send).toHaveBeenCalled())
     expect(calls.send).toHaveBeenCalledWith('c1', {
       body: 'Hello',
@@ -214,7 +215,7 @@ describe('ThreadPanel', () => {
     const { open } = setup()
     const box = () => screen.getByLabelText('Reply in thread')
     type(box(), 'Sent to the first')
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
     await waitFor(() => expect(calls.send).toHaveBeenCalled())
     open(other)
     type(box(), 'Still typing')
@@ -235,15 +236,16 @@ describe('ThreadPanel', () => {
     )
     setup()
     const box = () => screen.getByLabelText('Reply in thread')
-    const button = screen.getByRole('button', { name: 'Send' })
+    // Send shows once there is something to send.
+    const button = () => screen.getByRole('button', { name: 'Send message' })
     type(box(), 'First reply')
-    fireEvent.click(button)
-    await waitFor(() => expect(button).toBeDisabled())
+    fireEvent.click(button())
+    await waitFor(() => expect(button()).toBeDisabled())
     type(box(), 'Next reply')
     await act(async () => {
       answer({ id: 'a1' })
     })
-    await waitFor(() => expect(button).toBeEnabled())
+    await waitFor(() => expect(button()).toBeEnabled())
     expect(box()).toHaveTextContent('Next reply')
   })
 
@@ -258,7 +260,7 @@ describe('ThreadPanel', () => {
       .mockResolvedValueOnce({ id: 'a2' })
     const { open } = setup()
     const box = () => screen.getByLabelText('Reply in thread')
-    const send = () => screen.getByRole('button', { name: 'Send' })
+    const send = () => screen.getByRole('button', { name: 'Send message' })
     type(box(), 'For the first')
     fireEvent.click(send())
     await waitFor(() => expect(send()).toBeDisabled())
@@ -279,14 +281,44 @@ describe('ThreadPanel', () => {
     await waitFor(() => expect(box()).toHaveTextContent(/^$/))
   })
 
+  it('shows Send only once there is something to send', () => {
+    setup()
+    expect(screen.queryByRole('button', { name: 'Send message' })).toBeNull()
+    type(screen.getByLabelText('Reply in thread'), 'Hi')
+    expect(
+      screen.getByRole('button', { name: 'Send message' })
+    ).toBeInTheDocument()
+  })
+
+  it('offers a voice note and sends a file with the reply', async () => {
+    calls.send.mockResolvedValue({ id: 'a1' })
+    const { container } = setup()
+    expect(
+      screen.getByRole('button', { name: 'Record voice note' })
+    ).toBeInTheDocument()
+    const file = new File(['x'], 'notes.txt', { type: 'text/plain' })
+    const input = container.querySelector<HTMLInputElement>(
+      'input[type=file]:not([accept])'
+    )!
+    fireEvent.change(input, { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    await waitFor(() => expect(calls.send).toHaveBeenCalled())
+    expect(calls.send.mock.calls[0][1]).toMatchObject({
+      body: '',
+      thread: 'r1',
+      attachments: [file],
+    })
+  })
+
   it('refuses a reply over the server limit in code points', () => {
     const { invalidate } = setup()
     // 10200 emoji are 10200 code points, and twice that in UTF-16 units.
     type(screen.getByLabelText('Reply in thread'), '😀'.repeat(10200))
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(calls.error).toHaveBeenCalledWith(
-      'Message is 200 characters too long'
-    )
+    // As in the main composer: no Send, and the box says by how much.
+    expect(screen.queryByRole('button', { name: 'Send message' })).toBeNull()
+    expect(
+      screen.getByText('Message is 200 characters too long')
+    ).toBeInTheDocument()
     expect(calls.send).not.toHaveBeenCalled()
     expect(invalidate).not.toHaveBeenCalled()
   })
@@ -311,6 +343,14 @@ describe('ThreadPanel', () => {
       ).getByRole('button', { name: 'Message actions' }),
       { key: 'Enter' }
     )
+
+  it("puts the user's own replies on the right, unnamed, as the timeline does", () => {
+    calls.replies = [reply('a1', 'me', 'Mine'), reply('a2', 'them', 'Theirs')]
+    setup()
+    expect(screen.getByText('Mine').closest('.justify-end')).not.toBeNull()
+    expect(screen.getByText('Theirs').closest('.justify-end')).toBeNull()
+    expect(screen.queryByText('Me')).toBeNull()
+  })
 
   it('edits and deletes the user’s own reply, with its own confirmation', () => {
     calls.replies = [reply('a1', 'me', 'Mine')]
@@ -583,7 +623,7 @@ describe('ThreadPanel reply refused for want of encryption', () => {
       .mockResolvedValue({ id: 'a1' })
     const panel = setup()
     type(screen.getByLabelText('Reply in thread'), 'Psst')
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
     return panel
   }
 
@@ -610,7 +650,7 @@ describe('ThreadPanel reply refused for want of encryption', () => {
     refuse(500)
     await waitFor(() => expect(calls.send).toHaveBeenCalledTimes(1))
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled()
     )
     expect(
       screen.queryByRole('button', { name: 'Send unencrypted' })
@@ -625,7 +665,7 @@ describe('ThreadPanel reply refused for want of encryption', () => {
     expect(
       screen.queryByRole('button', { name: 'Send unencrypted' })
     ).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
     await waitFor(() => expect(calls.send).toHaveBeenCalledTimes(2))
     expect(calls.send).toHaveBeenLastCalledWith('c1', {
       body: 'Psst',

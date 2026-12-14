@@ -110,6 +110,7 @@ msgstr "{0} ക്രമീകരണങ്ങൾ"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {ഏറ്റവും പുതിയ # സന്ദേശങ്ങൾ തിരഞ്ഞെടുത്തു, ഒരേസമയം കൈമാറാനോ ഇല്ലാതാക്കാനോ കഴിയുന്ന പരമാവധി} other {ഏറ്റവും പുതിയ # സന്ദേശങ്ങൾ തിരഞ്ഞെടുത്തു, ഒരേസമയം കൈമാറാനോ ഇല്ലാതാക്കാനോ കഴിയുന്ന പരമാവധി}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {ഒരു സന്ദേശത്തിൽ പരമാവധി # ഫയലുകൾ ചേർക്കാം} other {ഒരു സന്ദേശത്തിൽ പരമാവധി # ഫയലുകൾ ചേർക്കാം}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {സന്ദേശം {count} പ്രതീകം 
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel}-ൽ {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {ഓഡിയോ അല്ലാത്ത # ഫയൽ ഒഴിവാക്കി} other {ഓഡിയോ അല്ലാത്ത # ഫയലുകൾ ഒഴിവാക്കി}}"
 
@@ -507,6 +508,7 @@ msgstr "മറുപടി ഫയലുകൾ അറ്റാച്ച് ചെ
 msgid "Attachment"
 msgstr "അറ്റാച്ച്‌മെന്റ്"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "അറ്റാച്ച്മെന്റുകൾ അപ്‌ലോഡ് ചെയ്യാനാവാത്തത്ര വലുതാണ്. ഫയലുകൾ നീക്കം ചെയ്യുകയോ ചെറുതാക്കുകയോ ചെയ്ത് വീണ്ടും ശ്രമിക്കുക."
@@ -2092,6 +2094,7 @@ msgstr "സന്ദേശ പ്രവർത്തനങ്ങൾ"
 msgid "Message copied"
 msgstr "സന്ദേശം പകർത്തി"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "സന്ദേശം അയയ്ക്കാൻ കഴിഞ്ഞില്ല. അറ്റാച്ച്മെന്റുകൾ വളരെ വലുതായിരിക്കാം, അല്ലെങ്കിൽ നിങ്ങളുടെ കണക്ഷൻ പരാജയപ്പെട്ടിരിക്കാം. ചെറിയ ഫയലുകൾ ശ്രമിക്കുക."
@@ -3138,10 +3141,6 @@ msgstr "മുൻ കാർഡ് തിരഞ്ഞെടുക്കുക"
 msgid "Selected: <0>{0}</0>"
 msgstr "തിരഞ്ഞെടുത്തത്: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "അയയ്ക്കുക"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "വീണ്ടും അയയ്ക്കുക"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "വായിച്ചതിന്റെ രസീതുകൾ അയയ്ക്കുക"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "എൻക്രിപ്ഷനില്ലാതെ അയയ്ക്കുക"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "നിങ്ങളുടെ സന്ദേശം ടൈപ്പ് ചെയ്യുക"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "നിങ്ങളുടെ മറുപടി ടൈപ്പ് ചെയ്യുക"
 

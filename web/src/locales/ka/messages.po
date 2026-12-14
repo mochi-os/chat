@@ -110,6 +110,7 @@ msgstr "{0}-ის პარამეტრები"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {არჩეულია უახლესი # შეტყობინება — მაქსიმუმი, რაც ერთდროულად შეიძლება გადაიგზავნოს ან წაიშალოს} other {არჩეულია უახლესი # შეტყობინება — მაქსიმუმი, რაც ერთდროულად შეიძლება გადაიგზავნოს ან წაიშალოს}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {ერთ შეტყობინებას შეგიძლიათ დაურთოთ მაქსიმუმ # ფაილი} other {ერთ შეტყობინებას შეგიძლიათ დაურთოთ მაქსიმუმ # ფაილი}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {შეტყობინება ლიმიტს
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {გამოტოვებულია # ფაილი, რომელიც აუდიო არ არის} other {გამოტოვებულია # ფაილი, რომლებიც აუდიო არ არის}}"
 
@@ -507,6 +508,7 @@ msgstr "პასუხის ფაილების მიმაგრებ�
 msgid "Attachment"
 msgstr "დანართი"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "დანართები ზედმეტად დიდია ასატვირთად. წაშალეთ ან შეამცირეთ ფაილები და სცადეთ ხელახლა."
@@ -2092,6 +2094,7 @@ msgstr "შეტყობინების მოქმედებები"
 msgid "Message copied"
 msgstr "შეტყობინება დაკოპირდა"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "შეტყობინების გაგზავნა ვერ მოხერხდა. დანართები შესაძლოა ზედმეტად დიდი იყოს, ან კავშირი გაწყდა. სცადეთ უფრო მცირე ზომის ფაილებით."
@@ -3138,10 +3141,6 @@ msgstr "აირჩიეთ წინა ბარათი"
 msgid "Selected: <0>{0}</0>"
 msgstr "არჩეული: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "გაგზავნა"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "თავიდან გაგზავნა"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "წაკითხვის დასტურის გაგზავნა"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "გაგზავნა დაშიფვრის გარეშე"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "ჩაწერეთ თქვენი შეტყობინება"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "დაწერეთ პასუხი"
 

@@ -110,6 +110,7 @@ msgstr "{0} wakichiykuna"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Aswan musuq # willakuykuna akllasqa, chaymi huk kutillapi reenviayta utaq wischuyta atikuq aswan achka} other {Aswan musuq # willakuykuna akllasqa, chaymi huk kutillapi reenviayta utaq wischuyta atikuq aswan achka}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Huk willakuyman # archivokunallatam k'askachiyta atinki} other {Huk willakuyman # archivokunallatam k'askachiyta atinki}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, other {Willakuyqa {count} qillqawan nisyu sunim}}"
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# archivo mana uyarina kaqta saqisqa} other {# archivokuna mana uyarina kaqkunata saqisqa}}"
 
@@ -507,6 +508,7 @@ msgstr "Kutichiy archivokunata k'askachiy"
 msgid "Attachment"
 msgstr "Adjunto"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Adjuntokunaqa ancha hatunmi wichachinapaq. Archivokunata qichuy utaq huch'uyyachiy, hinaspa kutimanta ruway."
@@ -2092,6 +2094,7 @@ msgstr "Willakuy ruwaykuna"
 msgid "Message copied"
 msgstr "Willakuy copiasqa"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Willakuyta mana apachiy atikurqanchu. Adjuntokuna nishu hatun kanman, utaq t'inkiyniyki mana allinchu karqan. Aswan huch'uy archivokunawan kutimanta ruway."
@@ -3138,10 +3141,6 @@ msgstr "Ñawpaq tarjetata akllay"
 msgid "Selected: <0>{0}</0>"
 msgstr "Akllasqa: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Apachiy"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Watiqmanta apachiy"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Ñawinchasqa willakuykunata apachiy"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Mana pakasqata apachiy"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Willakuyniykita qillqay"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Kutichiyniykita qillqay"
 

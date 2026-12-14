@@ -110,6 +110,7 @@ msgstr "{0} سيٽنگون"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {تازيون # پيغام چونڊيا ويا، جيڪي هڪ ئي وقت اڳتي موڪلي يا ڊهي سگهجن ٿا} other {تازيون # پيغام چونڊيا ويا، جيڪي هڪ ئي وقت اڳتي موڪلي يا ڊهي سگهجن ٿا}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {توهان هڪ پيغام سان وڌ ۾ وڌ # فائيل منسلڪ ڪري سگهو ٿا} other {توهان هڪ پيغام سان وڌ ۾ وڌ # فائيل منسلڪ ڪري سگهو ٿا}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {پيغام {count} اکر وڌيڪ ڊگهو آهي} 
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel} مان {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# فائل ڇڏي وئي جيڪا آڊيو ناهي} other {# فائلون ڇڏيون ويون جيڪي آڊيو ناهن}}"
 
@@ -507,6 +508,7 @@ msgstr "جواب جون فائلون ڳنڍيو"
 msgid "Attachment"
 msgstr "ڳنڍيل فائل"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "اٽيچمينٽ اپ لوڊ ڪرڻ لاءِ تمام وڏا آهن. فائلون هٽايو يا ننڍيون ڪريو ۽ ٻيهر ڪوشش ڪريو."
@@ -2092,6 +2094,7 @@ msgstr "پيغام جون ڪارروايون"
 msgid "Message copied"
 msgstr "پيغام ڪاپي ٿيو"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "پيغام موڪلي نه سگهيو. ٿي سگهي ٿو ته اٽيچمينٽ تمام وڏا هجن، يا توهان جو ڪنيڪشن ناڪام ٿيو هجي. ننڍيون فائلون آزمايو."
@@ -3138,10 +3141,6 @@ msgstr "پويون ڪارڊ چونڊيو"
 msgid "Selected: <0>{0}</0>"
 msgstr "چونڊيل: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "موڪليو"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "ٻيهر موڪليو"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "پڙهڻ جون رسيدون موڪليو"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "انڪرپشن کان سواءِ موڪليو"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "پنهنجو پيغام ٽائپ ڪريو"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "پنهنجو جواب لکو"
 

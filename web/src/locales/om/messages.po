@@ -110,6 +110,7 @@ msgstr "Qindaa'inoota {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Ergaawwan haaraa # filataman, yeroo tokkotti dabarsuu ykn haquun kan danda'amu ol'aanaa} other {Ergaawwan haaraa # filataman, yeroo tokkotti dabarsuu ykn haquun kan danda'amu ol'aanaa}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Ergaa tokkotti faayilii # caalaa maxxansuu hin dandeessu} other {Ergaa tokkotti faayilii # caalaa maxxansuu hin dandeessu}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Ergaan qubee {count} dabalataan dheeraa dha} other {
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Faayilii # sagalee hin taane darbameera} other {Faayiloota # sagalee hin taane darbamaniiru}}"
 
@@ -507,6 +508,7 @@ msgstr "Faayiloota deebii hidhi"
 msgid "Attachment"
 msgstr "Miiltoo"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Miiltoowwan olfe'uuf akka malee gurguddoo dha. Faayilota haqi yookaan xiqqeessi, sana booda irra deebi'ii yaali."
@@ -2092,6 +2094,7 @@ msgstr "Gochaalee ergaa"
 msgid "Message copied"
 msgstr "Ergaan garagalfame"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Ergaan ergamuu hin dandeenye. Miiltoowwan akka malee gurguddoo ta'uu danda'u, yookaan walqunnamtiin kee hin milkoofne. Faayilota xixiqqoo yaali."
@@ -3138,10 +3141,6 @@ msgstr "Kaardii kanaan dura turu filadhu"
 msgid "Selected: <0>{0}</0>"
 msgstr "Kan filatame: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Ergi"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Ammas erguu"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Mirkaneessa dubbifamuu ergi"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Osoo hin iccitiifamin ergi"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Ergaa kee barreessi"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Deebii kee barreessi"
 

@@ -110,6 +110,7 @@ msgstr "Socruithe {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Roghnaíodh na # teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht} two {Roghnaíodh na # teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht} few {Roghnaíodh na # teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht} many {Roghnaíodh na # teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht} other {Roghnaíodh na # teachtaireacht is nuaí, an méid is mó is féidir a chur ar aghaidh nó a scriosadh in éineacht}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Is féidir leat # comhad ar a mhéad a cheangal le teachtaireacht} two {Is féidir leat # comhad ar a mhéad a cheangal le teachtaireacht} few {Is féidir leat # comhad ar a mhéad a cheangal le teachtaireacht} many {Is féidir leat # comhad ar a mhéad a cheangal le teachtaireacht} other {Is féidir leat # comhad ar a mhéad a cheangal le teachtaireacht}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Tá an teachtaireacht {count} carachtar rófhada} tw
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} as {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Rinneadh neamhaird de # chomhad nach fuaim é} two {Rinneadh neamhaird de # chomhad nach fuaim iad} few {Rinneadh neamhaird de # chomhad nach fuaim iad} many {Rinneadh neamhaird de # gcomhad nach fuaim iad} other {Rinneadh neamhaird de # comhad nach fuaim iad}}"
 
@@ -507,6 +508,7 @@ msgstr "Ceangail comhaid freagra"
 msgid "Attachment"
 msgstr "Ceangaltán"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Tá na ceangaltáin rómhór le huaslódáil. Bain nó laghdaigh na comhaid agus bain triail eile as."
@@ -2092,6 +2094,7 @@ msgstr "Gníomhartha teachtaireachta"
 msgid "Message copied"
 msgstr "Teachtaireacht cóipeáilte"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Níorbh fhéidir an teachtaireacht a sheoladh. Seans go bhfuil na ceangaltáin rómhór, nó gur theip ar do nasc. Bain triail as comhaid níos lú."
@@ -3138,10 +3141,6 @@ msgstr "Roghnaigh an cárta roimhe seo"
 msgid "Selected: <0>{0}</0>"
 msgstr "Roghnaithe: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Seol"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Seol arís"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Seol admhálacha léite"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Seol gan chriptiú"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Clóscríobh do theachtaireacht"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Clóscríobh d'fhreagra"
 

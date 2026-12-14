@@ -110,6 +110,7 @@ msgstr "{0} beállításai"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {A legújabb # üzenet kijelölve – ennél több nem továbbítható vagy törölhető egyszerre} other {A legújabb # üzenet kijelölve – ennél több nem továbbítható vagy törölhető egyszerre}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Egy üzenethez legfeljebb # fájlt csatolhatsz} other {Egy üzenethez legfeljebb # fájlt csatolhatsz}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Az üzenet {count} karakterrel hosszabb a megengedet
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# nem hangfájl kihagyva} other {# nem hangfájl kihagyva}}"
 
@@ -507,6 +508,7 @@ msgstr "Válaszfájlok csatolása"
 msgid "Attachment"
 msgstr "Melléklet"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "A mellékletek túl nagyok a feltöltéshez. Távolítsa el vagy csökkentse a fájlok méretét, majd próbálja újra."
@@ -2092,6 +2094,7 @@ msgstr "Üzenetműveletek"
 msgid "Message copied"
 msgstr "Üzenet másolva"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Az üzenetet nem sikerült elküldeni. Lehet, hogy a mellékletek túl nagyok, vagy megszakadt a kapcsolat. Próbálja meg kisebb fájlokkal."
@@ -3138,10 +3141,6 @@ msgstr "Előző kártya kijelölése"
 msgid "Selected: <0>{0}</0>"
 msgstr "Kiválasztva: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Küldés"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Újraküldés"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Olvasási visszaigazolások küldése"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Küldés titkosítás nélkül"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Írja be az üzenetét"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Írd meg a válaszod"
 

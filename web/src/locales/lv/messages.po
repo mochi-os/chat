@@ -110,6 +110,7 @@ msgstr "{0} iestatījumi"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, zero {Atlasīti # jaunākie ziņojumi – vairāk vienlaikus pārsūtīt vai dzēst nevar} one {Atlasīts # jaunākais ziņojums – vairāk vienlaikus pārsūtīt vai dzēst nevar} other {Atlasīti # jaunākie ziņojumi – vairāk vienlaikus pārsūtīt vai dzēst nevar}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, zero {Vienam ziņojumam varat pievienot ne vairāk kā # failus} one {Vienam ziņojumam varat pievienot ne vairāk kā # failu} other {Vienam ziņojumam varat pievienot ne vairāk kā # failus}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, zero {Ziņa ir par {count} rakstzīmēm par garu} one {Zi
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} no {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, zero {Izlaisti # faili, kas nav audio} one {Izlaists # fails, kas nav audio} other {Izlaisti # faili, kas nav audio}}"
 
@@ -507,6 +508,7 @@ msgstr "Pievienot atbildes failus"
 msgid "Attachment"
 msgstr "Pielikums"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Pielikumi ir pārāk lieli, lai tos augšupielādētu. Noņemiet vai samaziniet failus un mēģiniet vēlreiz."
@@ -2092,6 +2094,7 @@ msgstr "Ziņas darbības"
 msgid "Message copied"
 msgstr "Ziņa nokopēta"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Ziņu neizdevās nosūtīt. Iespējams, pielikumi ir pārāk lieli vai neizdevās savienojums. Izmēģiniet mazākus failus."
@@ -3138,10 +3141,6 @@ msgstr "Izvēlieties iepriekšējo karti"
 msgid "Selected: <0>{0}</0>"
 msgstr "Izvēlēts: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Sūtīt"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Sūtīt vēlreiz"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Sūtīt izlasīšanas apstiprinājumus"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Sūtīt nešifrētu"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Ierakstiet savu ziņu"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Raksti savu atbildi"
 

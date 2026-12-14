@@ -110,6 +110,7 @@ msgstr "Saitunan {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {An zaɓi sabbin saƙonni #, wanda shine mafi yawa da za a iya turawa ko sharewa lokaci guda} other {An zaɓi sabbin saƙonni #, wanda shine mafi yawa da za a iya turawa ko sharewa lokaci guda}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Kana iya haɗa fayiloli # a mafi yawa da saƙo} other {Kana iya haɗa fayiloli # a mafi yawa da saƙo}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Saƙon ya wuce iyaka da harafi {count}} other {Saƙo
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} cikin {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {An tsallake fayil # da ba sauti ba} other {An tsallake fayiloli # da ba sauti ba}}"
 
@@ -507,6 +508,7 @@ msgstr "Haɗa fayilolin amsa"
 msgid "Attachment"
 msgstr "Abin haɗi"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Abubuwan haɗi sun yi girma da yawa don lodawa. Cire ko rage girman fayilolin sannan a sake gwadawa."
@@ -2092,6 +2094,7 @@ msgstr "Ayyukan saƙo"
 msgid "Message copied"
 msgstr "An kwafi saƙon"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Ba a iya aika saƙon ba. Mai yiwuwa abubuwan haɗi sun yi girma da yawa, ko kuma haɗinka ya gaza. Gwada ƙananan fayiloli."
@@ -3138,10 +3141,6 @@ msgstr "Zaɓi kati na baya"
 msgid "Selected: <0>{0}</0>"
 msgstr "An zaɓa: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Aika"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Aika kuma"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Aika sanarwar karantawa"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Aika ba tare da ɓoyewa ba"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Buga saƙon ku"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Rubuta amsarka"
 

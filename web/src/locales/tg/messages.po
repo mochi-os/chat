@@ -110,6 +110,7 @@ msgstr "{0} танзимот"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {# паёми охирин интихоб шуд — ҳадди аксаре, ки якбора фиристодан ё нест кардан мумкин аст} other {# паёми охирин интихоб шуд — ҳадди аксаре, ки якбора фиристодан ё нест кардан мумкин аст}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Ба як паём метавонед ҳадди аксар # файл замима кунед} other {Ба як паём метавонед ҳадди аксар # файл замима кунед}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, other {Паём {count} аломат аз ҳад даро
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} аз {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# файли ғайриаудио гузаронида шуд} other {# файли ғайриаудио гузаронида шуданд}}"
 
@@ -507,6 +508,7 @@ msgstr "Замимаи файлҳои ҷавоб"
 msgid "Attachment"
 msgstr "Замима"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Замимаҳо барои бор кардан хеле калонанд. Файлҳоро нест кунед ё хурд кунед ва аз нав кӯшиш кунед."
@@ -2092,6 +2094,7 @@ msgstr "Амалҳои паём"
 msgid "Message copied"
 msgstr "Паём нусхабардорӣ шуд"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Паём фиристода нашуд. Шояд замимаҳо хеле калон бошанд ё пайвасти шумо қатъ шуда бошад. Файлҳои хурдтарро кӯшиш кунед."
@@ -3138,10 +3141,6 @@ msgstr "Корти қаблиро интихоб кунед"
 msgid "Selected: <0>{0}</0>"
 msgstr "Интихобшуда: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Фиристодан"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Бори дигар фиристодан"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Фиристодани тасдиқи хондан"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Бе рамзгузорӣ фиристодан"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Паёми худро чоп кунед"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Ҷавоби худро нависед"
 

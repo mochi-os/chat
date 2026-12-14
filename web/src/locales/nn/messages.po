@@ -110,6 +110,7 @@ msgstr "{0}-innstillingar"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Valde den nyaste # meldinga, det meste som kan sendast vidare eller slettast samtidig} other {Valde dei nyaste # meldingane, det meste som kan sendast vidare eller slettast samtidig}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Du kan leggje ved maksimalt # fil i ei melding} other {Du kan leggje ved maksimalt # filer i ei melding}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Meldinga er {count} teikn for lang} other {Meldinga 
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} av {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Hoppa over # fil som ikkje er lyd} other {Hoppa over # filer som ikkje er lyd}}"
 
@@ -507,6 +508,7 @@ msgstr "Legg ved svarfiler"
 msgid "Attachment"
 msgstr "Vedlegg"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Vedlegga er for store til å lastast opp. Fjern eller krymp filer og prøv igjen."
@@ -2092,6 +2094,7 @@ msgstr "Meldingshandlingar"
 msgid "Message copied"
 msgstr "Meldinga vart kopiert"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Meldinga kunne ikkje sendast. Vedlegga kan vere for store, eller tilkoplinga feila. Prøv mindre filer."
@@ -3138,10 +3141,6 @@ msgstr "Vel førre kort"
 msgid "Selected: <0>{0}</0>"
 msgstr "Vald: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Send"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Send igjen"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Send lesestadfestingar"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Send ukryptert"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Skriv meldinga di"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Skriv svaret ditt"
 

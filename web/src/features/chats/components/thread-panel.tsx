@@ -4,6 +4,7 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import {
   memo,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -38,18 +39,18 @@ import {
   cn,
   extractStatus,
   getErrorMessage,
+  getSendAttachmentErrorMessage,
   shellClipboardWrite,
   toast,
   useFormat,
+  useUploadProgress,
 } from '@mochi/web'
 import { EditorContent } from '@tiptap/react'
 import {
   Check,
   ExternalLink,
   Link as LinkIcon,
-  LockOpen,
   MoreHorizontal,
-  Send,
   Trash2,
 } from 'lucide-react'
 import { chatsApi, type ChatMessage } from '@/api/chats'
@@ -61,10 +62,24 @@ import {
   useEditMessageMutation,
   useThreadMessagesQuery,
 } from '@/hooks/useChats'
-import { MESSAGE_MAX_LENGTH, messageLength } from '../constants/limits'
+import {
+  CAPTIONS_MAX,
+  MESSAGE_MAX_LENGTH,
+  messageLength,
+} from '../constants/limits'
 import { useMessageEditor } from '../editor/use-message-editor'
-import { tooLong } from '../utils'
+import {
+  attachmentCaptions,
+  usePendingAttachments,
+} from '../hooks/use-pending-attachments'
+import {
+  type PendingAttachment,
+  revokePendingAttachmentPreview,
+  sendRefusal,
+  tooLong,
+} from '../utils'
 import { checkIsAtBottom, pinToBottom } from '../utils/scroll'
+import { ChatInput } from './chat-input'
 import { FormattingToolbar } from './formatting-toolbar'
 import {
   MessageBubble,
@@ -395,6 +410,31 @@ export function ThreadView({
       />
     )
 
+  // The thread's files, audio and voice notes, offered as the main
+  // composer offers them. They belong to this view, so switching threads
+  // drops them, as switching conversations does on the main page.
+  const {
+    pendingAttachments,
+    setPendingAttachments,
+    onAttachmentSelection,
+    onAudioAttachmentSelection,
+    onAddVoiceNote,
+    onRemoveAttachment,
+    onReorderAttachments,
+  } = usePendingAttachments()
+  const held = useRef(pendingAttachments)
+  held.current = pendingAttachments
+  useEffect(
+    () => () => held.current.forEach(revokePendingAttachmentPreview),
+    []
+  )
+  const { progress: sendProgress, upload } = useUploadProgress()
+  const sendErrors = {
+    fallback: t`Failed to send message`,
+    tooLargeForServer: t`Attachments are too large to upload. Remove or shrink files and try again.`,
+    networkMaybeTooLarge: t`Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files.`,
+  }
+
   // Each view is keyed by its thread. The request and eventual cache refresh
   // keep that thread even if the view is closed before the reply arrives.
   const sendKey = [...chatKeys.thread(chatId, rootId), 'send']
@@ -403,18 +443,38 @@ export function ThreadView({
     mutationKey: sendKey,
     mutationFn: ({
       draft,
+      files,
       unencrypted,
     }: {
       draft: string
+      files: PendingAttachment[]
       unencrypted: boolean
-    }) =>
-      chatsApi.sendMessage(chatId, {
+    }) => {
+      const request = {
         body: draft.trim(),
         thread: rootId,
         unencrypted,
-      }),
-    onSuccess: (data, { draft }) => {
+      }
+      if (files.length === 0) return chatsApi.sendMessage(chatId, request)
+      // Files ride a multipart upload, whose progress the composer shows.
+      const attachments = files.map((a) => a.file)
+      return upload(
+        (onProgress) =>
+          chatsApi.sendMessage(
+            chatId,
+            { ...request, attachments, captions: attachmentCaptions(files) },
+            onProgress
+          ),
+        { sizes: attachments.map((file) => file.size) }
+      )
+    },
+    onSuccess: (data, { draft, files }) => {
       onDraftChange((current) => (current === draft ? '' : current))
+      // Only the files that went leave the composer: any added while they
+      // uploaded stay for the next reply.
+      const sent = new Set(files.map((a) => a.id))
+      setPendingAttachments((current) => current.filter((a) => !sent.has(a.id)))
+      files.forEach(revokePendingAttachmentPreview)
       window.setTimeout(() => {
         const delivered = queryClient
           .getQueryData<{ pages: { messages: ChatMessage[] }[] }>(
@@ -428,8 +488,10 @@ export function ThreadView({
         }
       }, SOCKET_DELIVERY_GRACE)
     },
-    onError: (error) => {
-      toast.error(getErrorMessage(error, t`Failed to send message`))
+    onError: (error, { files }) => {
+      toast.error(
+        getSendAttachmentErrorMessage(error, sendErrors, files.length)
+      )
     },
   })
 
@@ -438,31 +500,33 @@ export function ThreadView({
     extractStatus(send.error) === ENCRYPTION_REFUSED &&
     send.variables?.unencrypted === false &&
     send.variables.draft.trim() === body.trim()
+  const refusal = sendRefusal(
+    body,
+    pendingAttachments.length,
+    MESSAGE_MAX_LENGTH
+  )
   const reply = (unencrypted: boolean) => {
-    const text = body.trim()
-    if (!text || sending || (unencrypted && !refused)) return
+    if (refusal === 'empty' || sending || (unencrypted && !refused)) return
     // The main composer's rule: the server counts the body in code points.
-    if (messageLength(text) > MESSAGE_MAX_LENGTH) {
+    if (refusal === 'length') {
       toast.error(
-        tooLong(messageLength(text) - MESSAGE_MAX_LENGTH, formatNumber)
+        tooLong(messageLength(body) - MESSAGE_MAX_LENGTH, formatNumber)
       )
       return
     }
-    send.mutate({ draft: body, unencrypted })
+    // The server refuses the whole message past this, so say so before the
+    // files go up rather than after.
+    if (pendingAttachments.length > CAPTIONS_MAX) {
+      toast.error(
+        plural(CAPTIONS_MAX, {
+          one: 'You can attach at most # file to a message',
+          other: 'You can attach at most # files to a message',
+        })
+      )
+      return
+    }
+    send.mutate({ draft: body, files: pendingAttachments, unencrypted })
   }
-
-  const submit = (event?: React.FormEvent) => {
-    event?.preventDefault()
-    reply(false)
-  }
-
-  const { editor: replyEditor } = useMessageEditor({
-    value: body,
-    onValueChange: onDraftChange,
-    onSubmit: () => submit(),
-    ariaLabel: t`Reply in thread`,
-    className: 'max-h-40',
-  })
 
   // The panel's own body and footer, or the page's plain equivalents.
   const Body = layout === 'panel' ? SidePanelBody : PageBody
@@ -513,37 +577,28 @@ export function ThreadView({
       </Body>
       {writable ? (
         <Footer>
-          <form onSubmit={submit} className='flex flex-col gap-1'>
-            <FormattingToolbar editor={replyEditor} className='-ms-1.5' />
-            <div className='flex items-end gap-2'>
-              <EditorContent
-                editor={replyEditor}
-                className={cn(BOX_CLASS, 'flex-1')}
-              />
-              <Button
-                type='submit'
-                disabled={!body.trim()}
-                loading={sending}
-                icon={<Send className='size-4' />}
-              >
-                <Trans>Send</Trans>
-              </Button>
-            </div>
-          </form>
-          {refused ? (
-            <div className='flex justify-end'>
-              <Button
-                type='button'
-                variant='ghost'
-                size='sm'
-                onClick={() => reply(true)}
-                disabled={sending}
-              >
-                <LockOpen className='size-4' />
-                <Trans>Send unencrypted</Trans>
-              </Button>
-            </div>
-          ) : null}
+          <ChatInput
+            newMessage={body}
+            setNewMessage={onDraftChange}
+            selectedMentions={NO_MENTIONS}
+            onMentionsChange={ignoreMentions}
+            onSendMessage={() => reply(false)}
+            isSending={sending}
+            sendProgress={sendProgress}
+            // Shown while it sends, as a spinner, since the reply stays in the
+            // box until the server has it.
+            isSendDisabled={refusal !== null}
+            pendingAttachments={pendingAttachments}
+            onRemoveAttachment={onRemoveAttachment}
+            onReorderAttachments={onReorderAttachments}
+            onAttachmentSelection={onAttachmentSelection}
+            onAudioAttachmentSelection={onAudioAttachmentSelection}
+            onAddVoiceNote={onAddVoiceNote}
+            sendMessageErrorMessage={null}
+            onSendUnencrypted={refused ? () => reply(true) : undefined}
+            ariaLabel={t`Reply in thread`}
+            placeholder={t`Type your reply`}
+          />
         </Footer>
       ) : null}
       <ConfirmDialog
@@ -568,6 +623,10 @@ export function ThreadView({
     </>
   )
 }
+
+// A thread offers no mentions; the composer takes them as the timeline's does.
+const NO_MENTIONS: never[] = []
+const ignoreMentions = () => {}
 
 function PageBody({ className, ...props }: ComponentProps<'div'>) {
   return (
@@ -647,11 +706,18 @@ function ThreadMessage({
   actions: React.RefObject<BubbleActions>
 }) {
   return (
-    <div className='group'>
+    // The user's own on the right and everyone else's on the left, as the
+    // timeline places them; only others' carry a name.
+    <div
+      className={cn(
+        'group flex w-full min-w-0',
+        isSent ? 'justify-end' : 'justify-start'
+      )}
+    >
       <MessageBubble
         message={message}
         isSent={isSent}
-        named
+        named={!isSent}
         active={false}
         entering={false}
         isSelecting={false}

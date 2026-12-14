@@ -110,6 +110,7 @@ msgstr "{0}-Einstellungen"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Die neueste # Nachricht wurde ausgewählt – mehr lässt sich nicht auf einmal weiterleiten oder löschen} other {Die neuesten # Nachrichten wurden ausgewählt – mehr lassen sich nicht auf einmal weiterleiten oder löschen}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Sie können höchstens # Datei an eine Nachricht anhängen} other {Sie können höchstens # Dateien an eine Nachricht anhängen}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Die Nachricht ist {count} Zeichen zu lang} other {Di
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} von {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# Datei übersprungen, die kein Audio ist} other {# Dateien übersprungen, die kein Audio sind}}"
 
@@ -507,6 +508,7 @@ msgstr "Antwortdateien anhängen"
 msgid "Attachment"
 msgstr "Anhang"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Die Anhänge sind zum Hochladen zu groß. Entfernen oder verkleinern Sie Dateien und versuchen Sie es erneut."
@@ -2092,6 +2094,7 @@ msgstr "Nachrichtenaktionen"
 msgid "Message copied"
 msgstr "Nachricht kopiert"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Die Nachricht konnte nicht gesendet werden. Möglicherweise sind die Anhänge zu groß oder Ihre Verbindung ist fehlgeschlagen. Versuchen Sie es mit kleineren Dateien."
@@ -3138,10 +3141,6 @@ msgstr "Vorherige Karte auswählen"
 msgid "Selected: <0>{0}</0>"
 msgstr "Ausgewählt: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Senden"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Erneut senden"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Lesebestätigungen senden"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Unverschlüsselt senden"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Geben Sie Ihre Nachricht ein"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Antwort eingeben"
 

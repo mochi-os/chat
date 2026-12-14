@@ -110,6 +110,7 @@ msgstr "Ρυθμίσεις {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Επιλέχθηκε το # νεότερο μήνυμα, το μέγιστο που μπορεί να προωθηθεί ή να διαγραφεί ταυτόχρονα} other {Επιλέχθηκαν τα # νεότερα μηνύματα, τα περισσότερα που μπορούν να προωθηθούν ή να διαγραφούν ταυτόχρονα}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Μπορείτε να επισυνάψετε έως # αρχείο σε ένα μήνυμα} other {Μπορείτε να επισυνάψετε έως # αρχεία σε ένα μήνυμα}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Το μήνυμα υπερβαίνει το όριο
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} από {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Παραλείφθηκε # αρχείο που δεν είναι ήχος} other {Παραλείφθηκαν # αρχεία που δεν είναι ήχος}}"
 
@@ -507,6 +508,7 @@ msgstr "Επισύναψη αρχείων απάντησης"
 msgid "Attachment"
 msgstr "Συνημμένο"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Τα συνημμένα είναι πολύ μεγάλα για μεταφόρτωση. Αφαιρέστε ή μικρύνετε τα αρχεία και δοκιμάστε ξανά."
@@ -2092,6 +2094,7 @@ msgstr "Ενέργειες μηνύματος"
 msgid "Message copied"
 msgstr "Το μήνυμα αντιγράφηκε"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Δεν ήταν δυνατή η αποστολή του μηνύματος. Τα συνημμένα μπορεί να είναι πολύ μεγάλα ή η σύνδεσή σας απέτυχε. Δοκιμάστε μικρότερα αρχεία."
@@ -3138,10 +3141,6 @@ msgstr "Επιλογή προηγούμενης κάρτας"
 msgid "Selected: <0>{0}</0>"
 msgstr "Επιλέχθηκε: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Αποστολή"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Αποστολή ξανά"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Αποστολή επιβεβαιώσεων ανάγνωσης"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Αποστολή χωρίς κρυπτογράφηση"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Πληκτρολογήστε το μήνυμά σας"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Πληκτρολογήστε την απάντησή σας"
 

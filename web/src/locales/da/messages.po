@@ -110,6 +110,7 @@ msgstr "{0}-indstillinger"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Valgte den nyeste # besked, det højeste antal der kan videresendes eller slettes på én gang} other {Valgte de nyeste # beskeder, det højeste antal der kan videresendes eller slettes på én gang}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Du kan vedhæfte højst # fil til en besked} other {Du kan vedhæfte højst # filer til en besked}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Beskeden er {count} tegn for lang} other {Beskeden e
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} af {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Sprang # fil over, som ikke er lyd} other {Sprang # filer over, som ikke er lyd}}"
 
@@ -507,6 +508,7 @@ msgstr "Vedhæft svarfiler"
 msgid "Attachment"
 msgstr "Vedhæftet fil"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Vedhæftningerne er for store til at uploade. Fjern eller formindsk filerne, og prøv igen."
@@ -2092,6 +2094,7 @@ msgstr "Beskedhandlinger"
 msgid "Message copied"
 msgstr "Besked kopieret"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Beskeden kunne ikke sendes. Vedhæftningerne kan være for store, eller din forbindelse fejlede. Prøv med mindre filer."
@@ -3138,10 +3141,6 @@ msgstr "Vælg forrige kort"
 msgid "Selected: <0>{0}</0>"
 msgstr "Valgt: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Send"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Send igen"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Send læsekvitteringer"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Send ukrypteret"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Skriv din besked"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Skriv dit svar"
 

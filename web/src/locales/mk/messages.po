@@ -110,6 +110,7 @@ msgstr "{0} поставки"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Избрана е најновата # порака — максимумот што може одеднаш да се проследи или избрише} other {Избрани се најновите # пораки — максимумот што може одеднаш да се проследи или избрише}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Кон една порака можете да приложите најмногу # датотека} other {Кон една порака можете да приложите најмногу # датотеки}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Пораката е подолга за {count} зн
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} од {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Прескокната е # датотека што не е аудио} other {Прескокнати се # датотеки што не се аудио}}"
 
@@ -507,6 +508,7 @@ msgstr "Прикачи датотеки во одговор"
 msgid "Attachment"
 msgstr "Прилог"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Прилозите се преголеми за прикачување. Отстранете или намалете ги датотеките и обидете се повторно."
@@ -2092,6 +2094,7 @@ msgstr "Дејства за пораката"
 msgid "Message copied"
 msgstr "Пораката е копирана"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Пораката не можеше да се испрати. Прилозите можеби се преголеми или врската не успеа. Обидете се со помали датотеки."
@@ -3138,10 +3141,6 @@ msgstr "Изберете претходна картичка"
 msgid "Selected: <0>{0}</0>"
 msgstr "Избрано: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Испрати"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Испрати повторно"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Испраќај потврди за читање"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Испрати нешифрирано"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Внесете ја вашата порака"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Напиши го твојот одговор"
 

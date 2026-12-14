@@ -110,6 +110,7 @@ msgstr "{0}-instellingen"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Het nieuwste # bericht is geselecteerd, het maximum dat tegelijk kan worden doorgestuurd of verwijderd} other {De nieuwste # berichten zijn geselecteerd, het maximum dat tegelijk kan worden doorgestuurd of verwijderd}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Je kunt maximaal # bestand aan een bericht toevoegen} other {Je kunt maximaal # bestanden aan een bericht toevoegen}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Bericht is {count} teken te lang} other {Bericht is 
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} van {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# bestand overgeslagen dat geen audio is} other {# bestanden overgeslagen die geen audio zijn}}"
 
@@ -507,6 +508,7 @@ msgstr "Antwoordbestanden bijvoegen"
 msgid "Attachment"
 msgstr "Bijlage"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "De bijlagen zijn te groot om te uploaden. Verwijder of verklein bestanden en probeer opnieuw."
@@ -2092,6 +2094,7 @@ msgstr "Berichtacties"
 msgid "Message copied"
 msgstr "Bericht gekopieerd"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Het bericht kon niet worden verzonden. Mogelijk zijn de bijlagen te groot of is je verbinding mislukt. Probeer kleinere bestanden."
@@ -3138,10 +3141,6 @@ msgstr "Vorige kaart selecteren"
 msgid "Selected: <0>{0}</0>"
 msgstr "Geselecteerd: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Verzenden"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Opnieuw verzenden"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Leesbevestigingen versturen"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Onversleuteld verzenden"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Typ uw bericht"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Typ je antwoord"
 

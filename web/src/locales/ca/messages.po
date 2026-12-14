@@ -110,6 +110,7 @@ msgstr "Configuració de {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {S'ha seleccionat el # missatge més recent, el màxim que es pot reenviar o suprimir alhora} many {S'han seleccionat els # missatges més recents, el màxim que es pot reenviar o suprimir alhora} other {S'han seleccionat els # missatges més recents, el màxim que es pot reenviar o suprimir alhora}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Pots adjuntar com a màxim # fitxer a un missatge} many {Pots adjuntar com a màxim # fitxers a un missatge} other {Pots adjuntar com a màxim # fitxers a un missatge}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {El missatge té {count} caràcter de més} other {El
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} de {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {S'ha omès # fitxer que no és àudio} other {S'han omès # fitxers que no són àudio}}"
 
@@ -507,6 +508,7 @@ msgstr "Adjunta fitxers de resposta"
 msgid "Attachment"
 msgstr "Fitxer adjunt"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Els fitxers adjunts són massa grans per pujar-los. Elimineu o reduïu els fitxers i torneu-ho a provar."
@@ -2092,6 +2094,7 @@ msgstr "Accions del missatge"
 msgid "Message copied"
 msgstr "Missatge copiat"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "No s'ha pogut enviar el missatge. Pot ser que els fitxers adjunts siguin massa grans o que la connexió hagi fallat. Proveu amb fitxers més petits."
@@ -3138,10 +3141,6 @@ msgstr "Selecciona la targeta anterior"
 msgid "Selected: <0>{0}</0>"
 msgstr "Seleccionat: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Envia"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Torna a enviar"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Envia confirmacions de lectura"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Envia sense xifrar"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Escriu el teu missatge"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Escriu la teva resposta"
 

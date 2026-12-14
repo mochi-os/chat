@@ -110,6 +110,7 @@ msgstr "{0}-н тохиргоо"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Хамгийн сүүлийн # мессежийг сонголоо — нэг дор дамжуулах эсвэл устгах боломжтой дээд хэмжээ} other {Хамгийн сүүлийн # мессежийг сонголоо — нэг дор дамжуулах эсвэл устгах боломжтой дээд хэмжээ}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Нэг мессежид хамгийн ихдээ # файл хавсаргаж болно} other {Нэг мессежид хамгийн ихдээ # файл хавсаргаж болно}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Мессеж {count} тэмдэгтээр хэт у�
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel}-с {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Аудио биш # файлыг алгаслаа} other {Аудио биш # файлыг алгаслаа}}"
 
@@ -507,6 +508,7 @@ msgstr "Хариултын файл хавсаргах"
 msgid "Attachment"
 msgstr "Хавсралт"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Хавсралтууд байршуулахад хэтэрхий том байна. Файлуудыг устгаж эсвэл багасгаад дахин оролдоно уу."
@@ -2092,6 +2094,7 @@ msgstr "Мессежийн үйлдлүүд"
 msgid "Message copied"
 msgstr "Мессеж хуулагдлаа"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Мессеж илгээж чадсангүй. Хавсралтууд хэтэрхий том байж магадгүй, эсвэл таны холболт амжилтгүй болсон. Жижиг файлууд ашиглаж үзнэ үү."
@@ -3138,10 +3141,6 @@ msgstr "Өмнөх карт сонгох"
 msgid "Selected: <0>{0}</0>"
 msgstr "Сонгогдсон: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Илгээх"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Дахин илгээх"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Уншсан тухай мэдэгдэл илгээх"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Шифрлэлтгүйгээр илгээх"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Зурвасаа бичих"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Хариугаа бичнэ үү"
 

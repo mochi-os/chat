@@ -110,6 +110,7 @@ msgstr "{0} ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {ಇತ್ತೀಚಿನ # ಸಂದೇಶಗಳನ್ನು ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ, ಒಮ್ಮೆಗೆ ಫಾರ್ವರ್ಡ್ ಮಾಡಬಹುದಾದ ಅಥವಾ ಅಳಿಸಬಹುದಾದ ಗರಿಷ್ಠ} other {ಇತ್ತೀಚಿನ # ಸಂದೇಶಗಳನ್ನು ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ, ಒಮ್ಮೆಗೆ ಫಾರ್ವರ್ಡ್ ಮಾಡಬಹುದಾದ ಅಥವಾ ಅಳಿಸಬಹುದಾದ ಗರಿಷ್ಠ}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {ಒಂದು ಸಂದೇಶಕ್ಕೆ ಗರಿಷ್ಠ # ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಬಹುದು} other {ಒಂದು ಸಂದೇಶಕ್ಕೆ ಗರಿಷ್ಠ # ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಬಹುದು}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {ಸಂದೇಶವು ಮಿತಿಗಿಂತ {coun
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel}ರಲ್ಲಿ {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {ಆಡಿಯೊ ಅಲ್ಲದ # ಫೈಲ್ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ} other {ಆಡಿಯೊ ಅಲ್ಲದ # ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ}}"
 
@@ -507,6 +508,7 @@ msgstr "ಪ್ರತ್ಯುತ್ತರ ಫೈಲ್‌ಗಳನ್ನು ಲ�
 msgid "Attachment"
 msgstr "ಲಗತ್ತು"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "ಅಪ್‌ಲೋಡ್ ಮಾಡಲು ಲಗತ್ತುಗಳು ತುಂಬಾ ದೊಡ್ಡದಾಗಿವೆ. ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಅಥವಾ ಚಿಕ್ಕದಾಗಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
@@ -2092,6 +2094,7 @@ msgstr "ಸಂದೇಶ ಕ್ರಿಯೆಗಳು"
 msgid "Message copied"
 msgstr "ಸಂದೇಶ ನಕಲಿಸಲಾಗಿದೆ"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "ಸಂದೇಶವನ್ನು ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಲಗತ್ತುಗಳು ತುಂಬಾ ದೊಡ್ಡದಿರಬಹುದು ಅಥವಾ ನಿಮ್ಮ ಸಂಪರ್ಕ ವಿಫಲವಾಗಿರಬಹುದು. ಚಿಕ್ಕ ಫೈಲ್‌ಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ."
@@ -3138,10 +3141,6 @@ msgstr "ಹಿಂದಿನ ಕಾರ್ಡ್ ಆಯ್ಕೆ ಮಾಡಿ"
 msgid "Selected: <0>{0}</0>"
 msgstr "ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "ಕಳುಹಿಸಿ"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "ಮತ್ತೆ ಕಳುಹಿಸಿ"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "ಓದಿದ ರಸೀದಿಗಳನ್ನು ಕಳುಹಿಸಿ"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "ಎನ್‌ಕ್ರಿಪ್ಶನ್ ಇಲ್ಲದೆ ಕಳುಹಿಸಿ"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "ನಿಮ್ಮ ಸಂದೇಶವನ್ನು ಟೈಪ್ ಮಾಡಿ"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "ನಿಮ್ಮ ಪ್ರತ್ಯುತ್ತರ ಟೈಪ್ ಮಾಡಿ"
 

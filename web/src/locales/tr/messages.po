@@ -110,6 +110,7 @@ msgstr "{0} ayarları"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {En yeni # mesaj seçildi; bir seferde iletilebilecek veya silinebilecek en fazla sayı budur} other {En yeni # mesaj seçildi; bir seferde iletilebilecek veya silinebilecek en fazla sayı budur}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Bir mesaja en fazla # dosya ekleyebilirsiniz} other {Bir mesaja en fazla # dosya ekleyebilirsiniz}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Mesaj {count} karakter fazla uzun} other {Mesaj {cou
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Ses olmayan # dosya atlandı} other {Ses olmayan # dosya atlandı}}"
 
@@ -507,6 +508,7 @@ msgstr "Yanıt dosyalarını ekle"
 msgid "Attachment"
 msgstr "Ek"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Ekler yüklenemeyecek kadar büyük. Dosyaları kaldırın veya küçültün ve tekrar deneyin."
@@ -2092,6 +2094,7 @@ msgstr "Mesaj işlemleri"
 msgid "Message copied"
 msgstr "Mesaj kopyalandı"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Mesaj gönderilemedi. Ekler çok büyük olabilir veya bağlantınız başarısız olmuş olabilir. Daha küçük dosyalar deneyin."
@@ -3138,10 +3141,6 @@ msgstr "Önceki kartı seç"
 msgid "Selected: <0>{0}</0>"
 msgstr "Seçili: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Gönder"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Tekrar gönder"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Okundu bilgisi gönder"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Şifrelemeden gönder"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Mesajını yaz"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Yanıtınızı yazın"
 

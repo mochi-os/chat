@@ -110,6 +110,7 @@ msgstr "{0} सेटिंग्स"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {नवीनतम # संदेश चुने गए, एक बार में इतने ही अग्रेषित या हटाए जा सकते हैं} other {नवीनतम # संदेश चुने गए, एक बार में इतने ही अग्रेषित या हटाए जा सकते हैं}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {आप एक संदेश में अधिकतम # फ़ाइल संलग्न कर सकते हैं} other {आप एक संदेश में अधिकतम # फ़ाइलें संलग्न कर सकते हैं}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {संदेश सीमा से {count} वर�
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel} में से {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# फ़ाइल छोड़ी गई जो ऑडियो नहीं है} other {# फ़ाइलें छोड़ी गईं जो ऑडियो नहीं हैं}}"
 
@@ -507,6 +508,7 @@ msgstr "उत्तर फ़ाइलें अटैच करें"
 msgid "Attachment"
 msgstr "अटैचमेंट"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "अटैचमेंट अपलोड करने के लिए बहुत बड़े हैं। फ़ाइलें हटाएँ या छोटी करें और फिर से प्रयास करें।"
@@ -2092,6 +2094,7 @@ msgstr "मैसेज ऐक्शन"
 msgid "Message copied"
 msgstr "मैसेज कॉपी किया गया"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "मैसेज नहीं भेजा जा सका। अटैचमेंट बहुत बड़े हो सकते हैं, या आपका कनेक्शन विफल हो गया। छोटी फ़ाइलें आज़माएँ।"
@@ -3138,10 +3141,6 @@ msgstr "पिछला कार्ड चुनें"
 msgid "Selected: <0>{0}</0>"
 msgstr "चयनित: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "भेजें"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "फिर से भेजें"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "पढ़ने की रसीदें भेजें"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "बिना एन्क्रिप्शन के भेजें"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "अपना मैसेज टाइप करें"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "अपना जवाब लिखें"
 

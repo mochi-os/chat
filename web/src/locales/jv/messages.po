@@ -110,6 +110,7 @@ msgstr "Setelan {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, other {Milih # pesen paling anyar, paling akeh sing bisa diterusake utawa dibusak bebarengan}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, other {Sampeyan bisa nglampirake paling akeh # berkas ing sawijining pesen}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, other {Pesen kedawan {count} karakter}}"
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} saka {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, other {Nglewati # berkas sing dudu audio}}"
 
@@ -507,6 +508,7 @@ msgstr "Lampirké berkas balesan"
 msgid "Attachment"
 msgstr "Lampiran"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Lampiran kegedhen kanggo diunggah. Busak utawa cilikake ukurane file, banjur coba maneh."
@@ -2092,6 +2094,7 @@ msgstr "Tumindak pesen"
 msgid "Message copied"
 msgstr "Pesen wis disalin"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Pesen ora bisa dikirim. Lampiran bisa uga kegedhen, utawa sambungan sampeyan gagal. Coba file sing luwih cilik."
@@ -3138,10 +3141,6 @@ msgstr "Pilih kertu sadurungé"
 msgid "Selected: <0>{0}</0>"
 msgstr "Dipilih: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Kirim"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Kirim maneh"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Kirim tandha wis diwaca"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Kirim tanpa enkripsi"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Ketik pesenmu"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Ketik balesanmu"
 

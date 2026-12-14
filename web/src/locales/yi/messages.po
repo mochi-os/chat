@@ -110,6 +110,7 @@ msgstr "{0} אײַנשטעלונגען"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {אויסגעקליבן די נײַסטע # מעלדונגען, דאָס מערסטע וואָס מען קען אויף אַ מאָל ווײַטערשיקן אָדער אויסמעקן} other {אויסגעקליבן די נײַסטע # מעלדונגען, דאָס מערסטע וואָס מען קען אויף אַ מאָל ווײַטערשיקן אָדער אויסמעקן}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {איר קענט צוגעבן מאַקסימום # טעקע צו אַ מעלדונג} other {איר קענט צוגעבן מאַקסימום # טעקעס צו אַ מעלדונג}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {די מעלדונג איז {count} אות צו לא�
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} פֿון {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {איבערגעהיפּט # טעקע וואָס איז נישט אַודיאָ} other {איבערגעהיפּט # טעקעס וואָס זײַנען נישט אַודיאָ}}"
 
@@ -507,6 +508,7 @@ msgstr "צוהענקען ענטפֿער פֿײַלן"
 msgid "Attachment"
 msgstr "בײַלאַגע"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "די בײַלאַגעס זענען צו גרויס אַרויפֿצולאָדן. נעמט אַראָפּ אָדער פֿאַרקלענערט די טעקעס און פּרוּווט נאָך אַ מאָל."
@@ -2092,6 +2094,7 @@ msgstr "מעסעדזש־אַקציעס"
 msgid "Message copied"
 msgstr "מעסעדזש קאָפּירט"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "דער מעסעדזש האָט זיך נישט געקענט שיקן. די בײַלאַגעס זענען אפֿשר צו גרויס, אָדער אײַער פֿאַרבינדונג איז דורכגעפֿאַלן. פּרוּווט מיט קלענערע טעקעס."
@@ -3138,10 +3141,6 @@ msgstr "קלײַב פֿריִערדיקע קאַרטל"
 msgid "Selected: <0>{0}</0>"
 msgstr "אויסגעקליבן: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "שיקן"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "שיקן ווידער"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "שיקן לייען־באַשטעטיקונגען"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "שיקן אומפֿאַרשליסלט"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "טיפּט אײַער מעלדונג"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "טיפּט אײַער ענטפֿער"
 

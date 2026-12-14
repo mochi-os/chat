@@ -110,6 +110,7 @@ msgstr "{0} سیٹنگز"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {تازہ ترین # پیغامات منتخب کیے گئے، یہی زیادہ سے زیادہ ایک ساتھ آگے بھیجے یا حذف کیے جا سکتے ہیں} other {تازہ ترین # پیغامات منتخب کیے گئے، یہی زیادہ سے زیادہ ایک ساتھ آگے بھیجے یا حذف کیے جا سکتے ہیں}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {آپ ایک پیغام کے ساتھ زیادہ سے زیادہ # فائل منسلک کر سکتے ہیں} other {آپ ایک پیغام کے ساتھ زیادہ سے زیادہ # فائلیں منسلک کر سکتے ہیں}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {پیغام {count} حرف زیادہ لمبا ہے} 
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel} میں سے {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# فائل چھوڑ دی گئی جو آڈیو نہیں} other {# فائلیں چھوڑ دی گئیں جو آڈیو نہیں}}"
 
@@ -507,6 +508,7 @@ msgstr "جواب کی فائلیں منسلک کریں"
 msgid "Attachment"
 msgstr "منسلکہ"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "منسلکات اپ لوڈ کرنے کے لیے بہت بڑی ہیں۔ فائلیں ہٹائیں یا چھوٹی کریں اور دوبارہ کوشش کریں۔"
@@ -2092,6 +2094,7 @@ msgstr "پیغام کی کارروائیاں"
 msgid "Message copied"
 msgstr "پیغام کاپی ہو گیا"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "پیغام نہیں بھیجا جا سکا۔ ممکن ہے منسلکات بہت بڑی ہوں یا آپ کا کنکشن ناکام ہو گیا ہو۔ چھوٹی فائلیں آزمائیں۔"
@@ -3138,10 +3141,6 @@ msgstr "پچھلا کارڈ منتخب کریں"
 msgid "Selected: <0>{0}</0>"
 msgstr "منتخب کردہ: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "بھیجیں"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "دوبارہ بھیجیں"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "پڑھنے کی رسیدیں بھیجیں"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "انکرپشن کے بغیر بھیجیں"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "اپنا پیغام ٹائپ کریں"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "اپنا جواب لکھیں"
 

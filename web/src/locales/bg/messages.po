@@ -110,6 +110,7 @@ msgstr "{0} настройки"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Избрано е най-новото # съобщение — максимумът за препращане или изтриване наведнъж} other {Избрани са най-новите # съобщения — максимумът за препращане или изтриване наведнъж}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Може да прикачите най-много # файл към съобщение} other {Може да прикачите най-много # файла към съобщение}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Съобщението е с {count} знак по-�
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} от {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Пропуснат е # файл, който не е аудио} other {Пропуснати са # файла, които не са аудио}}"
 
@@ -507,6 +508,7 @@ msgstr "Прикачи файлове към отговора"
 msgid "Attachment"
 msgstr "Прикачен файл"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Прикачените файлове са твърде големи за качване. Премахнете или намалете файловете и опитайте отново."
@@ -2092,6 +2094,7 @@ msgstr "Действия със съобщението"
 msgid "Message copied"
 msgstr "Съобщението е копирано"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Съобщението не можа да бъде изпратено. Прикачените файлове може да са твърде големи или връзката е прекъснала. Опитайте с по-малки файлове."
@@ -3138,10 +3141,6 @@ msgstr "Избор на предишна карта"
 msgid "Selected: <0>{0}</0>"
 msgstr "Избрано: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Изпрати"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Изпрати отново"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Изпращане на потвърждения за прочитане"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Изпрати некриптирано"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Въведете съобщението си"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Напишете отговора си"
 

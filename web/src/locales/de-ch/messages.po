@@ -110,6 +110,7 @@ msgstr ""
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr ""
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr ""
@@ -183,7 +184,7 @@ msgstr ""
 msgid "{sentLabel} of {totalLabel}"
 msgstr ""
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr ""
 
@@ -507,6 +508,7 @@ msgstr ""
 msgid "Attachment"
 msgstr ""
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Die Anhänge sind zum Hochladen zu gross. Entfernen oder verkleinern Sie Dateien und versuchen Sie es erneut."
@@ -2092,6 +2094,7 @@ msgstr ""
 msgid "Message copied"
 msgstr ""
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Die Nachricht konnte nicht gesendet werden. Möglicherweise sind die Anhänge zu gross oder Ihre Verbindung ist fehlgeschlagen. Versuchen Sie es mit kleineren Dateien."
@@ -3138,10 +3141,6 @@ msgstr ""
 msgid "Selected: <0>{0}</0>"
 msgstr ""
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr ""
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr ""
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr ""
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr ""
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr ""
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr ""
 

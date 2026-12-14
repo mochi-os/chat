@@ -110,6 +110,7 @@ msgstr "{0}-stillingar"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Valdi nýjustu # skilaboðin, það mesta sem hægt er að áframsenda eða eyða í einu} other {Valdi nýjustu # skilaboðin, það mesta sem hægt er að áframsenda eða eyða í einu}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Þú getur hengt að hámarki # skrá við skilaboð} other {Þú getur hengt að hámarki # skrár við skilaboð}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Skilaboðin eru {count} staf of löng} other {Skilab
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} af {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Sleppti # skrá sem er ekki hljóð} other {Sleppti # skrám sem eru ekki hljóð}}"
 
@@ -507,6 +508,7 @@ msgstr "Hengja við skrár í svari"
 msgid "Attachment"
 msgstr "Viðhengi"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Viðhengin eru of stór til að hlaða upp. Fjarlægðu eða minnkaðu skrárnar og reyndu aftur."
@@ -2092,6 +2094,7 @@ msgstr "Aðgerðir skilaboða"
 msgid "Message copied"
 msgstr "Skilaboð afrituð"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Ekki tókst að senda skilaboðin. Viðhengin gætu verið of stór eða nettengingin brást. Prófaðu minni skrár."
@@ -3138,10 +3141,6 @@ msgstr "Velja fyrra spjald"
 msgid "Selected: <0>{0}</0>"
 msgstr "Valið: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Senda"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Senda aftur"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Senda lestrarkvittanir"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Senda ódulkóðað"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Skrifaðu skilaboðin þín"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Skrifaðu svarið þitt"
 

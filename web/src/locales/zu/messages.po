@@ -110,6 +110,7 @@ msgstr "Izilungiselelo ze-{0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Kukhethwe imilayezo emisha engu-#, okuwukuningi okungadluliselwa noma kususwe ngasikhathi sinye} other {Kukhethwe imilayezo emisha engu-#, okuwukuningi okungadluliselwa noma kususwe ngasikhathi sinye}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Unganamathisela amafayela angafinyeleli ku-# emlayezweni owodwa} other {Unganamathisela amafayela angafinyeleli ku-# emlayezweni owodwa}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Umlayezo ude kakhulu ngohlamvu olungu-{count}} other
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} kokungu-{totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Kweqiwe ifayela elingu-# elingewona umsindo} other {Kweqiwe amafayela angu-# angewona umsindo}}"
 
@@ -507,6 +508,7 @@ msgstr "Namathisela amafayela empendulo"
 msgid "Attachment"
 msgstr "Okunamathiselwe"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Okunamathiselwe kukhulu kakhulu ukuthi kungalayishwa. Susa noma unciphise amafayela bese uzama futhi."
@@ -2092,6 +2094,7 @@ msgstr "Izenzo zomlayezo"
 msgid "Message copied"
 msgstr "Umlayezo ukopishiwe"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Umlayezo awukwazanga ukuthunyelwa. Okunamathiselwe kungase kube kukhulu kakhulu, noma uxhumano lwakho luhlulekile. Zama amafayela amancane."
@@ -3138,10 +3141,6 @@ msgstr "Khetha ikhadi langaphambili"
 msgid "Selected: <0>{0}</0>"
 msgstr "Ekhethiwe: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Thumela"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Thumela futhi"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Thumela izaziso zokufundwa"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Thumela ngaphandle kokubethela"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Thayipha umyalezo wakho"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Thayipha impendulo yakho"
 

@@ -110,6 +110,7 @@ msgstr "Settings ta' {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Intgħażlu l-aħħar # messaġġi, l-akbar numru li jista' jintbagħat jew jitħassar f'daqqa} two {Intgħażlu l-aħħar # messaġġi, l-akbar numru li jista' jintbagħat jew jitħassar f'daqqa} few {Intgħażlu l-aħħar # messaġġi, l-akbar numru li jista' jintbagħat jew jitħassar f'daqqa} many {Intgħażlu l-aħħar # messaġġi, l-akbar numru li jista' jintbagħat jew jitħassar f'daqqa} other {Intgħażlu l-aħħar # messaġġi, l-akbar numru li jista' jintbagħat jew jitħassar f'daqqa}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Tista' tehmeż l-aktar # fajls ma' messaġġ} two {Tista' tehmeż l-aktar # fajls ma' messaġġ} few {Tista' tehmeż l-aktar # fajls ma' messaġġ} many {Tista' tehmeż l-aktar # fajls ma' messaġġ} other {Tista' tehmeż l-aktar # fajls ma' messaġġ}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Il-messaġġ għandu {count} karattru żejjed} two {
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} minn {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Inqabeż # fajl li mhuwiex awdjo} two {Inqabżu # fajls li mhumiex awdjo} few {Inqabżu # fajls li mhumiex awdjo} many {Inqabżu # fajl li mhumiex awdjo} other {Inqabżu # fajl li mhumiex awdjo}}"
 
@@ -507,6 +508,7 @@ msgstr "Ehmeż files tar-risposti"
 msgid "Attachment"
 msgstr "Mehmuż"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Il-hemżiet huma kbar wisq biex jittellgħu. Neħħi jew ċekken il-fajls u erġa' pprova."
@@ -2092,6 +2094,7 @@ msgstr "Azzjonijiet tal-messaġġ"
 msgid "Message copied"
 msgstr "Messaġġ ikkupjat"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Il-messaġġ ma setax jintbagħat. Il-hemżiet jistgħu jkunu kbar wisq, jew il-konnessjoni tiegħek falliet. Ipprova fajls iżgħar."
@@ -3138,10 +3141,6 @@ msgstr "Agħżel il-karta preċedenti"
 msgid "Selected: <0>{0}</0>"
 msgstr "Magħżul: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Ibgħat"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Ibgħat mill-ġdid"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Ibgħat konfermi tal-qari"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Ibgħat mhux kriptat"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Ittajpja l-messaġġ tiegħek"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Ikteb it-tweġiba tiegħek"
 

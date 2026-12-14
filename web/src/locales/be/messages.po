@@ -110,6 +110,7 @@ msgstr "Налады {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Выбрана # апошняе паведамленне — максімум, які можна пераслаць ці выдаліць за раз} few {Выбрана # апошнія паведамленні — максімум, які можна пераслаць ці выдаліць за раз} many {Выбрана # апошніх паведамленняў — максімум, які можна пераслаць ці выдаліць за раз} other {Выбрана # апошняга паведамлення — максімум, які можна пераслаць ці выдаліць за раз}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Да паведамлення можна далучыць не больш за # файл} few {Да паведамлення можна далучыць не больш за # файлы} many {Да паведамлення можна далучыць не больш за # файлаў} other {Да паведамлення можна далучыць не больш за # файла}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Паведамленне даўжэйшае за л�
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} з {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Прапушчаны # файл, які не з'яўляецца аўдыя} few {Прапушчана # файлы, якія не з'яўляюцца аўдыя} many {Прапушчана # файлаў, якія не з'яўляюцца аўдыя} other {Прапушчана # файла, якія не з'яўляюцца аўдыя}}"
 
@@ -507,6 +508,7 @@ msgstr "Прымацаваць файлы адказу"
 msgid "Attachment"
 msgstr "Укладанне"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Укладанні занадта вялікія для загрузкі. Выдаліце або паменшыце файлы і паспрабуйце зноў."
@@ -2092,6 +2094,7 @@ msgstr "Дзеянні з паведамленнем"
 msgid "Message copied"
 msgstr "Паведамленне скапіявана"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Не ўдалося адправіць паведамленне. Магчыма, укладанні занадта вялікія, або адбыўся збой падключэння. Паспрабуйце файлы меншага памеру."
@@ -3138,10 +3141,6 @@ msgstr "Выбраць папярэднюю картку"
 msgid "Selected: <0>{0}</0>"
 msgstr "Выбрана: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Адправіць"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Адправіць яшчэ раз"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Адпраўляць апавяшчэнні аб прачытанні"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Адправіць без шыфравання"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Увядзіце сваё паведамленне"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Увядзіце адказ"
 

@@ -110,6 +110,7 @@ msgstr "ڕێکخستنەکانی {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {نوێترین # نامە هەڵبژێردران، زۆرترین ژمارە کە بە یەکجار دەنێردرێتەوە یان دەسڕدرێتەوە} other {نوێترین # نامە هەڵبژێردران، زۆرترین ژمارە کە بە یەکجار دەنێردرێتەوە یان دەسڕدرێتەوە}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {دەتوانیت زۆرترین # فایل بە نامەیەکەوە هەڵبواسیت} other {دەتوانیت زۆرترین # فایل بە نامەیەکەوە هەڵبواسیت}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {نامەکە {count} پیت لە سنوور درێژ
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} لە {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# فایل پەڕێنرا کە دەنگ نییە} other {# فایل پەڕێنران کە دەنگ نین}}"
 
@@ -507,6 +508,7 @@ msgstr "هاوپێچکردنی پەڕگەی وەڵام"
 msgid "Attachment"
 msgstr "هاوپێچ"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "هاوپێچەکان زۆر گەورەن بۆ بارکردن. فایلەکان لاببە یان بچووکیان بکەرەوە و دووبارە هەوڵ بدەرەوە."
@@ -2092,6 +2094,7 @@ msgstr "کردارەکانی پەیام"
 msgid "Message copied"
 msgstr "پەیام کۆپی کرا"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "پەیامەکە نەنێردرا. لەوانەیە هاوپێچەکان زۆر گەورە بن، یان پەیوەندییەکەت شکستی هێنا. فایلی بچووکتر تاقی بکەرەوە."
@@ -3138,10 +3141,6 @@ msgstr "کارتی پێشوو هەڵبژێرە"
 msgid "Selected: <0>{0}</0>"
 msgstr "هەڵبژێردراو: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "ناردن"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "دیسان بنێرە"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "ناردنی ئاگاداری خوێندنەوە"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "بێ نهێنیکردن بنێرە"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "نامەکەت بنووسە"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "وەڵامەکەت بنووسە"
 

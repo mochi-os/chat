@@ -110,6 +110,7 @@ msgstr "Roghainnean {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Chaidh an # teachdaireachd as ùire a thaghadh, an ìre as motha a ghabhas sìneadh air adhart no sguabadh às aig an aon àm} two {Chaidh na # teachdaireachdan as ùire a thaghadh, an ìre as motha a ghabhas sìneadh air adhart no sguabadh às aig an aon àm} few {Chaidh na # teachdaireachdan as ùire a thaghadh, an ìre as motha a ghabhas sìneadh air adhart no sguabadh às aig an aon àm} other {Chaidh na # teachdaireachdan as ùire a thaghadh, an ìre as motha a ghabhas sìneadh air adhart no sguabadh às aig an aon àm}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {'S urrainn dhut suas ri # faidhle a cheangal ri teachdaireachd} two {'S urrainn dhut suas ri # faidhle a cheangal ri teachdaireachd} few {'S urrainn dhut suas ri # faidhle a cheangal ri teachdaireachd} other {'S urrainn dhut suas ri # faidhle a cheangal ri teachdaireachd}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Tha an teachdaireachd {count} charactar ro fhada} tw
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} à {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Chaidh # fhaidhle a leigeil seachad nach eil 'na fhuaim} two {Chaidh # fhaidhle a leigeil seachad nach eil 'nam fuaim} few {Chaidh # faidhlichean a leigeil seachad nach eil 'nam fuaim} other {Chaidh # faidhle a leigeil seachad nach eil 'nam fuaim}}"
 
@@ -507,6 +508,7 @@ msgstr "Ceangail faidhlichean freagairt"
 msgid "Attachment"
 msgstr "Ceanglachan"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Tha na ceanglachain ro mhòr airson an luchdadh suas. Thoir air falbh no lùghdaich na faidhlichean agus feuch ris a-rithist."
@@ -2092,6 +2094,7 @@ msgstr "Gnìomhan teachdaireachd"
 msgid "Message copied"
 msgstr "Chaidh lethbhreac dhen teachdaireachd a dhèanamh"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Cha b' urrainn an teachdaireachd a chur. Dh'fhaoidte gu bheil na ceanglachain ro mhòr no gun do dh'fhàillig an ceangal agad. Feuch faidhlichean nas lugha."
@@ -3138,10 +3141,6 @@ msgstr "Tagh a' chairt roimhe"
 msgid "Selected: <0>{0}</0>"
 msgstr "Air a thaghadh: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Cuir"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Cuir a-rithist"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Cuir cuidhteasan leughaidh"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Cuir gun chrioptachadh"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Sgrìobh do theachdaireachd"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Sgrìobh do fhreagairt"
 

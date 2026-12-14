@@ -110,6 +110,7 @@ msgstr "ການຕັ້ງຄ່າ {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, other {ເລືອກ # ຂໍ້ຄວາມຫຼ້າສຸດ ເຊິ່ງເປັນຈຳນວນສູງສຸດທີ່ສົ່ງຕໍ່ ຫຼື ລຶບພ້ອມກັນໄດ້}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, other {ທ່ານສາມາດແນບໄຟລ໌ໄດ້ສູງສຸດ # ໄຟລ໌ຕໍ່ຂໍ້ຄວາມ}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, other {ຂໍ້ຄວາມຍາວເກີນ {count}
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} ຈາກ {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, other {ຂ້າມ # ໄຟລ໌ທີ່ບໍ່ແມ່ນສຽງ}}"
 
@@ -507,6 +508,7 @@ msgstr "ແນບໄຟລ໌ຕອບກັບ"
 msgid "Attachment"
 msgstr "ໄຟລ໌ແນບ"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "ໄຟລ໌ແນບໃຫຍ່ເກີນໄປທີ່ຈະອັບໂຫຼດ. ລຶບອອກ ຫຼື ຫຼຸດຂະໜາດໄຟລ໌ ແລ້ວລອງໃໝ່ອີກຄັ້ງ."
@@ -2092,6 +2094,7 @@ msgstr "ການກະທຳຂໍ້ຄວາມ"
 msgid "Message copied"
 msgstr "ສຳເນົາຂໍ້ຄວາມແລ້ວ"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "ບໍ່ສາມາດສົ່ງຂໍ້ຄວາມໄດ້. ໄຟລ໌ແນບອາດຈະໃຫຍ່ເກີນໄປ ຫຼື ການເຊື່ອມຕໍ່ຂອງທ່ານລົ້ມເຫຼວ. ລອງໃຊ້ໄຟລ໌ທີ່ນ້ອຍກວ່າ."
@@ -3138,10 +3141,6 @@ msgstr "ເລືອກບັດກ່ອນໜ້າ"
 msgid "Selected: <0>{0}</0>"
 msgstr "ເລືອກແລ້ວ: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "ສົ່ງ"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "ສົ່ງອີກຄັ້ງ"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "ສົ່ງການແຈ້ງວ່າອ່ານແລ້ວ"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "ສົ່ງໂດຍບໍ່ເຂົ້າລະຫັດ"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "ພິມຂໍ້ຄວາມຂອງທ່ານ"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "ພິມຄຳຕອບຂອງທ່ານ"
 

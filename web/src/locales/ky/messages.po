@@ -110,6 +110,7 @@ msgstr "{0} жөндөөлөрү"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Эң жаңы # билдирүү тандалды — бир жолу багыттоого же өчүрүүгө боло турган эң көп саны} other {Эң жаңы # билдирүү тандалды — бир жолу багыттоого же өчүрүүгө боло турган эң көп саны}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Бир билдирүүгө эң көп # файл тиркей аласыз} other {Бир билдирүүгө эң көп # файл тиркей аласыз}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Билдирүү {count} белгиге ашып к�
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel} ичинен {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Аудио эмес # файл өткөрүлүп жиберилди} other {Аудио эмес # файл өткөрүлүп жиберилди}}"
 
@@ -507,6 +508,7 @@ msgstr "Жооп файлдарын тиркөө"
 msgid "Attachment"
 msgstr "Тиркеме"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Тиркемелер өтө чоң болгондуктан жүктөлбөйт. Файлдарды алып салыңыз же кичирейтип, кайра аракет кылыңыз."
@@ -2092,6 +2094,7 @@ msgstr "Билдирүү аракеттери"
 msgid "Message copied"
 msgstr "Билдирүү көчүрүлдү"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Билдирүүнү жөнөтүү мүмкүн болгон жок. Тиркемелер өтө чоң болушу мүмкүн же байланышыңыз үзүлдү. Кичирээк файлдарды колдонуп көрүңүз."
@@ -3138,10 +3141,6 @@ msgstr "Мурунку картаны тандоо"
 msgid "Selected: <0>{0}</0>"
 msgstr "Тандалган: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Жөнөтүү"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Кайра жөнөтүү"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Окулгандыгы тууралуу билдирүү жөнөтүү"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Шифрлебей жөнөтүү"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Билдирүүңүздү жазыңыз"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Жообуңузду жазыңыз"
 

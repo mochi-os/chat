@@ -110,6 +110,7 @@ msgstr "{0} sozlamalari"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Eng yangi # ta xabar tanlandi — bir vaqtda yuborish yoki oʻchirish mumkin boʻlgan eng koʻp son} other {Eng yangi # ta xabar tanlandi — bir vaqtda yuborish yoki oʻchirish mumkin boʻlgan eng koʻp son}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Bitta xabarga koʻpi bilan # ta fayl biriktirishingiz mumkin} other {Bitta xabarga koʻpi bilan # ta fayl biriktirishingiz mumkin}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Xabar {count} belgiga uzun} other {Xabar {count} bel
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel} dan {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Audio boʻlmagan # fayl oʻtkazib yuborildi} other {Audio boʻlmagan # fayl oʻtkazib yuborildi}}"
 
@@ -507,6 +508,7 @@ msgstr "Javob fayllarini biriktirish"
 msgid "Attachment"
 msgstr "Biriktirma"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Biriktirmalar yuklash uchun juda katta. Fayllarni olib tashlang yoki kichraytiring va qayta urinib koʻring."
@@ -2092,6 +2094,7 @@ msgstr "Xabar amallari"
 msgid "Message copied"
 msgstr "Xabar nusxalandi"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Xabar yuborib boʻlmadi. Biriktirmalar juda katta boʻlishi yoki aloqangiz uzilgan boʻlishi mumkin. Kichikroq fayllarni sinab koʻring."
@@ -3138,10 +3141,6 @@ msgstr "Oldingi kartani tanlang"
 msgid "Selected: <0>{0}</0>"
 msgstr "Tanlangan: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Yuborish"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Qayta yuborish"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Oʻqilganlik haqida xabar yuborish"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Shifrlamasdan yuborish"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Xabaringizni yozing"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Javobingizni yozing"
 

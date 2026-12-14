@@ -110,6 +110,7 @@ msgstr "Mîhengên {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {# peyamên herî nû hatin hilbijartin, ev jî hejmara herî zêde ye ku bi carekê tê şandin an jêbirin} other {# peyamên herî nû hatin hilbijartin, ev jî hejmara herî zêde ye ku bi carekê tê şandin an jêbirin}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Tu dikarî herî zêde # pel bi peyamekê ve girêdî} other {Tu dikarî herî zêde # pel bi peyamekê ve girêdî}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Peyam {count} tîp ji sînorê dirêjtir e} other {P
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} ji {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {# pel hat derbaskirin ku ne deng e} other {# pel hatin derbaskirin ku ne deng in}}"
 
@@ -507,6 +508,7 @@ msgstr "Pelên bersivê pêve bike"
 msgid "Attachment"
 msgstr "Pêvek"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Pêvek ji bo barkirinê pir mezin in. Pelan rake an jî biçûk bike û dîsa biceribîne."
@@ -2092,6 +2094,7 @@ msgstr "Kiryarên peyamê"
 msgid "Message copied"
 msgstr "Peyam hat kopîkirin"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Peyam nehat şandin. Dibe ku pêvek pir mezin bin an jî girêdana te têk çûbe. Pelên biçûktir biceribîne."
@@ -3138,10 +3141,6 @@ msgstr "Karta berê hilbijêre"
 msgid "Selected: <0>{0}</0>"
 msgstr "Hilbijartî: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Bişîne"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Dîsa bişîne"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Agahdariya xwendinê bişîne"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Bê şîfrekirin bişîne"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Peyama xwe binivîse"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Bersiva xwe binivîse"
 

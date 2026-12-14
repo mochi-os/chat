@@ -110,6 +110,7 @@ msgstr "{0} 設定"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, other {已選擇最新的 # 則訊息，這是一次可轉寄或刪除的上限}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, other {一則訊息最多可以附加 # 個檔案}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, other {訊息超出 {count} 個字元}}"
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, other {已略過 # 個非音訊檔案}}"
 
@@ -507,6 +508,7 @@ msgstr "附加回覆檔案"
 msgid "Attachment"
 msgstr "附件"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "附件過大，無法上傳。請移除或縮小檔案後再試一次。"
@@ -2092,6 +2094,7 @@ msgstr "訊息動作"
 msgid "Message copied"
 msgstr "已複製訊息"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "訊息傳送失敗。附件可能過大，或您的連線失敗。請嘗試較小的檔案。"
@@ -3138,10 +3141,6 @@ msgstr "選擇上一張卡片"
 msgid "Selected: <0>{0}</0>"
 msgstr "已選擇：<0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "傳送"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "重新傳送"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "傳送已讀回條"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "不加密傳送"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "輸入您的訊息"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "輸入你的回覆"
 

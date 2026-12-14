@@ -110,6 +110,7 @@ msgstr "{0} సెట్టింగ్‌లు"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {సరికొత్త # సందేశాలు ఎంపికయ్యాయి, ఒకేసారి ఫార్వర్డ్ చేయగల లేదా తొలగించగల గరిష్ఠ సంఖ్య} other {సరికొత్త # సందేశాలు ఎంపికయ్యాయి, ఒకేసారి ఫార్వర్డ్ చేయగల లేదా తొలగించగల గరిష్ఠ సంఖ్య}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {ఒక సందేశానికి గరిష్ఠంగా # ఫైళ్లను జతచేయవచ్చు} other {ఒక సందేశానికి గరిష్ఠంగా # ఫైళ్లను జతచేయవచ్చు}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {సందేశం {count} అక్షరం ఎక
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel}లో {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {ఆడియో కాని # ఫైల్ దాటవేయబడింది} other {ఆడియో కాని # ఫైళ్లు దాటవేయబడ్డాయి}}"
 
@@ -507,6 +508,7 @@ msgstr "ప్రత్యుత్తర ఫైల్‌లను జతచే�
 msgid "Attachment"
 msgstr "అటాచ్‌మెంట్"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "అటాచ్‌మెంట్‌లు అప్‌లోడ్ చేయడానికి చాలా పెద్దగా ఉన్నాయి. ఫైళ్లను తీసివేయండి లేదా చిన్నవి చేసి మళ్లీ ప్రయత్నించండి."
@@ -2092,6 +2094,7 @@ msgstr "సందేశ చర్యలు"
 msgid "Message copied"
 msgstr "సందేశం కాపీ అయింది"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "సందేశాన్ని పంపడం సాధ్యం కాలేదు. అటాచ్‌మెంట్‌లు చాలా పెద్దగా ఉండవచ్చు లేదా మీ కనెక్షన్ విఫలమై ఉండవచ్చు. చిన్న ఫైళ్లతో ప్రయత్నించండి."
@@ -3138,10 +3141,6 @@ msgstr "మునుపటి కార్డును ఎంచుకోండ�
 msgid "Selected: <0>{0}</0>"
 msgstr "ఎంచుకోబడింది: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "పంపండి"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "మళ్ళీ పంపండి"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "చదివిన రసీదులను పంపండి"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "ఎన్‌క్రిప్షన్ లేకుండా పంపండి"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "మీ సందేశాన్ని టైప్ చేయండి"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "మీ ప్రత్యుత్తరాన్ని టైప్ చేయండి"
 

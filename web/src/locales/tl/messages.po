@@ -110,6 +110,7 @@ msgstr "Mga setting ng {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Pinili ang pinakabagong # mensahe, ang pinakamarami na maaaring i-forward o burahin nang sabay} other {Pinili ang pinakabagong # mensahe, ang pinakamarami na maaaring i-forward o burahin nang sabay}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Maaari kang maglakip ng hanggang # file sa isang mensahe} other {Maaari kang maglakip ng hanggang # file sa isang mensahe}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Lampas ng {count} karakter ang mensahe} other {Lampa
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} sa {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Nilaktawan ang # file na hindi audio} other {Nilaktawan ang # na file na hindi audio}}"
 
@@ -507,6 +508,7 @@ msgstr "I-attach ang mga file ng sagot"
 msgid "Attachment"
 msgstr "Attachment"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Masyadong malaki ang mga attachment para ma-upload. Alisin o paliitin ang mga file at subukang muli."
@@ -2092,6 +2094,7 @@ msgstr "Mga aksyon sa mensahe"
 msgid "Message copied"
 msgstr "Nakopya ang mensahe"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Hindi naipadala ang mensahe. Maaaring masyadong malaki ang mga attachment, o nabigo ang iyong koneksyon. Subukan ang mas maliliit na file."
@@ -3138,10 +3141,6 @@ msgstr "Piliin ang nakaraang card"
 msgid "Selected: <0>{0}</0>"
 msgstr "Napili: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Ipadala"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Ipadala muli"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Magpadala ng kumpirmasyon ng pagbasa"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Ipadala nang hindi naka-encrypt"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "I-type ang iyong mensahe"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "I-type ang iyong sagot"
 

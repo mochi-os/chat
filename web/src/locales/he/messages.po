@@ -110,6 +110,7 @@ msgstr "הגדרות {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {נבחרה ההודעה האחרונה, המקסימום שניתן להעביר או למחוק בבת אחת} two {נבחרו # ההודעות האחרונות, המקסימום שניתן להעביר או למחוק בבת אחת} other {נבחרו # ההודעות האחרונות, המקסימום שניתן להעביר או למחוק בבת אחת}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {אפשר לצרף עד קובץ אחד להודעה} two {אפשר לצרף עד שני קבצים להודעה} other {אפשר לצרף עד # קבצים להודעה}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {ההודעה חורגת מהמגבלה ב-{count} ת
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} מתוך {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {דילגנו על קובץ אחד שאינו שמע} two {דילגנו על שני קבצים שאינם שמע} other {דילגנו על # קבצים שאינם שמע}}"
 
@@ -507,6 +508,7 @@ msgstr "צרף קובצי תשובה"
 msgid "Attachment"
 msgstr "קובץ מצורף"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "הקבצים המצורפים גדולים מדי להעלאה. הסירו או הקטינו את הקבצים ונסו שוב."
@@ -2092,6 +2094,7 @@ msgstr "פעולות הודעה"
 msgid "Message copied"
 msgstr "ההודעה הועתקה"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "לא ניתן היה לשלוח את ההודעה. ייתכן שהקבצים המצורפים גדולים מדי או שהחיבור נכשל. נסו קבצים קטנים יותר."
@@ -3138,10 +3141,6 @@ msgstr "בחר את הכרטיס הקודם"
 msgid "Selected: <0>{0}</0>"
 msgstr "נבחר: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "שלח"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "שלח שוב"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "שליחת אישורי קריאה"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "שלח ללא הצפנה"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "הקלד את ההודעה שלך"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "הקלד את תשובתך"
 

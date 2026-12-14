@@ -110,6 +110,7 @@ msgstr "የ{0} ቅንብሮች"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {የቅርብ ጊዜዎቹ # መልእክቶች ተመርጠዋል፣ በአንድ ጊዜ ሊላኩ ወይም ሊሰረዙ የሚችሉት ከፍተኛ ቁጥር} other {የቅርብ ጊዜዎቹ # መልእክቶች ተመርጠዋል፣ በአንድ ጊዜ ሊላኩ ወይም ሊሰረዙ የሚችሉት ከፍተኛ ቁጥር}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {በአንድ መልእክት ላይ ቢበዛ # ፋይሎችን ማያያዝ ይችላሉ} other {በአንድ መልእክት ላይ ቢበዛ # ፋይሎችን ማያያዝ ይችላሉ}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {መልዕክቱ ከገደቡ በ{count} ቁምፊ �
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} ከ {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {ድምፅ ያልሆነ # ፋይል ታልፏል} other {ድምፅ ያልሆኑ # ፋይሎች ታልፈዋል}}"
 
@@ -507,6 +508,7 @@ msgstr "የምላሽ ፋይሎችን አያይዝ"
 msgid "Attachment"
 msgstr "አባሪ"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "አባሪዎቹ ለመስቀል በጣም ትልቅ ናቸው። ፋይሎችን ያስወግዱ ወይም ያሳንሱ እና እንደገና ይሞክሩ።"
@@ -2092,6 +2094,7 @@ msgstr "የመልዕክት እርምጃዎች"
 msgid "Message copied"
 msgstr "መልዕክቱ ተቀድቷል"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "መልዕክቱ ሊላክ አልቻለም። አባሪዎቹ በጣም ትልቅ ሊሆኑ ይችላሉ፣ ወይም ግንኙነትዎ ተቋርጧል። ትንንሽ ፋይሎችን ይሞክሩ።"
@@ -3138,10 +3141,6 @@ msgstr "ቀዳሚውን ካርድ ምረጥ"
 msgid "Selected: <0>{0}</0>"
 msgstr "ተመርጧል: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "ላክ"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "እንደገና ላክ"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "የንባብ ማረጋገጫዎችን ላክ"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "ሳይመሰጠር ላክ"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "መልዕክትዎን ይተይቡ"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "መልስዎን ይጻፉ"
 

@@ -110,6 +110,7 @@ msgstr "Nastavení {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Vybrána nejnovější # zpráva, což je maximum pro jedno přeposlání nebo smazání} few {Vybrány nejnovější # zprávy, což je maximum pro jedno přeposlání nebo smazání} many {Vybráno nejnovějších # zprávy, což je maximum pro jedno přeposlání nebo smazání} other {Vybráno nejnovějších # zpráv, což je maximum pro jedno přeposlání nebo smazání}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Ke zprávě můžete připojit nejvýše # soubor} few {Ke zprávě můžete připojit nejvýše # soubory} many {Ke zprávě můžete připojit nejvýše # souboru} other {Ke zprávě můžete připojit nejvýše # souborů}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Zpráva je o {count} znak příliš dlouhá} few {Zp
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} z {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Přeskočen # soubor, který není zvuk} few {Přeskočeny # soubory, které nejsou zvuk} other {Přeskočeno # souborů, které nejsou zvuk}}"
 
@@ -507,6 +508,7 @@ msgstr "Připojit soubory odpovědi"
 msgid "Attachment"
 msgstr "Příloha"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Přílohy jsou příliš velké pro nahrání. Odeberte nebo zmenšete soubory a zkuste to znovu."
@@ -2092,6 +2094,7 @@ msgstr "Akce zprávy"
 msgid "Message copied"
 msgstr "Zpráva zkopírována"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Zprávu se nepodařilo odeslat. Přílohy mohou být příliš velké, nebo selhalo připojení. Zkuste menší soubory."
@@ -3138,10 +3141,6 @@ msgstr "Vybrat předchozí kartu"
 msgid "Selected: <0>{0}</0>"
 msgstr "Vybráno: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Odeslat"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Odeslat znovu"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Odesílat potvrzení o přečtení"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Odeslat nešifrovaně"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Napište svou zprávu"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Napište odpověď"
 

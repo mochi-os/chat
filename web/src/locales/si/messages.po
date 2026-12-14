@@ -110,6 +110,7 @@ msgstr "{0} සැකසුම්"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {නවතම පණිවිඩ # තෝරා ගන්නා ලදී, එකවර යොමු කිරීමට හෝ මකා දැමීමට හැකි උපරිමය} other {නවතම පණිවිඩ # තෝරා ගන්නා ලදී, එකවර යොමු කිරීමට හෝ මකා දැමීමට හැකි උපරිමය}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {එක් පණිවිඩයකට උපරිම ගොනු #ක් අමුණන්න පුළුවන්} other {එක් පණිවිඩයකට උපරිම ගොනු #ක් අමුණන්න පුළුවන්}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {පණිවිඩය අකුරු {count} කි
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel}න් {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {ශ්‍රව්‍ය නොවන ගොනු # ක් මඟහැරිණි} other {ශ්‍රව්‍ය නොවන ගොනු # ක් මඟහැරිණි}}"
 
@@ -507,6 +508,7 @@ msgstr "පිළිතුරු ගොනු අමුණන්න"
 msgid "Attachment"
 msgstr "ඇමුණුම"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "ඇමුණුම් උඩුගත කිරීමට නොහැකි තරම් විශාලයි. ගොනු ඉවත් කර හෝ කුඩා කර නැවත උත්සාහ කරන්න."
@@ -2092,6 +2094,7 @@ msgstr "පණිවිඩ ක්‍රියා"
 msgid "Message copied"
 msgstr "පණිවිඩය පිටපත් කළා"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "පණිවිඩය යැවිය නොහැකි විය. ඇමුණුම් ඉතා විශාල විය හැක, නැතහොත් ඔබගේ සම්බන්ධතාවය අසාර්ථක විය. කුඩා ගොනු සමඟ උත්සාහ කරන්න."
@@ -3138,10 +3141,6 @@ msgstr "පෙර කාඩ්පත තෝරන්න"
 msgid "Selected: <0>{0}</0>"
 msgstr "තෝරාගත්: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "යවන්න"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "නැවත යවන්න"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "කියවීමේ තහවුරු කිරීම් යවන්න"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "සංකේතනයකින් තොරව යවන්න"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "ඔබේ පණිවිඩය ටයිප් කරන්න"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "ඔබේ පිළිතුර ලියන්න"
 

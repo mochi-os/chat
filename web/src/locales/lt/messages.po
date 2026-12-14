@@ -110,6 +110,7 @@ msgstr "{0} nustatymai"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Pasirinkta # naujausia žinutė – daugiausia, kiek galima persiųsti ar ištrinti iš karto} few {Pasirinktos # naujausios žinutės – daugiausia, kiek galima persiųsti ar ištrinti iš karto} many {Pasirinkta # naujausios žinutės – daugiausia, kiek galima persiųsti ar ištrinti iš karto} other {Pasirinkta # naujausių žinučių – daugiausia, kiek galima persiųsti ar ištrinti iš karto}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Prie vienos žinutės galite pridėti daugiausia # failą} few {Prie vienos žinutės galite pridėti daugiausia # failus} many {Prie vienos žinutės galite pridėti daugiausia # failo} other {Prie vienos žinutės galite pridėti daugiausia # failų}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Žinutė {count} simboliu per ilga} few {Žinutė {c
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} iš {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Praleistas # failas, kuris nėra garsas} few {Praleisti # failai, kurie nėra garsas} other {Praleista # failų, kurie nėra garsas}}"
 
@@ -507,6 +508,7 @@ msgstr "Pridėti atsakymo failus"
 msgid "Attachment"
 msgstr "Priedas"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Priedai per dideli, kad juos būtų galima įkelti. Pašalinkite arba sumažinkite failus ir bandykite dar kartą."
@@ -2092,6 +2094,7 @@ msgstr "Žinutės veiksmai"
 msgid "Message copied"
 msgstr "Žinutė nukopijuota"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Nepavyko išsiųsti žinutės. Priedai gali būti per dideli arba nutrūko ryšys. Pabandykite mažesnius failus."
@@ -3138,10 +3141,6 @@ msgstr "Pasirinkite ankstesnę kortelę"
 msgid "Selected: <0>{0}</0>"
 msgstr "Pasirinkta: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Siųsti"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Siųsti dar kartą"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Siųsti perskaitymo pažymas"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Siųsti nešifruotą"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Įveskite žinutę"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Rašykite savo atsakymą"
 

@@ -110,6 +110,7 @@ msgstr "{0}-asetukset"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Valittiin # uusin viesti – enempää ei voi välittää tai poistaa kerralla} other {Valittiin # uusinta viestiä – enempää ei voi välittää tai poistaa kerralla}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Voit liittää viestiin enintään # tiedoston} other {Voit liittää viestiin enintään # tiedostoa}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Viesti on {count} merkin liian pitkä} other {Viesti
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Ohitettiin # tiedosto, joka ei ole ääntä} other {Ohitettiin # tiedostoa, jotka eivät ole ääntä}}"
 
@@ -507,6 +508,7 @@ msgstr "Liitä vastaustiedostoja"
 msgid "Attachment"
 msgstr "Liite"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Liitteet ovat liian suuria lähetettäviksi. Poista tai pienennä tiedostoja ja yritä uudelleen."
@@ -2092,6 +2094,7 @@ msgstr "Viestin toiminnot"
 msgid "Message copied"
 msgstr "Viesti kopioitu"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Viestiä ei voitu lähettää. Liitteet voivat olla liian suuria tai yhteytesi katkesi. Kokeile pienempiä tiedostoja."
@@ -3138,10 +3141,6 @@ msgstr "Valitse edellinen kortti"
 msgid "Selected: <0>{0}</0>"
 msgstr "Valittu: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Lähetä"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Lähetä uudelleen"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Lähetä lukukuittaukset"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Lähetä salaamattomana"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Kirjoita viestisi"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Kirjoita vastauksesi"
 

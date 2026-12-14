@@ -110,6 +110,7 @@ msgstr "{0} ezarpenak"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {# mezu berriena hautatu da, aldi berean birbidali edo ezaba daitekeen gehienekoa} other {# mezu berrienak hautatu dira, aldi berean birbidali edo ezaba daitekeen gehienekoa}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Gehienez # fitxategi erants dezakezu mezu batean} other {Gehienez # fitxategi erants ditzakezu mezu batean}}"
@@ -183,7 +184,7 @@ msgstr "{over, plural, one {Mezuak {count} karaktere gehiegi ditu} other {Mezuak
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Audio ez den fitxategi # saltatu da} other {Audio ez diren # fitxategi saltatu dira}}"
 
@@ -507,6 +508,7 @@ msgstr "Erantsi erantzun fitxategiak"
 msgid "Attachment"
 msgstr "Eranskina"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Eranskinak handiegiak dira igotzeko. Kendu edo txikitu fitxategiak eta saiatu berriro."
@@ -2092,6 +2094,7 @@ msgstr "Mezuaren ekintzak"
 msgid "Message copied"
 msgstr "Mezua kopiatu da"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Ezin izan da mezua bidali. Baliteke eranskinak handiegiak izatea edo konexioak huts egin izana. Saiatu fitxategi txikiagoekin."
@@ -3138,10 +3141,6 @@ msgstr "Hautatu aurreko txartela"
 msgid "Selected: <0>{0}</0>"
 msgstr "Hautatua: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Bidali"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Bidali berriz"
@@ -3171,7 +3170,6 @@ msgid "Send read receipts"
 msgstr "Bidali irakurketa-berrespenak"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Bidali zifratu gabe"
@@ -3642,6 +3640,7 @@ msgid "Type your message"
 msgstr "Idatzi zure mezua"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Idatzi zure erantzuna"
 
