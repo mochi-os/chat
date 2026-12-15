@@ -111,6 +111,10 @@ export interface ChatMessage {
   reaction?: ReactionId | null
   deleted?: boolean
   edited?: number
+  // Written in the web composer's formatting, which shows formatted. A
+  // message without it (sent before formatting, from another client, or
+  // from another network) is plain text, whatever * or _ it holds.
+  formatted?: number | boolean
   // The post on another network the message's first link quotes.
   quote?: Quote | null
   // The message a reply in a thread is under; empty on the main timeline.
@@ -244,6 +248,8 @@ export interface SendMessageRequest {
   // The user's choice to send it unencrypted where the conversation was
   // encrypted and can no longer be encrypted to everyone in it.
   unencrypted?: boolean
+  // Written in the composer's formatting.
+  formatted?: boolean
 }
 
 export interface SendMessageResponse {

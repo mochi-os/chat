@@ -402,6 +402,7 @@ export const useEditMessageMutation = (
                   ? applyMessageEditLWW(message, {
                       body: variables.body,
                       edited: data.edited,
+                      formatted: true,
                     })
                   : message
               ),
@@ -414,6 +415,7 @@ export const useEditMessageMutation = (
           ? applyMessageEditLWW(message, {
               body: variables.body,
               edited: data.edited,
+              formatted: true,
             })
           : message
       )

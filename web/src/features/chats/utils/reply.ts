@@ -8,6 +8,8 @@ export interface ReplyTarget {
   id: string
   name: string
   excerpt: string
+  // The excerpt is in the composer's formatting.
+  formatted?: boolean
   isAttachment?: boolean
 }
 
@@ -17,6 +19,7 @@ export function messageToReplyTarget(message: ChatMessage): ReplyTarget {
     id: message.id,
     name: message.name,
     excerpt: body,
+    formatted: Boolean(message.formatted),
     isAttachment: !body.trim() && Boolean(message.attachments?.length),
   }
 }

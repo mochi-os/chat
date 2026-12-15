@@ -218,6 +218,7 @@ export const MessageBubble = memo(function MessageBubble({
               >
                 <MessageText
                   body={message.body}
+                  formatted={Boolean(message.formatted)}
                   isSent={isSent}
                   highlight={
                     highlight ? { query: highlight, active: current } : null

@@ -7,10 +7,16 @@ import { stripFormatting } from '@mochi/web/lib/text-format'
 
 interface ReplyQuoteContentProps {
   body: string
+  /** Written in the composer's formatting, whose markers are taken out. */
+  formatted: boolean
   className?: string
 }
 
-export function ReplyQuoteContent({ body, className }: ReplyQuoteContentProps) {
+export function ReplyQuoteContent({
+  body,
+  formatted,
+  className,
+}: ReplyQuoteContentProps) {
   if (!body) return null
 
   return (
@@ -21,7 +27,7 @@ export function ReplyQuoteContent({ body, className }: ReplyQuoteContentProps) {
         className
       )}
     >
-      {stripFormatting(body)}
+      {formatted ? stripFormatting(body) : body}
     </div>
   )
 }

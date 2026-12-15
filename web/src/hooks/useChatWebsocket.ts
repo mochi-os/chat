@@ -136,6 +136,7 @@ const createMessageFromPayload = (
     // bubble until the decrypted frame's refetch.
     encrypted: typeof payload.encrypted === 'number' ? payload.encrypted : 0,
     warning: parseWarning(payload.warning) ?? '',
+    formatted: payload.formatted === 1 || payload.formatted === true,
   }
 }
 
@@ -369,6 +370,12 @@ const patchMessageEditFromWebsocket = (
   const body = typeof payload.body === 'string' ? payload.body : undefined
   const edited = typeof payload.edited === 'number' ? payload.edited : undefined
   const warning = parseWarning(payload.warning)
+  // A server from before formatting sends no word, and the text stays as
+  // it was shown.
+  const formatted =
+    payload.formatted === undefined
+      ? undefined
+      : payload.formatted === 1 || payload.formatted === true
 
   if (!messageId || body === undefined || edited === undefined) {
     return
@@ -385,7 +392,12 @@ const patchMessageEditFromWebsocket = (
         messages: page.messages.map((message) => {
           if (message.id === messageId) {
             found = true
-            return applyMessageEditLWW(message, { body, edited, warning })
+            return applyMessageEditLWW(message, {
+              body,
+              edited,
+              warning,
+              formatted,
+            })
           }
           // A reply in its root's bubble.
           if (message.answers?.some((answer) => answer.id === messageId)) {
@@ -394,7 +406,12 @@ const patchMessageEditFromWebsocket = (
               ...message,
               answers: message.answers.map((answer) =>
                 answer.id === messageId
-                  ? applyMessageEditLWW(answer, { body, edited, warning })
+                  ? applyMessageEditLWW(answer, {
+                      body,
+                      edited,
+                      warning,
+                      formatted,
+                    })
                   : answer
               ),
             }
@@ -409,7 +426,7 @@ const patchMessageEditFromWebsocket = (
   // A thread open in its panel holds the message apart from the timeline.
   patchThreadMessages(queryClient, chatId, (message) =>
     message.id === messageId
-      ? applyMessageEditLWW(message, { body, edited, warning })
+      ? applyMessageEditLWW(message, { body, edited, warning, formatted })
       : message
   )
 }

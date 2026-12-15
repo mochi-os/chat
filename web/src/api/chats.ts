@@ -132,6 +132,9 @@ export const chatsApi = {
       if (payload.unencrypted) {
         formData.append('unencrypted', 'true')
       }
+      if (payload.formatted) {
+        formData.append('formatted', 'true')
+      }
       payload.attachments.forEach((file) => {
         formData.append('files', file)
       })
@@ -165,6 +168,8 @@ export const chatsApi = {
           chat: chatId,
           message: messageId,
           body,
+          // The edit box is the composer's, so the text is in its formatting.
+          formatted: true,
         }
       )
       .then((res) => unwrapData<EditMessageResponse>(res)),

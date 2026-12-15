@@ -67,6 +67,7 @@ import {
   MESSAGE_MAX_LENGTH,
   messageLength,
 } from '../constants/limits'
+import { messageMarkdown } from '../editor/markdown'
 import { useMessageEditor } from '../editor/use-message-editor'
 import {
   attachmentCaptions,
@@ -335,7 +336,7 @@ export function ThreadView({
   actions.current = {
     onStartEdit: (message) => {
       setEditing(message)
-      setEdited(message.body ?? '')
+      setEdited(messageMarkdown(message))
     },
     onDelete: (message) => setDeleting(message),
     onForward,
@@ -377,7 +378,7 @@ export function ThreadView({
   const save = () => {
     const text = edited.trim()
     if (!editing || !text || edit.isPending) return
-    if (text === editing.body?.trim()) {
+    if (text === messageMarkdown(editing).trim()) {
       setEditing(null)
       return
     }
@@ -454,6 +455,7 @@ export function ThreadView({
         body: draft.trim(),
         thread: rootId,
         unencrypted,
+        formatted: true,
       }
       if (files.length === 0) return chatsApi.sendMessage(chatId, request)
       // Files ride a multipart upload, whose progress the composer shows.

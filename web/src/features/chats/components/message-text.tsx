@@ -13,6 +13,12 @@ import { highlightSearchText } from '../utils/highlight-search-text'
 
 interface MessageTextProps {
   body: string
+  /**
+   * Written in the composer's formatting. Text without it is shown as it
+   * was typed: it was written before formatting, or by a client or network
+   * with none, and its * and _ are the writer's own.
+   */
+  formatted: boolean
   isSent: boolean
   /** A search to highlight in the text, and whether it is the current hit. */
   highlight?: { query: string; active: boolean } | null
@@ -22,7 +28,12 @@ interface MessageTextProps {
  * A message body with its formatting, its @[Name] mentions as pills, and
  * any search hit highlighted. Mentions stay text inside code.
  */
-export function MessageText({ body, isSent, highlight }: MessageTextProps) {
+export function MessageText({
+  body,
+  formatted,
+  isSent,
+  highlight,
+}: MessageTextProps) {
   const renderText = (text: string, { code }: FormattedTextRenderOptions) => {
     const mark = (part: string): ReactNode =>
       highlight
@@ -48,5 +59,12 @@ export function MessageText({ body, isSent, highlight }: MessageTextProps) {
     )
   }
 
+  if (!formatted) {
+    return (
+      <div className='min-w-0 break-words whitespace-pre-wrap'>
+        {renderText(body, { code: false })}
+      </div>
+    )
+  }
   return <FormattedText text={body} inverted={isSent} renderText={renderText} />
 }

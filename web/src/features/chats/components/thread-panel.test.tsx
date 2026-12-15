@@ -178,6 +178,7 @@ describe('ThreadPanel', () => {
       body: 'Hello',
       thread: 'r1',
       unencrypted: false,
+      formatted: true,
     })
     close()
     answer({ id: 'm2' })
@@ -272,6 +273,7 @@ describe('ThreadPanel', () => {
       body: 'For the second',
       thread: 'r2',
       unencrypted: false,
+      formatted: true,
     })
     open(root)
     expect(send()).toBeDisabled()
@@ -636,6 +638,7 @@ describe('ThreadPanel reply refused for want of encryption', () => {
       body: 'Psst',
       thread: 'r1',
       unencrypted: false,
+      formatted: true,
     })
     fireEvent.click(button)
     await waitFor(() => expect(calls.send).toHaveBeenCalledTimes(2))
@@ -643,6 +646,7 @@ describe('ThreadPanel reply refused for want of encryption', () => {
       body: 'Psst',
       thread: 'r1',
       unencrypted: true,
+      formatted: true,
     })
   })
 
@@ -671,6 +675,7 @@ describe('ThreadPanel reply refused for want of encryption', () => {
       body: 'Psst',
       thread: 'r2',
       unencrypted: false,
+      formatted: true,
     })
   })
 

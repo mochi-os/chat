@@ -801,15 +801,25 @@ describe('the root of a thread open on its own page', () => {
       chatKeys.thread('c1', 'm1')
     )?.pages[0].root
 
-  it('takes an edit', () => {
+  it('takes an edit, and whether it is formatted', () => {
     const client = open()
     handleWebsocketEvent(
       'c1',
-      { event: 'edit', message: 'm1', body: 'new', edited: 5 },
+      {
+        event: 'edit',
+        message: 'm1',
+        body: '**new**',
+        edited: 5,
+        formatted: 1,
+      },
       client,
       'me'
     )
-    expect(root(client)).toMatchObject({ body: 'new', edited: 5 })
+    expect(root(client)).toMatchObject({
+      body: '**new**',
+      edited: 5,
+      formatted: true,
+    })
   })
 
   it('takes a reaction', () => {
@@ -827,5 +837,70 @@ describe('the root of a thread open on its own page', () => {
     const client = open()
     handleWebsocketEvent('c1', { event: 'delete', message: 'm1' }, client, 'me')
     expect(root(client)).toMatchObject({ deleted: true, body: '' })
+  })
+})
+
+describe('whether a message is formatted', () => {
+  it('comes with a new message', () => {
+    const client = seeded()
+    appendMessageToCache(
+      'c1',
+      { id: 'm2', body: '**hi**', created: 2, member: 'you', formatted: 1 },
+      client,
+      'Unknown',
+      'me'
+    )
+    const pages = client.getQueryData<{ pages: GetMessagesResponse[] }>(
+      chatKeys.messages('c1')
+    )?.pages
+    expect(pages?.[0].messages.find((m) => m.id === 'm2')?.formatted).toBe(true)
+  })
+
+  it('stays as it was on an edit from a server that does not say', () => {
+    const client = seeded()
+    client.setQueryData(chatKeys.messages('c1'), {
+      pages: [
+        {
+          messages: [{ ...message('m1'), formatted: true }],
+          more: false,
+          cursor: null,
+        },
+      ],
+      pageParams: [undefined],
+    })
+    handleWebsocketEvent(
+      'c1',
+      { event: 'edit', message: 'm1', body: 'changed', edited: 5 },
+      client,
+      'me'
+    )
+    const edited = client.getQueryData<{ pages: GetMessagesResponse[] }>(
+      chatKeys.messages('c1')
+    )?.pages[0].messages[0]
+    expect(edited).toMatchObject({ body: 'changed', formatted: true })
+  })
+
+  it('goes with an edit to plain text', () => {
+    const client = seeded()
+    client.setQueryData(chatKeys.messages('c1'), {
+      pages: [
+        {
+          messages: [{ ...message('m1'), formatted: true }],
+          more: false,
+          cursor: null,
+        },
+      ],
+      pageParams: [undefined],
+    })
+    handleWebsocketEvent(
+      'c1',
+      { event: 'edit', message: 'm1', body: '*a*', edited: 5, formatted: 0 },
+      client,
+      'me'
+    )
+    const edited = client.getQueryData<{ pages: GetMessagesResponse[] }>(
+      chatKeys.messages('c1')
+    )?.pages[0].messages[0]
+    expect(edited).toMatchObject({ body: '*a*', formatted: false })
   })
 })

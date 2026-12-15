@@ -190,6 +190,30 @@ function splitLines(nodes: InlineNode[]): JSONContent[] {
   return paragraphs
 }
 
+/**
+ * Text written without formatting as the composer's Markdown: each character
+ * that would read as formatting escaped, so it opens in the editor, and
+ * saves, as it was typed. Its mentions stay mentions.
+ */
+export function plainToMarkdown(text: string): string {
+  return docToMarkdown({
+    type: 'doc',
+    content: splitLines(textNodes(text, {})),
+  })
+}
+
+/**
+ * A message's text as the editor opens it: its own Markdown where it was
+ * written formatted, its plain text made Markdown otherwise.
+ */
+export function messageMarkdown(message: {
+  body?: string
+  formatted?: number | boolean
+}): string {
+  const body = message.body ?? ''
+  return message.formatted ? body : plainToMarkdown(body)
+}
+
 // ---------------------------------------------------------------------------
 // Document to Markdown
 

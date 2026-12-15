@@ -2,11 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
+import { stripFormatting } from '@mochi/web/lib/text-format'
 import { Editor, type JSONContent } from '@tiptap/core'
 import Mention from '@tiptap/extension-mention'
 import StarterKit from '@tiptap/starter-kit'
 import { afterEach, describe, expect, it } from 'vitest'
-import { docToMarkdown, markdownToDoc } from './markdown'
+import {
+  docToMarkdown,
+  markdownToDoc,
+  messageMarkdown,
+  plainToMarkdown,
+} from './markdown'
 
 // The schema the composer uses, so documents are checked against it.
 const editors: Editor[] = []
@@ -164,5 +170,45 @@ describe('docToMarkdown', () => {
 
   it('writes an empty editor as an empty body', () => {
     expect(docToMarkdown(editorWith('').getJSON())).toBe('')
+  })
+})
+
+// A message written without formatting opens in the editor, and saves, as it
+// was typed: its * and _ are the writer's, not formatting.
+describe('plainToMarkdown', () => {
+  it.each([
+    '*a* and _b_',
+    '**not bold**',
+    '> not a quote',
+    '- not a list',
+    '1. not a list',
+    '```',
+    '[x](https://x.com)',
+    'a `tick` here',
+    'back\\slash',
+    'snake_case_name 2*3*4',
+    'one\ntwo',
+  ])('keeps %j as typed', (text) => {
+    const markdown = plainToMarkdown(text)
+    expect(stripFormatting(markdown)).toBe(text)
+    expect(roundTrip(markdown)).toBe(markdown)
+  })
+
+  it('keeps a mention a mention', () => {
+    expect(plainToMarkdown('hi @[Ann Lee] *x*')).toBe('hi @[Ann Lee] \\*x\\*')
+  })
+
+  it('leaves text with nothing to escape alone', () => {
+    expect(plainToMarkdown('plain words')).toBe('plain words')
+  })
+})
+
+describe('messageMarkdown', () => {
+  it('opens a formatted message as its own Markdown', () => {
+    expect(messageMarkdown({ body: '*a*', formatted: 1 })).toBe('*a*')
+  })
+
+  it('opens a message without formatting as its text', () => {
+    expect(stripFormatting(messageMarkdown({ body: '*a*' }))).toBe('*a*')
   })
 })

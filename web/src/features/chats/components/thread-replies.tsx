@@ -68,7 +68,9 @@ export function ThreadReplies({
               // Folded as the message's own body folds at 10 lines, but
               // shorter: the whole reply is one tap away in the thread.
               <span className='line-clamp-4 whitespace-pre-wrap'>
-                {mentionText(stripFormatting(answer.body))}
+                {mentionText(
+                  answer.formatted ? stripFormatting(answer.body) : answer.body
+                )}
               </span>
             ) : answer.encrypted && !answer.attachments?.length ? (
               <span className='block italic opacity-80'>

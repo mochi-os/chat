@@ -104,6 +104,7 @@ import {
   MESSAGE_MAX_LENGTH,
   messageLength,
 } from './constants/limits'
+import { messageMarkdown } from './editor/markdown'
 import { useChatLink } from './hooks/use-chat-link'
 import { useChatMessageSearch } from './hooks/use-chat-message-search'
 import { useChatRead } from './hooks/use-chat-read'
@@ -679,7 +680,7 @@ export function Chats() {
 
   const handleStartEdit = useCallback((message: ChatMessage) => {
     setEditingMessage(message)
-    setEditingBody(message.body ?? '')
+    setEditingBody(messageMarkdown(message))
     setReplyTo(null)
   }, [])
 
@@ -696,7 +697,7 @@ export function Chats() {
     const body = editingBody.trim()
     if (!body) return
     if (messageLength(body) > MESSAGE_MAX_LENGTH) return
-    if (body === editingMessage.body?.trim()) {
+    if (body === messageMarkdown(editingMessage).trim()) {
       handleCancelEdit()
       return
     }
@@ -1063,6 +1064,7 @@ export function Chats() {
       mentions: outgoing.mentionIds,
       unencrypted: outgoing.unencrypted,
       captions: attachmentCaptions(outgoing.attachments),
+      formatted: true,
     }
     // Attachments ride a multipart upload — track its byte progress. Sizes
     // come off the same array the FormData is built from, voice notes
@@ -1240,7 +1242,7 @@ export function Chats() {
     editingMessage !== null &&
     (isEditingSaving ||
       !editingBody.trim() ||
-      editingBody.trim() === editingMessage.body?.trim() ||
+      editingBody.trim() === messageMarkdown(editingMessage).trim() ||
       messageLength(editingBody) > MESSAGE_MAX_LENGTH)
 
   const isSendDisabled = !canSendMessage

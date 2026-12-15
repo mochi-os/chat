@@ -322,6 +322,7 @@ def history_message(chat, origin, speakers, m):
 	prior = mochi.db.row("select chat, member, edited from messages where id=?", id)
 	if prior and (prior["chat"] != chat["id"] or prior["member"] != member):
 		return False
+	formatted = 1 if m.get("formatted") == 1 else 0
 	now = mochi.time.now()
 	created = history_number(m.get("created"))
 	if created == None or created > now + FUTURE or created < now - 31536000:
@@ -336,7 +337,7 @@ def history_message(chat, origin, speakers, m):
 		return True
 	if prior:
 		if edited > (prior["edited"] or 0) and body.strip():
-			mochi.db.execute("update messages set body=?, edited=? where id=? and chat=?", body, edited, id, chat["id"])
+			mochi.db.execute("update messages set body=?, edited=?, formatted=? where id=? and chat=?", body, edited, formatted, id, chat["id"])
 			chat_ensure_commit_hook()
 			mochi.db.commit.fire("messages", "update", id)
 			if chat.get("relay") and member == origin:
@@ -352,7 +353,7 @@ def history_message(chat, origin, speakers, m):
 	# event_message makes it, never the member's word.
 	quote = message_quote(body)
 	thread = thread_held(chat["id"], m.get("thread"), id)
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, row["name"], body, created, reply, edited, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]))
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, row["name"], body, created, reply, edited, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]), formatted)
 	thread_orphans(chat["id"], id, thread)
 	if created > (chat.get("updated") or 0):
 		mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
@@ -483,6 +484,7 @@ def history_row(chat_id, row):
 		"created": row["created"],
 		"body": row["body"],
 		"edited": row.get("edited") or 0,
+		"formatted": 1 if row.get("formatted") else 0,
 		"reply": row.get("reply"),
 		"quote": message_quote_of(row),
 		"thread": row.get("thread") or "",
@@ -546,7 +548,7 @@ def chat_commit_hook(table, kind, row_uid):
 		if message.get("encrypted") and not message.get("edited"):
 			chat_websocket(chat["key"], {"event": "decrypted", "message": row_uid})
 			return
-		chat_websocket(chat["key"], {"event": "edit", "message": row_uid, "body": message["body"], "edited": message.get("edited", 0), "warning": message.get("warning", "") or "", "thread": message.get("thread", "") or ""})
+		chat_websocket(chat["key"], {"event": "edit", "message": row_uid, "body": message["body"], "edited": message.get("edited", 0), "formatted": message.get("formatted", 0) or 0, "warning": message.get("warning", "") or "", "thread": message.get("thread", "") or ""})
 		return
 	if kind != "insert":
 		return
@@ -607,6 +609,7 @@ def chat_commit_hook(table, kind, row_uid):
 		"body": message["body"],
 		"reply": message.get("reply"),
 		"edited": message.get("edited", 0),
+		"formatted": message.get("formatted", 0) or 0,
 		"attachments": attachments,
 		"quote": message_quote_of(message),
 		"thread": message.get("thread", ""),
@@ -838,6 +841,7 @@ def database_create():
 	chat_schema_spans()
 	chat_schema_arrival()
 	chat_schema_pair()
+	chat_schema_formatted()
 
 def database_upgrade(version):
 	if version == 2:
@@ -919,6 +923,11 @@ def database_upgrade(version):
 			members = mochi.db.rows("select member from members where chat=?", row["id"]) or []
 			if not [m for m in members if not mochi.text.valid(m["member"], "entity")]:
 				mochi.db.execute("update chats set pair=1 where id=?", row["id"])
+	if version == 24:
+		# Whether a message was written with formatting. Every message held
+		# already was written before it, or came from another network, and
+		# reads as plain text.
+		chat_schema_formatted()
 	if version == 5 or version == 6 or version == 7:
 		# Attachments move into this database, owned by the shared library: create the
 		# table and copy rows out of core's store (bridge or export file). Versions 6
@@ -1649,16 +1658,504 @@ def mention_plain(text):
 	out.append(rest)
 	return "".join(out)
 
-def message_excerpt(body):
-	"""What a message's notification quotes of its text: its mentions as
-	names, cut to EXCERPT characters."""
-	return text_cut(mention_plain(body.strip()), EXCERPT)
+def message_excerpt(body, formatted=False):
+	"""What a message's notification quotes of its text: its formatting taken
+	out where it has any (text_plain), its mentions as names, cut to EXCERPT
+	characters."""
+	text = body.strip()
+	if formatted:
+		text = text_plain(text).strip()
+	return text_cut(mention_plain(text), EXCERPT)
 
-def message_notice(author, body, files, mention=False, sealed=False):
+# --- Plain text ---
+#
+# A message the web composer wrote (messages.formatted) carries the small
+# Markdown subset lib/web's text-format.ts reads: **bold**, _italic_,
+# ~~struck~~, `code`, code blocks, > quotes, lists and [links](url). The web
+# shows it formatted; everywhere else reads it as plain text, so it goes there
+# with its markers taken out, by the same rules the web reads them by. Kept in
+# step with text-format.ts: a marker that file leaves as text stays here too.
+
+# How deep quotes and spans nest before the rest is left as written, as
+# text-format.ts's MAX_DEPTH bounds it.
+PLAIN_DEPTH = 8
+
+# The characters a backslash escapes, as text-format.ts's ESCAPABLE.
+PLAIN_ESCAPABLE = "\\`*_~[]()>#+-.!|{}@"
+
+def text_plain(text):
+	"""A formatted message's text as plain text. **x**, __x__, *x*, _x_ and
+	~~x~~ become x; inline code and a code block become their text; a quote's
+	"> " goes; [text](url) becomes "text (url)", or the address alone where
+	the text is the address; a list keeps its markers; a backslash before a
+	marker goes. An @[Name] mention stays whole, for mention_plain."""
+	lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+	return "\n".join(plain_blocks(lines, 0))
+
+def message_outward(body, formatted):
+	"""A message's text as it goes to another network, which shows no
+	formatting: plain where the web composer formatted it, as written
+	otherwise, so a * or _ typed in a message from before formatting, or
+	from a client with none, reaches the room as it was typed."""
+	if formatted and body:
+		return text_plain(body)
+	return body
+
+def message_formatted(message_id):
+	"""Whether a message held here was written formatted."""
+	row = mochi.db.row("select formatted from messages where id=?", message_id)
+	return bool(row and row["formatted"])
+
+def plain_indent(line):
+	"""How many spaces a line starts with, or -1 past the three a block
+	marker may sit behind."""
+	count = len(line) - len(line.lstrip(" "))
+	return count if count <= 3 else -1
+
+def plain_fence_open(line):
+	indent = plain_indent(line)
+	if indent < 0 or not line[indent:].startswith("```"):
+		return False
+	return "`" not in line[indent + 3:]
+
+def plain_fence_close(line):
+	indent = plain_indent(line)
+	return indent >= 0 and line[indent:].startswith("```") and not line[indent + 3:].strip()
+
+def plain_quote(line):
+	"""A quote line's text after its "> ", or None where the line is not one:
+	a ">" followed by text with no space, such as >_<, is text."""
+	indent = plain_indent(line)
+	if indent < 0 or not line[indent:].startswith(">"):
+		return None
+	rest = line[indent + 1:]
+	if not rest:
+		return ""
+	if rest.startswith(" "):
+		return rest[1:]
+	return None
+
+def plain_item(line):
+	"""A list line as (its marker, as written with what is before and after
+	it, and its text), or None where the line is not one."""
+	indent = plain_indent(line)
+	if indent < 0:
+		return None
+	rest = line[indent:]
+	marker = 0
+	if rest[:1] in ("-", "*", "+"):
+		marker = 1
+	else:
+		digits = len(rest) - len(rest.lstrip("0123456789"))
+		if digits < 1 or digits > 9 or rest[digits:digits + 1] not in (".", ")"):
+			return None
+		marker = digits + 1
+	after = rest[marker:]
+	text = after.lstrip(" ")
+	if len(text) == len(after) or not text or text[0].isspace():
+		return None
+	return (line[:len(line) - len(text)], text)
+
+def plain_blocks(lines, depth):
+	"""Lines as plain text: code blocks kept as they are, quotes unwrapped,
+	list markers kept, and the text of each paragraph and item unformatted."""
+	out = []
+	paragraph = []
+	i = 0
+	for _ in range(len(lines) + 1):
+		if i >= len(lines):
+			break
+		line = lines[i]
+
+		# A fence that closes: the lines between are the code, as written. One
+		# that does not close is text.
+		if plain_fence_open(line):
+			close = -1
+			for j in range(i + 1, len(lines)):
+				if plain_fence_close(lines[j]):
+					close = j
+					break
+			if close >= 0:
+				if paragraph:
+					out.append(plain_inline("\n".join(paragraph), depth))
+					paragraph = []
+				out.extend(lines[i + 1:close])
+				i = close + 1
+				continue
+
+		if depth < PLAIN_DEPTH and plain_quote(line) != None:
+			if paragraph:
+				out.append(plain_inline("\n".join(paragraph), depth))
+				paragraph = []
+			quoted = []
+			for j in range(i, len(lines)):
+				inner = plain_quote(lines[j])
+				if inner == None:
+					break
+				quoted.append(inner)
+			i += len(quoted)
+			out.extend(plain_blocks(quoted, depth + 1))
+			continue
+
+		item = plain_item(line)
+		if item:
+			if paragraph:
+				out.append(plain_inline("\n".join(paragraph), depth))
+				paragraph = []
+			out.append(item[0] + plain_inline(item[1], depth))
+			i += 1
+			continue
+
+		paragraph.append(line)
+		i += 1
+	if paragraph:
+		out.append(plain_inline("\n".join(paragraph), depth))
+	return out
+
+def plain_inline(source, depth):
+	"""A paragraph or list item's text with its spans unwrapped. Read by code
+	point, so a word is told from what is not one in any script."""
+	return plain_spans(list(source.codepoints()), depth)
+
+def plain_word(c):
+	return c.isalnum()
+
+def plain_at(c, i, marker):
+	if i + len(marker) > len(c):
+		return False
+	for k in range(len(marker)):
+		if c[i + k] != marker[k]:
+			return False
+	return True
+
+def plain_run(c, start, char):
+	end = start
+	for _ in range(len(c)):
+		if end >= len(c) or c[end] != char:
+			break
+		end += 1
+	return end - start
+
+def plain_spans(c, depth):
+	"""text-format.ts's parseInline, answering the text alone."""
+	out = []
+	# What has been read once and is asked again, kept for this text: each
+	# opener would otherwise read on to the end of the text, and a text of
+	# ten thousand [ or @[ took longer than a handler may run.
+	memo = {"code": {}, "mention": {}, "brackets": None, "ticks": None, "unclosed": {}}
+	n = len(c)
+	i = 0
+	for _ in range(n + 1):
+		if i >= n:
+			break
+		char = c[i]
+
+		if char == "\\" and i + 1 < n and c[i + 1] in PLAIN_ESCAPABLE:
+			out.append(c[i + 1])
+			i += 2
+			continue
+
+		if char == "`":
+			span = plain_code(c, i, memo)
+			if span:
+				out.append(span[0])
+				i = span[1]
+			else:
+				# An unmatched run of backticks is text, whole.
+				run = plain_run(c, i, "`")
+				out.append("".join(c[i:i + run]))
+				i += run
+			continue
+
+		if char == "@":
+			end = plain_mention(c, i, memo)
+			if end > 0:
+				out.append("".join(c[i:end]))
+				i = end
+				continue
+
+		if char == "[":
+			link = plain_link(c, i, memo)
+			if link:
+				label = plain_spans(link[0], depth + 1) if depth < PLAIN_DEPTH else "".join(link[0])
+				out.append(link[1] if label == link[1] else label + " (" + link[1] + ")")
+				i = link[2]
+				continue
+
+		if depth < PLAIN_DEPTH and char in ("*", "_", "~"):
+			match = plain_emphasis(c, i, memo)
+			if match:
+				out.append(plain_spans(c[match[0]:match[1]], depth + 1))
+				i = match[2]
+				continue
+
+		out.append(char)
+		i += 1
+	return "".join(out)
+
+def plain_ticks(c, memo):
+	"""The text's runs of backticks, read once: where the run each backtick
+	is in ends, and the starts of the whole runs of each length, in order.
+	A closer search otherwise read on from every backtick of a long run, and
+	a text of ten thousand took longer than a handler may run."""
+	if memo["ticks"] == None:
+		ends = {}
+		starts = {}
+		n = len(c)
+		i = 0
+		for _ in range(n + 1):
+			if i >= n:
+				break
+			if c[i] != "`":
+				i += 1
+				continue
+			run = plain_run(c, i, "`")
+			for k in range(i, i + run):
+				ends[k] = i + run
+			starts.setdefault(run, []).append(i)
+			i += run
+		memo["ticks"] = {"ends": ends, "starts": starts}
+	return memo["ticks"]
+
+def plain_first(places, least):
+	"""The first of places, which are in order, at or after least, or -1."""
+	low = 0
+	high = len(places)
+	for _ in range(64):
+		if low >= high:
+			break
+		middle = (low + high) // 2
+		if places[middle] < least:
+			low = middle + 1
+		else:
+			high = middle
+	return places[low] if low < len(places) else -1
+
+def plain_code(c, start, memo):
+	"""An inline code span opening at start, as (its text, where it ends), or
+	None: closed by the next whole run of as many backticks, one space inside
+	each end taken as padding. The run opening it is the rest of its run from
+	start, as text-format.ts reads it."""
+	if start in memo["code"]:
+		return memo["code"][start]
+	ticks = plain_ticks(c, memo)
+	end = ticks["ends"][start]
+	run = end - start
+	found = None
+	close = plain_first(ticks["starts"].get(run, []), end)
+	if close >= 0:
+		text = "".join(c[end:close])
+		if len(text) > 1 and text.startswith(" ") and text.endswith(" ") and text.strip():
+			text = text[1:-1]
+		if text:
+			found = (text, close + run)
+	memo["code"][start] = found
+	return found
+
+def plain_mention(c, start, memo):
+	"""The end of an @[Name] mention opening at start, or -1: the name runs to
+	the first ] a backslash does not escape, on one line. Each place read is
+	kept with where its reading ended, which is the same from whichever
+	mention reached it."""
+	n = len(c)
+	if start + 1 >= n or c[start] != "@" or c[start + 1] != "[":
+		return -1
+	reached = memo["mention"]
+	read = []
+	end = -1
+	i = start + 2
+	for _ in range(n + 1):
+		if i in reached:
+			end = reached[i]
+			break
+		if i >= n or c[i] == "\n":
+			break
+		read.append(i)
+		if c[i] == "\\" and i + 1 < n and c[i + 1] in ("\\", "]"):
+			i += 2
+			continue
+		if c[i] == "]":
+			end = i
+			break
+		i += 1
+	for place in read:
+		reached[place] = end
+	return end + 1 if end > start + 2 else -1
+
+def plain_atomic(c, j, memo):
+	"""The end of a span a closer is not looked for inside, or -1."""
+	if c[j] == "`":
+		span = plain_code(c, j, memo)
+		return span[1] if span else -1
+	if c[j] == "@":
+		return plain_mention(c, j, memo)
+	return -1
+
+def plain_href(url):
+	"""Whether a link's address is one the web links: http, https or mailto,
+	with something after the scheme."""
+	lower = url.lower()
+	for scheme in ("https:", "http:"):
+		if lower.startswith(scheme):
+			return bool(url[len(scheme):].lstrip("/"))
+	if lower.startswith("mailto:"):
+		return len(url) > len("mailto:")
+	return False
+
+def plain_brackets(c):
+	"""Where the label of each [ in the text closes, or -1 where it does not
+	on its line, read in one pass as plain_label reads one: a backslash takes
+	the character after it, and brackets balance. A [ the pass took after a
+	backslash is not listed."""
+	closes = {}
+	stack = []
+	j = 0
+	for _ in range(len(c) + 1):
+		if j >= len(c):
+			break
+		char = c[j]
+		if char == "\\":
+			j += 2
+			continue
+		if char == "\n":
+			for place in stack:
+				closes[place] = -1
+			stack = []
+		elif char == "[":
+			stack.append(j)
+		elif char == "]" and stack:
+			closes[stack.pop()] = j
+		j += 1
+	for place in stack:
+		closes[place] = -1
+	return closes
+
+def plain_label(c, start):
+	"""Where the label of a [ at start closes, or -1, read from start."""
+	depth = 0
+	j = start
+	for _ in range(len(c) + 1):
+		if j >= len(c):
+			break
+		char = c[j]
+		if char == "\n":
+			return -1
+		if char == "\\":
+			j += 2
+			continue
+		if char == "[":
+			depth += 1
+		elif char == "]":
+			depth -= 1
+			if depth == 0:
+				return j
+		j += 1
+	return -1
+
+def plain_link(c, start, memo):
+	"""A link opening at start as (its label, its address, where it ends), or
+	None: a label of balanced brackets on one line, then an address with no
+	space, holding one level of balanced parentheses, of a scheme the web
+	links."""
+	n = len(c)
+	if memo["brackets"] == None:
+		memo["brackets"] = plain_brackets(c)
+	close = memo["brackets"].get(start)
+	if close == None:
+		close = plain_label(c, start)
+	if close < 0 or close + 1 >= n or c[close + 1] != "(":
+		return None
+	label = c[start + 1:close]
+	if not "".join(label).strip():
+		return None
+	k = close + 2
+	inside = False
+	address = []
+	for _ in range(n + 1):
+		if k >= n:
+			return None
+		char = c[k]
+		if char.isspace():
+			return None
+		if char == "(":
+			if inside:
+				return None
+			inside = True
+		elif char == ")":
+			if not inside:
+				break
+			inside = False
+		address.append(char)
+		k += 1
+	href = "".join(address)
+	if not href or not plain_href(href):
+		return None
+	return (label, href, k + 1)
+
+def plain_emphasis(c, start, memo):
+	"""A span of **, __, *, _ or ~~ opening at start, as (where its text
+	starts, where it ends, where the span ends), or None. Only ** and ~~ open
+	inside a word, and a marker needs text right inside it. A marker that
+	found no closer from one place finds none from a later one either."""
+	char = c[start]
+	after_word = start > 0 and plain_word(c[start - 1])
+	if char == "*":
+		markers = ["**", "*"]
+	elif char == "_":
+		markers = ["__", "_"]
+	else:
+		markers = ["~~"]
+	unclosed = memo["unclosed"]
+	for marker in markers:
+		length = len(marker)
+		if not plain_at(c, start, marker):
+			continue
+		if after_word and marker not in ("**", "~~"):
+			continue
+		# A single marker is not half of a double one.
+		if length == 1 and start + 1 < len(c) and c[start + 1] == char:
+			continue
+		inner = start + length
+		if inner >= len(c) or c[inner].isspace():
+			continue
+		failed = unclosed.get(marker)
+		if failed != None and inner >= failed:
+			continue
+		close = plain_closer(c, inner, marker, memo)
+		if close < 0:
+			unclosed[marker] = min(failed, inner) if failed != None else inner
+			continue
+		return (inner, close, close + length)
+	return None
+
+def plain_closer(c, start, marker, memo):
+	"""Where a marker opened before start closes, or -1."""
+	length = len(marker)
+	char = marker[0]
+	n = len(c)
+	j = start
+	for _ in range(n + 1):
+		if j >= n:
+			break
+		if c[j] == "\\":
+			j += 2
+			continue
+		atomic = plain_atomic(c, j, memo)
+		if atomic > 0:
+			j = atomic
+			continue
+		if j > start and plain_at(c, j, marker) and not c[j - 1].isspace():
+			follows = c[j + length] if j + length < n else ""
+			if follows != char and (length == 2 or c[j - 1] != char) and (marker in ("**", "~~") or not (follows and plain_word(follows))):
+				return j
+		j += 1
+	return -1
+
+def message_notice(author, body, files, mention=False, sealed=False, formatted=False):
 	"""The body of a message's notification: who wrote and what, where it has
 	text; who sent how many files, where it has files alone; and where it came
 	encrypted with nothing yet readable, that it is encrypted."""
-	excerpt = message_excerpt(body or "")
+	excerpt = message_excerpt(body or "", formatted)
 	if not excerpt and files:
 		return mochi.app.label("notifications.body.files", author=author, count=files)
 	if not excerpt and sealed:
@@ -1740,19 +2237,25 @@ def action_send(a):
 			captions.append(caption)
 
 	save = (lambda object: attachment_save(a, object, captions=captions)) if has_files else None  # attachment-ok: message_send calls it after chat_write_check, onto the message it creates
-	result, failure = message_send(a.input("chat"), a.user.identity.id, a.user.identity.name, body, a.input("reply", ""), a.input("thread", "") or "", mentions, save, unencrypted=str(a.input("unencrypted", "")) in ("true", "True", "1"))
+	result, failure = message_send(a.input("chat"), a.user.identity.id, a.user.identity.name, body, a.input("reply", ""), a.input("thread", "") or "", mentions, save, unencrypted=str(a.input("unencrypted", "")) in ("true", "True", "1"), formatted=input_formatted(a))
 	if failure:
 		fail(a, failure)
 		return
 	return {"data": result}
 
-def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, save, unencrypted=False):
+def input_formatted(a):
+	"""Whether a send or edit says its text is in the web composer's
+	formatting. A client that does not say so wrote plain text."""
+	return str(a.input("formatted", "")) in ("true", "True", "1")
+
+def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, save, unencrypted=False, formatted=False):
 	"""Send a message to a conversation as the user: checked as the send
 	action checks it, kept, sent through the conversation's account where it
 	is on another network, and told to the other members. save keeps the
 	message's files, or is None for a message with none. unencrypted is the
 	user's choice to send it so where its conversation was encrypted and can
 	no longer be encrypted to everyone in it, which refuses it otherwise.
+	formatted says the text is in the web composer's formatting.
 	Answers ({id}, None) or (None, failure)."""
 	if not mochi.text.valid(chat_input, "id"):
 		return None, (400, "errors.invalid_chat_id")
@@ -1815,7 +2318,7 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 	if save:
 		attachments = save("chat/" + chat["id"] + "/" + id)
 
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, quote, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], user_id, user_name, body, now_send, reply, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]))
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, quote, thread, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], user_id, user_name, body, now_send, reply, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]), 1 if formatted else 0)
 
 	# A conversation on another network takes the message through its
 	# account; one that cannot go is not kept.
@@ -1836,7 +2339,7 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 			return None, (502, "errors.file_unsent_because", {"name": unsent[0]["name"], "reason": unsent[0]["reason"]})
 		return None, (502, "errors.network_unavailable")
 
-	message_publish(chat, id, user_id, user_name, body, now_send, reply, quote, thread, mentions, attachments)
+	message_publish(chat, id, user_id, user_name, body, now_send, reply, quote, thread, mentions, attachments, formatted)
 	return {"id": id, "unsent": [unsent_text(entry) for entry in unsent]}, None
 
 def chat_alone(chat, user_id):
@@ -1849,7 +2352,7 @@ def chat_alone(chat, user_id):
 		return None
 	return (409, "errors.everyone_left")
 
-def message_publish(chat, id, user_id, user_name, body, created, reply, quote, thread, mentions, attachments):
+def message_publish(chat, id, user_id, user_name, body, created, reply, quote, thread, mentions, attachments, formatted=False):
 	"""Everything that follows writing a message of the user's own, kept
 	already with its files: the chat's activity, the user's open pages, the
 	other members, and the room of a group this member relays. Sending and
@@ -1873,6 +2376,8 @@ def message_publish(chat, id, user_id, user_name, body, created, reply, quote, t
 		msg_data["mentions"] = mentions
 	if thread:
 		msg_data["thread"] = thread
+	if formatted:
+		msg_data["formatted"] = 1
 	if attachments:
 		msg_data["attachments"] = [{"id": attachment["id"], "name": attachment["name"], "size": attachment["size"], "content_type": attachment.get("type", ""), "rank": attachment.get("rank", 0), "created": attachment.get("created", created), "caption": attachment.get("caption", ""), "description": attachment.get("description", "")} for attachment in attachments]
 	broadcast_chat(chat["id"], user_id, member_ids, "message", msg_data)
@@ -2299,15 +2804,16 @@ def event_message_delete(e):
 # send; editing to empty is a delete and is refused. Deleted messages stay
 # deleted. The edited timestamp is what recipients converge on (LWW).
 def action_message_edit(a):
-	result, failure = message_edit(a.input("chat"), a.input("message", ""), a.user.identity.id, a.input("body", ""))
+	result, failure = message_edit(a.input("chat"), a.input("message", ""), a.user.identity.id, a.input("body", ""), input_formatted(a))
 	if failure:
 		fail(a, failure)
 		return
 	return {"data": result}
 
-def message_edit(chat_input, message_id, user_id, body):
-	"""Edit one of the user's messages, as the edit action does. Answers
-	({id, edited}, None) or (None, failure)."""
+def message_edit(chat_input, message_id, user_id, body, formatted=False):
+	"""Edit one of the user's messages, as the edit action does: formatted
+	says whether the new text is in the web composer's formatting, as a send
+	does. Answers ({id, edited}, None) or (None, failure)."""
 	if not mochi.text.valid(chat_input, "id"):
 		return None, (400, "errors.invalid_chat_id")
 	chat = mochi.db.row("select * from chats where id=?", chat_input)
@@ -2335,7 +2841,7 @@ def message_edit(chat_input, message_id, user_id, body):
 		return None, (400, "errors.message_empty")
 
 	now_edit = edit_time(row["edited"])
-	mochi.db.execute("update messages set body=?, edited=? where id=? and chat=?", body, now_edit, message_id, chat["id"])
+	mochi.db.execute("update messages set body=?, edited=?, formatted=? where id=? and chat=?", body, now_edit, 1 if formatted else 0, message_id, chat["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message_id)
 	if chat.get("account"):
@@ -2343,7 +2849,10 @@ def message_edit(chat_input, message_id, user_id, body):
 
 	members = mochi.db.rows("select member from members where chat=? and member!=?", chat["id"], user_id)
 	member_ids = [m["member"] for m in members]
-	broadcast_chat(chat["id"], user_id, member_ids, "message/edit", {"chat": chat["id"], "message": message_id, "body": body, "edited": now_edit})
+	change = {"chat": chat["id"], "message": message_id, "body": body, "edited": now_edit}
+	if formatted:
+		change["formatted"] = 1
+	broadcast_chat(chat["id"], user_id, member_ids, "message/edit", change)
 	if chat.get("relay"):
 		bridge_edit(chat, message_id, user_id, body)
 
@@ -2387,8 +2896,9 @@ def event_message_edit(e):
 		return
 	if edited <= (row["edited"] or 0):
 		return
+	formatted = 1 if content_number(e, "formatted", 0) == 1 else 0
 
-	mochi.db.execute("update messages set body=?, edited=? where id=? and chat=?", body, edited, message_id, chat["id"])
+	mochi.db.execute("update messages set body=?, edited=?, formatted=? where id=? and chat=?", body, edited, formatted, message_id, chat["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message_id)
 	if chat.get("relay"):
@@ -2458,8 +2968,10 @@ def chat_forward_into(a, source_id, target_id, source_messages, listed=None):
 				caption=attachment.get("caption", ""), description=attachment.get("description", ""))
 		new_attachments = attachment_list("chat/" + target_id + "/" + new_id, target_id) or []
 
-		mochi.db.execute("insert into messages ( id, chat, member, name, body, created, quote, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ? )", new_id, target_id, a.user.identity.id, a.user.identity.name, source_message["body"], now_forward, json.encode(quote) if quote else "", message_arrival(target_id))
-		message_publish(chat, new_id, a.user.identity.id, a.user.identity.name, source_message["body"], now_forward, None, quote, "", [], new_attachments)
+		# Formatted as it was where it came from.
+		formatted = 1 if source_message.get("formatted") else 0
+		mochi.db.execute("insert into messages ( id, chat, member, name, body, created, quote, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ? )", new_id, target_id, a.user.identity.id, a.user.identity.name, source_message["body"], now_forward, json.encode(quote) if quote else "", message_arrival(target_id), formatted)
+		message_publish(chat, new_id, a.user.identity.id, a.user.identity.name, source_message["body"], now_forward, None, quote, "", [], new_attachments, formatted)
 		forwarded.append(new_id)
 
 	return forwarded
@@ -2827,7 +3339,12 @@ def event_message(e):
 	# (phase 22); held to a root of this chat otherwise (thread_held).
 	thread = thread_held(chat["id"], content_text(e, "thread", ""), id)
 
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ? )", id, chat["id"], member["member"], name, body, created, reply, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]))
+	# Written in the web composer's formatting, as the sender's copy says. A
+	# member on a server from before it sends no word, and their message
+	# reads as plain text.
+	formatted = 1 if content_number(e, "formatted", 0) == 1 else 0
+
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ? )", id, chat["id"], member["member"], name, body, created, reply, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]), formatted)
 	thread_orphans(chat["id"], id, thread)
 	# Bump the chat's updated timestamp so the chat list sorts by last
 	# message activity. Use the message's own `created` (not now()) so
@@ -2864,9 +3381,9 @@ def event_message(e):
 	# order, and a message of files alone says how many.
 	mentions = e.content("mentions")
 	if type(mentions) in ("list", "tuple") and e.header("to") in [str(m) for m in mentions]:
-		notify("mention", chat["id"], mochi.app.label("notifications.title.mention"), message_notice(name, body, len(attachments), mention=True), "/chat/" + chat["id"], chat["name"], event_id="mention:" + str(id))
+		notify("mention", chat["id"], mochi.app.label("notifications.title.mention"), message_notice(name, body, len(attachments), mention=True, formatted=formatted), "/chat/" + chat["id"], chat["name"], event_id="mention:" + str(id))
 	else:
-		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, len(attachments)), "/chat/" + chat["id"], chat["name"], event_id="message:" + str(id))
+		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, len(attachments), formatted=formatted), "/chat/" + chat["id"], chat["name"], event_id="message:" + str(id))
 
 # Received a new chat event
 def event_new(e):
@@ -3916,8 +4433,10 @@ def remote_note(chat, account, message):
 	"""A message as the object the network takes: a direct Note addressed to
 	the conversation's other members and mentioning them, in reply to the
 	conversation's record before it; a ChatMessage where the conversation came
-	as one, as Lemmy's private messages do. None with no one to address."""
-	body = message.get("body", "")
+	as one, as Lemmy's private messages do. None with no one to address.
+	Formatted text goes as plain text (message_outward), as to every other
+	network."""
+	body = message_outward(message.get("body", ""), message.get("formatted"))
 	people = [m["member"] for m in mochi.db.rows("select member from members where chat=?", chat["id"]) or [] if remote_ok(m["member"]) and m["member"] != account["url"]]
 	# An object addressed to no one is public, so with no one left to write
 	# to nothing is written.
@@ -3992,7 +4511,7 @@ def remote_send(chat, message_id, body, attachments, unsent=None, unencrypted=Fa
 		if account["network"] == "mastodon":
 			return mastodon_send(chat, account, message, attachments, unsent)
 		return linked_send(chat, account, message, attachments, unsent, unencrypted, refused)
-	note = remote_note(chat, account, {"id": message_id, "body": body, "created": mochi.time.now()})
+	note = remote_note(chat, account, {"id": message_id, "body": body, "created": mochi.time.now(), "formatted": message_formatted(message_id)})
 	if not note:
 		return False
 	uploads = remote_documents(account, attachments, unsent)
@@ -4257,7 +4776,7 @@ def direct_updated(actor, object):
 	body = html_text(object.get("content", ""))
 	if not body or not mochi.text.valid(body, "text"):
 		return
-	mochi.db.execute("update messages set body=?, edited=? where id=?", message_cut(body), edit_time(message["edited"]), message["id"])
+	mochi.db.execute("update messages set body=?, edited=?, formatted=0 where id=?", message_cut(body), edit_time(message["edited"]), message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
@@ -4399,6 +4918,14 @@ def chat_schema_pair():
 	which takes members however few are left in it. Kept from when the chat
 	was made, and travelling with its roster to the other members."""
 	column_add("chats", "pair", "integer not null default 0")
+
+def chat_schema_formatted():
+	"""The column of schema 24, at creation and by the migration alike:
+	whether a message was written in the web composer's formatting (text_plain
+	reads it), which the web then shows and every other network is sent
+	without. A message from before it, or from a client or network with no
+	formatting, is plain text, whatever * or _ it holds."""
+	column_add("messages", "formatted", "integer not null default 0")
 
 def chat_schema_encryption():
 	"""The column of phase 27, at creation and by the migration alike: the
@@ -5100,11 +5627,17 @@ def linked_edited(account, identity, event):
 		return
 	chat = mochi.db.row("select * from chats where id=?", message["chat"])
 	body = message_cut(linked_body(account, chat, event))
+	# The user's own formatted message comes back from the network as the
+	# plain text it was sent as (message_outward): that is no edit, and
+	# taking it would lose the formatting kept here.
+	if message.get("formatted") and body == message_outward(message["body"], True):
+		return
 	if not body or not mochi.text.valid(body, "text") or body == message["body"]:
 		return
 	# The warning is the new version's: the text shown is the one it came
 	# with.
-	mochi.db.execute("update messages set body=?, edited=?, warning=? where id=?", body, edit_time(message["edited"]), linked_warning(event), message["id"])
+	# A version written on another network is that network's plain text.
+	mochi.db.execute("update messages set body=?, edited=?, warning=?, formatted=0 where id=?", body, edit_time(message["edited"]), linked_warning(event), message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
@@ -5329,7 +5862,7 @@ def mastodon_send(chat, account, message, attachments, unsent=None):
 			media.append(str(uploaded["id"]))
 		elif unsent != None:
 			unsent.append(unsent_entry(att, uploaded))
-	status = {"status": (mentions + " " + message["body"]).strip(), "visibility": "direct"}
+	status = {"status": (mentions + " " + message_outward(message["body"], message.get("formatted"))).strip(), "visibility": "direct"}
 	before = mochi.db.row("select remote from messages where chat=? and remote!='' and id!=? and created<=? order by created desc limit 1", chat["id"], message["id"], message["created"])
 	if before:
 		status["in_reply_to_id"] = before["remote"]
@@ -5354,7 +5887,7 @@ def linked_send(chat, account, message, attachments, unsent=None, unencrypted=Fa
 	clear = unencrypted and account["network"] == "xmpp"
 	sent = ""
 	if message["body"]:
-		object = {"conversation": target, "content": message["body"]}
+		object = {"conversation": target, "content": message_outward(message["body"], message.get("formatted"))}
 		reply = linked_reference(chat, account, message.get("reply"))
 		if reply:
 			object["reply"] = reply
@@ -5592,11 +6125,11 @@ def linked_archived(message_id, result, remote):
 def linked_edit(chat, account, message):
 	"""A new version of a message the user sent, on its network."""
 	if account["network"] == "mastodon":
-		mochi.account.object.update(account["id"], message["remote"], {"status": (linked_mentions(chat) + " " + message["body"]).strip()})
+		mochi.account.object.update(account["id"], message["remote"], {"status": (linked_mentions(chat) + " " + message_outward(message["body"], message.get("formatted"))).strip()})
 		return
 	target = linked_target(chat)
 	if target:
-		mochi.account.object.update(account["id"], message["remote"], {"conversation": target, "content": message["body"]})
+		mochi.account.object.update(account["id"], message["remote"], {"conversation": target, "content": message_outward(message["body"], message.get("formatted"))})
 
 def linked_delete(chat, account, message_id, remote):
 	"""A message the user sent withdrawn from its network, with its files: in
@@ -5802,12 +6335,13 @@ def bridge_bytes(attachment):
 
 def bridge_forward(chat, message_id, member, body, reply, thread, attachments):
 	"""A Mochi member's message, passed to the relayed room as their stand-in:
-	its text, then each file, the first kept as its id there and the rest as
-	its further ids."""
+	its text, as plain text where it was formatted (message_outward), then
+	each file, the first kept as its id there and the rest as its further
+	ids."""
 	room = chat["relay"]
 	sent = ""
 	if body:
-		object = {"content": body}
+		object = {"content": message_outward(body, message_formatted(message_id))}
 		if bridge_reference(chat, reply):
 			object["reply"] = bridge_reference(chat, reply)
 		if bridge_remote(chat["id"], thread):
@@ -5828,10 +6362,11 @@ def bridge_forward(chat, message_id, member, body, reply, thread, attachments):
 		mochi.db.execute("update messages set remote=? where id=?", sent, message_id)
 
 def bridge_edit(chat, message_id, member, body):
-	"""A Mochi member's edit, passed to the relayed room."""
+	"""A Mochi member's edit, passed to the relayed room, as plain text where
+	it is formatted."""
 	remote = bridge_remote(chat["id"], message_id)
 	if remote:
-		mochi.bridge.update(chat["relay"], member, remote, {"content": body})
+		mochi.bridge.update(chat["relay"], member, remote, {"content": message_outward(body, message_formatted(message_id))})
 
 def bridge_delete(chat, message_id, member, remote):
 	"""A Mochi member's withdrawn message, withdrawn in the relayed room with
@@ -5980,7 +6515,7 @@ def bridge_edited(chat, identity, event):
 	if mochi.db.exists("select 1 from deletions where message=?", message["id"]):
 		return
 	now = edit_time(message["edited"])
-	mochi.db.execute("update messages set body=?, edited=? where id=?", body, now, message["id"])
+	mochi.db.execute("update messages set body=?, edited=?, formatted=0 where id=?", body, now, message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 	broadcast_chat(chat["id"], identity["id"], bridge_peers(chat, identity["id"]), "bridge/edit", {"chat": chat["id"], "message": message["id"], "member": sender, "body": body, "edited": now})
@@ -6182,7 +6717,7 @@ def event_bridge_edit(e):
 		return
 	if mochi.db.exists("select 1 from deletions where message=?", message["id"]):
 		return
-	mochi.db.execute("update messages set body=?, edited=? where id=?", body, edited, message["id"])
+	mochi.db.execute("update messages set body=?, edited=?, formatted=0 where id=?", body, edited, message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 

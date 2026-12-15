@@ -626,6 +626,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                 {replyTo.excerpt ? (
                   <ReplyQuoteContent
                     body={replyTo.excerpt}
+                    formatted={Boolean(replyTo.formatted)}
                     className='text-foreground/75'
                   />
                 ) : replyTo.isAttachment ? (
