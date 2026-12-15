@@ -10,7 +10,7 @@ import {
   useSidebar,
   AuthenticatedLayout,
   EntityAvatar,
-  connectionErrorMessage,
+  reportPartFailure,
   getErrorMessage,
   lazyPart,
   toast,
@@ -403,6 +403,9 @@ function ChatLayoutInner() {
       <Outlet />
       <VerificationWatcher
         enabled={chats.some((chat) => chat.network === 'matrix')}
+        chatFor={(account) =>
+          chats.find((chat) => chat.account === account)?.id
+        }
       />
       <ChatSettingsDialog open={privacyOpen} onOpenChange={setPrivacyOpen} />
     </AuthenticatedLayout>
@@ -419,10 +422,13 @@ function LazyNewChat() {
   usePreloadWhenIdle(newChat)
   // The dialog cannot open without its code. It stays closed and says why,
   // and the next open asks again.
-  const failed = useCallback(() => {
-    closeNewChatDialog()
-    toast.error(connectionErrorMessage())
-  }, [closeNewChatDialog])
+  const failed = useCallback(
+    (error: unknown) => {
+      closeNewChatDialog()
+      void reportPartFailure(error)
+    },
+    [closeNewChatDialog]
+  )
   const loaded = useLazyPart(newChat, newChatDialogOpen, failed)
   return loaded ? <loaded.NewChat /> : null
 }
