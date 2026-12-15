@@ -163,6 +163,45 @@ describe('VerificationWatcher recovery', () => {
     expect(state.act).toHaveBeenLastCalledWith('m1', 'f1', 'accept')
   })
 
+  it('drops a refused step when its verification ends before the key is in', async () => {
+    // THE POINT: the key box stayed armed for the next verification, and
+    // entering the key there accepted a request nobody had answered.
+    const held = socket('ready')
+    state.verifications.mockResolvedValue([requested()])
+    state.act
+      .mockRejectedValueOnce(
+        Object.assign(new Error('recovery'), { response: { status: 409 } })
+      )
+      .mockResolvedValue({})
+    show(() => 'c1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept' }))
+    await screen.findByLabelText('Recovery key')
+
+    state.verifications.mockResolvedValue([
+      { ...requested(), phase: 'cancelled' },
+    ])
+    act(() => {
+      held.message?.({
+        chat: 'chat',
+        payload: { event: 'verification', account: 'm1', flow: 'f1' },
+      })
+    })
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Recovery key')).toBeNull()
+    )
+
+    state.verifications.mockResolvedValue([{ ...requested(), flow: 'f2' }])
+    act(() => {
+      held.message?.({
+        chat: 'chat',
+        payload: { event: 'verification', account: 'm1', flow: 'f2' },
+      })
+    })
+    expect(await screen.findByRole('button', { name: 'Accept' })).toBeTruthy()
+    expect(screen.queryByLabelText('Recovery key')).toBeNull()
+    expect(state.act).toHaveBeenCalledTimes(1)
+  })
+
   it('asks for nothing where the user has no conversation on the account', async () => {
     state.verifications.mockResolvedValue([requested()])
     state.act.mockRejectedValueOnce(
