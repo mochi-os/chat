@@ -3,7 +3,8 @@
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { describe, it, expect } from 'vitest'
-import { nextMessagesPage } from './useChats'
+import type { ChatMessage, GetMessagesResponse } from '@/api/chats'
+import { nextMessagesPage, threadRootOf } from './useChats'
 
 describe('nextMessagesPage', () => {
   it('follows the cursor the server hands back while more remains', () => {
@@ -30,5 +31,32 @@ describe('nextMessagesPage', () => {
         '1700000000:m1',
       ])
     ).toBeUndefined()
+  })
+})
+
+describe('threadRootOf', () => {
+  const root = { id: 'm1', body: 'root' } as unknown as ChatMessage
+  const held = (page: Partial<GetMessagesResponse>) => ({
+    pages: [{ messages: [], ...page }],
+    pageParams: [undefined],
+  })
+
+  it('is undefined while the first page loads', () => {
+    expect(threadRootOf({ isError: false })).toBeUndefined()
+  })
+
+  it('is the root the first page carries, or null where it has none', () => {
+    expect(threadRootOf({ data: held({ root }), isError: false })).toBe(root)
+    expect(threadRootOf({ data: held({ root: null }), isError: false })).toBe(
+      null
+    )
+  })
+
+  it('is null where the first page could not be had', () => {
+    expect(threadRootOf({ isError: true })).toBe(null)
+  })
+
+  it('keeps the root held when a later request fails', () => {
+    expect(threadRootOf({ data: held({ root }), isError: true })).toBe(root)
   })
 })

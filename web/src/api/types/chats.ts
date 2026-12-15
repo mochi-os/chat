@@ -166,6 +166,9 @@ export interface GetChatsResponse extends PaginationMeta {
 export interface GetMessagesResponse extends PaginationMeta {
   messages: ChatMessage[]
   chat?: Chat
+  // A thread's first page: the message it is a thread of, shaped as the
+  // timeline's messages are, or null where there is none.
+  root?: ChatMessage | null
   more?: boolean
   // Opaque keyset cursor for the next (older) page; null on the last one.
   cursor?: string | null

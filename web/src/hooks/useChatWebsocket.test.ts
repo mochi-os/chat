@@ -776,3 +776,56 @@ describe('a thread open in its panel', () => {
     expect(reply(client)?.body).toBe('')
   })
 })
+
+// A page holding a thread alone keeps its root with the thread's first page
+// (action_messages' root): an edit, reaction or deletion of the root reaches
+// it there, as it reaches the replies.
+describe('the root of a thread open on its own page', () => {
+  const open = () => {
+    const client = new QueryClient()
+    client.setQueryData(chatKeys.thread('c1', 'm1'), {
+      pages: [
+        {
+          messages: [{ ...message('r1'), thread: 'm1' }],
+          root: message('m1'),
+          more: false,
+          cursor: null,
+        },
+      ],
+      pageParams: [undefined],
+    })
+    return client
+  }
+  const root = (client: QueryClient) =>
+    client.getQueryData<{ pages: GetMessagesResponse[] }>(
+      chatKeys.thread('c1', 'm1')
+    )?.pages[0].root
+
+  it('takes an edit', () => {
+    const client = open()
+    handleWebsocketEvent(
+      'c1',
+      { event: 'edit', message: 'm1', body: 'new', edited: 5 },
+      client,
+      'me'
+    )
+    expect(root(client)).toMatchObject({ body: 'new', edited: 5 })
+  })
+
+  it('takes a reaction', () => {
+    const client = open()
+    handleWebsocketEvent(
+      'c1',
+      { event: 'reaction', message: 'm1', reactions: { love: 2 } },
+      client,
+      'me'
+    )
+    expect(root(client)?.reactions).toEqual({ love: 2 })
+  })
+
+  it('takes a deletion', () => {
+    const client = open()
+    handleWebsocketEvent('c1', { event: 'delete', message: 'm1' }, client, 'me')
+    expect(root(client)).toMatchObject({ deleted: true, body: '' })
+  })
+})

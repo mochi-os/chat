@@ -574,20 +574,24 @@ const markThreadReplyDeleted = (
     (current) => {
       if (!current?.pages) return current
       let found = false
+      const tombstone = (message: ChatMessage): ChatMessage => {
+        if (message.id !== messageId) return message
+        found = true
+        return {
+          ...message,
+          deleted: true,
+          body: '',
+          attachments: [],
+          reactions: {},
+          reaction: null,
+        }
+      }
+      // The thread's root too, which a page holding the thread alone keeps
+      // with its first page.
       const pages = current.pages.map((page) => ({
         ...page,
-        messages: page.messages.map((message): ChatMessage => {
-          if (message.id !== messageId) return message
-          found = true
-          return {
-            ...message,
-            deleted: true,
-            body: '',
-            attachments: [],
-            reactions: {},
-            reaction: null,
-          }
-        }),
+        messages: page.messages.map(tombstone),
+        root: page.root ? tombstone(page.root) : page.root,
       }))
       return found ? { ...current, pages } : current
     }

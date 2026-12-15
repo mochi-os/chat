@@ -64,8 +64,8 @@ export const chatKeys = {
 
 // A thread's replies are held apart from the timeline, each open thread in a
 // query of its own (chatKeys.thread): a change to a message reaches whichever
-// of the chat's threads holds it, as well as the timeline. change answers the
-// message as it is, or as it now is.
+// of the chat's threads holds it, its root among them, as well as the
+// timeline. change answers the message as it is, or as it now is.
 export const patchThreadMessages = (
   queryClient: QueryClient,
   chatId: string,
@@ -76,17 +76,33 @@ export const patchThreadMessages = (
     (current) => {
       if (!current?.pages) return current
       let found = false
-      const pages = current.pages.map((page) => ({
-        ...page,
-        messages: page.messages.map((message) => {
+      const pages = current.pages.map((page) => {
+        const messages = page.messages.map((message) => {
           const next = change(message)
           if (next !== message) found = true
           return next
-        }),
-      }))
+        })
+        const root = page.root ? change(page.root) : page.root
+        if (root !== page.root) found = true
+        return { ...page, messages, root }
+      })
       return found ? { ...current, pages } : current
     }
   )
+
+/**
+ * The message a thread is under, as the thread's first page carries it:
+ * undefined while that page loads, null where the thread has none or the
+ * page could not be had. A later request that fails (earlier replies, a
+ * refresh) keeps the pages already held, and the root with them.
+ */
+export function threadRootOf(query: {
+  data?: InfiniteData<GetMessagesResponse>
+  isError: boolean
+}): ChatMessage | null | undefined {
+  if (query.data) return query.data.pages[0]?.root ?? null
+  return query.isError ? null : undefined
+}
 
 export const invalidateChatsExceptChat = (
   queryClient: QueryClient,
@@ -212,25 +228,16 @@ export function nextMessagesPage(
   return requested.includes(lastPage.cursor) ? undefined : lastPage.cursor
 }
 
-export const useInfiniteMessagesQuery = (
-  chatId?: string,
-  options?: {
-    enabled?: boolean
-    pageSize?: number
-  }
-) =>
+export const useInfiniteMessagesQuery = (chatId?: string) =>
   useInfiniteQueryWithError<
     GetMessagesResponse,
     Error,
     InfiniteData<GetMessagesResponse>,
     ReturnType<typeof chatKeys.messages>,
     MessagesPageParam
-    // The page size only controls how many rows each request brings back.
-    // The websocket updates one timeline cache for the chat.
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
   >({
     queryKey: chatKeys.messages(chatId ?? 'unknown'),
-    enabled: Boolean(chatId) && (options?.enabled ?? true),
+    enabled: Boolean(chatId),
     initialPageParam: undefined,
     queryFn: ({ pageParam }) => {
       if (!chatId) {
@@ -238,7 +245,7 @@ export const useInfiniteMessagesQuery = (
       }
       return chatsApi.messages(chatId, {
         cursor: pageParam,
-        limit: options?.pageSize ?? DEFAULT_PAGE_SIZE,
+        limit: DEFAULT_PAGE_SIZE,
       })
     },
     getNextPageParam: (lastPage, _allPages, _lastPageParam, allPageParams) =>

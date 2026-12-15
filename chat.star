@@ -1495,9 +1495,19 @@ def action_messages(a):
 	if has_more and len(messages) > 0:
 		cursor = str(messages[0]["created"]) + ":" + messages[0]["id"]
 
-	deleted_ids = messages_deleted_set(chat["id"], [m["id"] for m in messages])
-	attachments = attachment_list_many(["chat/" + chat["id"] + "/" + m["id"] for m in messages if m["id"] not in deleted_ids], chat["id"])
-	for m in messages:
+	# A thread's first page carries the message it is a thread of, shaped as
+	# the conversation's messages are, so a page holding the thread alone
+	# need not look through the conversation for it. It is of this chat,
+	# which the reader may read, and starts no thread of its own; a deleted
+	# one comes as deleted, as its thread is still read.
+	root = None
+	if thread and not before:
+		root = mochi.db.row("select * from messages where id=? and chat=? and thread=''", thread, chat["id"])
+	shaped = messages + ([root] if root else [])
+
+	deleted_ids = messages_deleted_set(chat["id"], [m["id"] for m in shaped])
+	attachments = attachment_list_many(["chat/" + chat["id"] + "/" + m["id"] for m in shaped if m["id"] not in deleted_ids], chat["id"])
+	for m in shaped:
 		if m["id"] in deleted_ids:
 			m["deleted"] = True
 			m["body"] = ""
@@ -1510,30 +1520,38 @@ def action_messages(a):
 			m["quote"] = message_quote_of(m)
 
 	# Reaction counts + the viewer's own reaction, for non-deleted messages.
-	messages_attach_reactions(chat["id"], [m for m in messages if not m["deleted"]], a.user.identity.id)
-	for m in messages:
+	messages_attach_reactions(chat["id"], [m for m in shaped if not m["deleted"]], a.user.identity.id)
+	for m in shaped:
 		if m["deleted"]:
 			m["reactions"] = {}
 			m["reaction"] = None
 
 	# How many replies each message has in its thread, and the replies: a
-	# deleted message's too, whose thread stays to be read.
-	if not thread:
-		counts = thread_counts(chat["id"], [m["id"] for m in messages])
-		for m in messages:
+	# deleted message's too, whose thread stays to be read. A thread's root
+	# is one of the conversation's messages, and has them too.
+	if root:
+		tops = [root]
+	elif thread:
+		tops = []
+	else:
+		tops = messages
+	if tops:
+		counts = thread_counts(chat["id"], [m["id"] for m in tops])
+		for m in tops:
 			m["replies"] = counts.get(m["id"], {}).get("replies", 0)
 			m["latest"] = counts.get(m["id"], {}).get("latest", 0)
 			m["answers"] = counts.get(m["id"], {}).get("answers", [])
 
-	return {
-		"data": {
-			"messages": messages,
-			"more": has_more,
-			"cursor": cursor,
-			"receipts": chat_receipts(chat, a.user.identity.id),
-			"gaps": [] if thread else chat_gaps(chat["id"], messages[0]["created"] if has_more and messages else 0, before),
-		}
+	data = {
+		"messages": messages,
+		"more": has_more,
+		"cursor": cursor,
+		"receipts": chat_receipts(chat, a.user.identity.id),
+		"gaps": [] if thread else chat_gaps(chat["id"], messages[0]["created"] if has_more and messages else 0, before),
 	}
+	if thread and not before:
+		data["root"] = root
+	return {"data": data}
 
 def chat_gaps(chat_id, lower, upper):
 	"""The spans of members' streams that could not be fetched, found at or
