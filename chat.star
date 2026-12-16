@@ -5727,11 +5727,12 @@ def linked_received(account, identity, event):
 	# What this account sent from here, coming back before its id was kept:
 	# as written, or as the plain text a formatted message went as.
 	if own and body:
-		echo = None
-		for sent in mochi.db.rows("select id, body, formatted from messages where chat=? and member=? and remote='' and created>=? order by created desc limit 20", chat["id"], me, now - 600) or []:
-			if sent["body"] == body or (sent["formatted"] and message_outward(sent["body"], True) == body):
-				echo = sent
-				break
+		echo = mochi.db.row("select id from messages where chat=? and member=? and remote='' and body=? and created>=? order by created desc limit 1", chat["id"], me, body, now - 600)
+		if not echo:
+			for sent in mochi.db.rows("select id, body from messages where chat=? and member=? and remote='' and formatted=1 and created>=? order by created desc limit 20", chat["id"], me, now - 600) or []:
+				if message_outward(sent["body"], True) == body:
+					echo = sent
+					break
 		if echo:
 			mochi.db.execute("update messages set remote=? where id=?", remote, echo["id"])
 			return
@@ -5856,16 +5857,22 @@ def linked_edited(account, identity, event):
 		return
 	chat = mochi.db.row("select * from chats where id=?", message["chat"])
 	body = message_cut(linked_body(account, chat, event))
-	# The user's own formatted message comes back from the network as the
-	# plain text it was sent as (message_outward): that is no edit, and
-	# taking it would lose the formatting kept here.
-	if message.get("formatted") and body == message_outward(message["body"], True):
-		return
 	if not body or not mochi.text.valid(body, "text"):
 		return
 	# A version written on another network is that network's plain text, or
 	# on Matrix its formatted text where it came with HTML.
 	markdown = linked_markdown(account, event)
+	# The user's own formatted edit comes back from the network as the plain
+	# text it was sent as (message_outward), and from Matrix with the HTML
+	# it was sent with too: that is no edit, and taking the plain text would
+	# lose the formatting kept here. Another person's edit is always taken,
+	# though its text reads the same: they may have changed only the
+	# formatting.
+	if event.get("own") == True and message.get("formatted"):
+		if markdown and text_html(markdown) == text_html(message["body"]):
+			return
+		if not markdown and body == message_outward(message["body"], True):
+			return
 	formatted = 1 if markdown else 0
 	if markdown:
 		body = markdown
