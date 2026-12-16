@@ -8,7 +8,7 @@
 // shared, after any draft it already had; nothing is sent until the user
 // sends it. Cancelling goes back to where they came from.
 import { useMemo, useState } from 'react'
-import { useNavigate, useRouter } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   Button,
@@ -19,7 +19,6 @@ import {
   PageHeader,
   SearchInput,
   Skeleton,
-  isInShell,
   shareMessage,
   shareRead,
   shellNavigateBack,
@@ -58,7 +57,6 @@ export function SharePage() {
   const { t } = useLingui()
   usePageTitle(t`Send in a chat`)
   const navigate = useNavigate()
-  const router = useRouter()
   const { isChatPinned, openNewChatFor, setChatDraftPresent } =
     useSidebarContext()
   const chatsQuery = useChatsQuery()
@@ -99,19 +97,8 @@ export function SharePage() {
 
   const cancel = () => {
     // Back to the app the share came from; with nowhere to go back to,
-    // Chat's home. In the shell the shell knows, and says so: a page reached
-    // from another app starts this frame's history afresh, and the window's
-    // own history counts pages of other sites the shell will not go back to.
-    const home = () => void navigate({ to: '/', replace: true })
-    if (isInShell()) {
-      shellNavigateBack(home)
-      return
-    }
-    if (router.history.canGoBack() || window.history.length > 1) {
-      router.history.back()
-      return
-    }
-    home()
+    // Chat's home.
+    shellNavigateBack(() => void navigate({ to: '/', replace: true }))
   }
 
   const newChat = (

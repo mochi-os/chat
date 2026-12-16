@@ -1706,7 +1706,7 @@ export function Chats() {
               key={selectedChat.id}
               ref={chatInputRef}
               newMessage={newMessage}
-              setNewMessage={setNewMessage}
+              setNewMessage={sendFailure.typed(setNewMessage)}
               people={mentionPeople}
               selectedMentions={selectedMentions}
               onMentionsChange={setSelectedMentions}

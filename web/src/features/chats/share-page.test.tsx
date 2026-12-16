@@ -18,8 +18,14 @@ import { resolveComposerDraftRestore } from './utils/composer-draft'
 const state = vi.hoisted(() => ({
   chats: [] as unknown[],
   navigate: vi.fn(),
+  /** Whether the frame's router has a page of its own to go back to. */
   canGoBack: false,
+  /** The router's back, which the header's Cancel takes where it can. */
   back: vi.fn(),
+  /** The window's history length: above one, there is a page to go back to. */
+  length: 1,
+  /** The window's back, which the page's way out takes outside the shell. */
+  windowBack: vi.fn(),
   shellBack: vi.fn(),
   shell: false,
   present: vi.fn(),
@@ -53,11 +59,20 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
     history: { canGoBack: () => state.canGoBack, back: state.back },
   }),
 }))
-vi.mock('@mochi/web', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@mochi/web')>()),
-  isInShell: () => state.shell,
-  shellNavigateBack: (otherwise?: () => void) => state.shellBack(otherwise),
-}))
+// The header's Cancel goes back through the router where it can, and runs
+// the page's way out where it cannot: in the shell the shell decides, and
+// outside it lib/web's own decision runs, on the window's history.
+vi.mock('@mochi/web', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@mochi/web')>()
+  return {
+    ...original,
+    isInShell: () => state.shell,
+    shellNavigateBack: (otherwise?: () => void) =>
+      state.shell
+        ? state.shellBack(otherwise)
+        : original.shellNavigateBack(otherwise),
+  }
+})
 
 const message = 'Launch party\n\nhttps://example.org/e1'
 
@@ -108,6 +123,13 @@ describe('Send in a chat', () => {
     state.navigate = vi.fn()
     state.canGoBack = false
     state.back = vi.fn()
+    state.length = 1
+    state.windowBack = vi
+      .spyOn(window.history, 'back')
+      .mockImplementation(() => undefined)
+    vi.spyOn(window.history, 'length', 'get').mockImplementation(
+      () => state.length
+    )
     state.shellBack = vi.fn()
     state.shell = false
     state.present = vi.fn()
@@ -127,6 +149,7 @@ describe('Send in a chat', () => {
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     window.history.replaceState(null, '', '/')
     document.head.querySelector('meta[name="mochi:app:identifier"]')?.remove()
   })
@@ -189,6 +212,17 @@ describe('Send in a chat', () => {
     expect(await getDraft('c2')).toBeNull()
   })
 
+  // Reached from another app outside the shell: the frame's router has no
+  // page of its own, but the window has the app the share came from.
+  it('goes back to the app the share came from outside the shell', async () => {
+    state.length = 2
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(state.windowBack).toHaveBeenCalledTimes(1))
+    expect(state.navigate).not.toHaveBeenCalled()
+    expect(state.shellBack).not.toHaveBeenCalled()
+  })
+
   it('goes back through the shell to the app the share came from', async () => {
     // Reached from another app: this frame's router has no history of its
     // own, but the window has somewhere to go back to.
@@ -210,6 +244,16 @@ describe('Send in a chat', () => {
     const otherwise = state.shellBack.mock.calls[0][0] as () => void
     otherwise()
     expect(state.navigate).toHaveBeenCalledWith({ to: '/', replace: true })
+  })
+
+  it("opens Chat's home when cancelled with nowhere to go back to", async () => {
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() =>
+      expect(state.navigate).toHaveBeenCalledWith({ to: '/', replace: true })
+    )
+    expect(state.windowBack).not.toHaveBeenCalled()
+    expect(state.shellBack).not.toHaveBeenCalled()
   })
 
   it('offers a new chat to a user who has none', () => {

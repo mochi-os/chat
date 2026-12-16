@@ -36,4 +36,24 @@ describe('useSendFailure', () => {
     act(() => view.result.current.clear())
     expect(view.result.current.shown).toBeNull()
   })
+
+  // The draft the failed send went back into, rewritten, is no longer the
+  // send that failed: its error and Send unencrypted offer go as the user
+  // types, while the send's own return of its text keeps them.
+  it('is cleared once the user rewrites the draft', () => {
+    const view = renderHook(() => useSendFailure('c1'))
+    const draft: string[] = []
+    const set = (text: string) => {
+      draft.push(text)
+    }
+    act(() =>
+      view.result.current.fail({ chatId: 'c1', error: refusal, attachments: 0 })
+    )
+    // CONTROL: the failed send's text set back into the composer directly.
+    act(() => set('the refused words'))
+    expect(view.result.current.shown?.error).toBe(refusal)
+    act(() => view.result.current.typed(set)('the refused words, rewritten'))
+    expect(draft).toEqual(['the refused words', 'the refused words, rewritten'])
+    expect(view.result.current.shown).toBeNull()
+  })
 })
