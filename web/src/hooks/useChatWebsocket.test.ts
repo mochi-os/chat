@@ -550,6 +550,22 @@ describe('signals and threads (phase 22)', () => {
     })
   })
 
+  // A read under way answers with the receipts and gaps from before the
+  // frame, and landing would take a tick back from read to delivered (#273).
+  it.each([
+    ['receipt', { event: 'receipt', member: 'bob', delivered: 9, displayed: 9 }],
+    ['gap', { event: 'gap', member: 'bob', name: 'Bob', created: 7 }],
+  ])('starts a read under way again on a %s frame', async (_, frame) => {
+    const client = seeded()
+    vi.spyOn(client, 'isFetching').mockReturnValue(1)
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    appendMessageToCache('c1', frame, client, 'Unknown', 'me')
+    await Promise.resolve()
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: chatKeys.messages('c1'),
+    })
+  })
+
   it("shows an edit of a reply in its root's bubble", () => {
     const client = threaded()
     handleWebsocketEvent(
@@ -606,5 +622,71 @@ describe('a thread open in its panel', () => {
     handleWebsocketEvent('c1', { event: 'delete', message: 'r1', thread: 'm1' }, client, 'me')
     expect(reply(client)?.deleted).toBe(true)
     expect(reply(client)?.body).toBe('')
+  })
+})
+
+// A message a lost span brings back arrives over the socket like a new one:
+// it goes where the server lists it, by (created, id), not under the newest
+// (#268).
+describe('a message that arrives out of order', () => {
+  const held = (id: string, created: number) =>
+    ({ ...message(id), member: 'them', created }) as ChatMessage
+
+  const timeline = (pages: ChatMessage[][], more: boolean) => {
+    const client = new QueryClient()
+    client.setQueryData(chatKeys.messages('c1'), {
+      pages: pages.map((messages, i) => ({
+        messages,
+        more: i === pages.length - 1 ? more : true,
+        cursor: i === pages.length - 1 && !more ? null : `p${i + 1}`,
+      })),
+      pageParams: pages.map((_, i) => (i === 0 ? undefined : `p${i}`)),
+    })
+    return client
+  }
+
+  const arrive = (client: QueryClient, id: string, created: number) =>
+    appendMessageToCache(
+      'c1',
+      { id, member: 'them', name: 'Them', body: 'recovered', created, attachments: [] },
+      client,
+      'Unknown',
+      'me'
+    )
+
+  const ids = (client: QueryClient) =>
+    client
+      .getQueryData<{ pages: GetMessagesResponse[] }>(chatKeys.messages('c1'))
+      ?.pages.map((page) => page.messages.map((m) => m.id))
+
+  it('puts a recovered message among those held, by its stamp', () => {
+    const client = timeline([[held('a', 10), held('c', 30)]], false)
+    arrive(client, 'b', 20)
+    arrive(client, 'd', 40)
+    expect(ids(client)).toEqual([['a', 'b', 'c', 'd']])
+  })
+
+  it('orders messages of the same second by id', () => {
+    const client = timeline([[held('a', 10), held('c', 10)]], false)
+    arrive(client, 'b', 10)
+    expect(ids(client)).toEqual([['a', 'b', 'c']])
+  })
+
+  it('puts one in the older page that spans it', () => {
+    const client = timeline([[held('e', 50), held('g', 70)], [held('a', 10), held('c', 30)]], true)
+    arrive(client, 'b', 20)
+    expect(ids(client)).toEqual([['e', 'g'], ['a', 'b', 'c']])
+  })
+
+  it('leaves one older than every message held to the page not yet read', () => {
+    const client = timeline([[held('e', 50)], [held('c', 30)]], true)
+    arrive(client, 'a', 5)
+    expect(ids(client)).toEqual([['e'], ['c']])
+  })
+
+  it('keeps one older than every message held when there is nothing older', () => {
+    const client = timeline([[held('e', 50)], [held('c', 30)]], false)
+    arrive(client, 'a', 5)
+    expect(ids(client)).toEqual([['e'], ['a', 'c']])
   })
 })

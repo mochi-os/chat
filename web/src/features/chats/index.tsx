@@ -30,7 +30,6 @@ import {
   getErrorMessage,
   shellClipboardWrite,
   getSendAttachmentErrorMessage,
-  extractStatus,
   isAttachmentPayloadTooLargeError,
   resolveMentionsFromBody,
   classifyUnresolvedMentions,
@@ -106,18 +105,21 @@ import {
 import { useChatLink } from './hooks/use-chat-link'
 import { useChatMessageSearch } from './hooks/use-chat-message-search'
 import { useChatRead } from './hooks/use-chat-read'
+import { useSearchThread } from './hooks/use-search-thread'
+import { useSendFailure } from './hooks/use-send-failure'
 import { encodePeaks, recordedPeaks } from './utils/audio-peaks'
 import {
   type PendingAttachment,
   createPendingAttachment,
   createPendingAudioAttachment,
   createPendingVoiceNote,
+  editRefusal,
   probeAudioDuration,
+  refusesEncryption,
   revokePendingAttachmentPreview,
   sendRefusal,
   resolveChatView,
   restoresInto,
-  matchRoot,
   heldRoot,
   tooLong,
 } from './utils'
@@ -150,10 +152,6 @@ interface Unsent extends Outgoing {
   error: string
   encryption: boolean
 }
-
-// The send's refusal of a message that would go unencrypted in a
-// conversation that was encrypted.
-const ENCRYPTION_REFUSED = 409
 
 // How often typing is told while the user writes; the server's window is
 // twice it, so the indicator holds between ticks.
@@ -578,6 +576,7 @@ export function Chats() {
     active: chatActive({ status: loadedChatStatus }),
     atBottom,
     newest: newestMessage?.created,
+    newestId: newestMessage?.id,
     clear: clearMarkedUnread,
     mark: markChatRead,
   })
@@ -655,12 +654,16 @@ export function Chats() {
     if (!editingMessage || isEditingSaving || !selectedChat) return
 
     const body = editingBody.trim()
-    if (!body) return
-    if (messageLength(body) > MESSAGE_MAX_LENGTH) return
-    if (body === editingMessage.body?.trim()) {
+    const refusal = editRefusal(
+      editingBody,
+      editingMessage.body,
+      MESSAGE_MAX_LENGTH
+    )
+    if (refusal === 'unchanged') {
       handleCancelEdit()
       return
     }
+    if (refusal) return
 
     setIsEditingSaving(true)
     try {
@@ -805,10 +808,18 @@ export function Chats() {
       ? messageSearch.activeMatchId
       : null
 
-  useEffect(() => {
-    const root = matchRoot(threadMatch, chatMessages, messageSearch.roots)
-    if (root) setThreadRoot((open) => (open?.id === root.id ? open : root))
-  }, [threadMatch, chatMessages, messageSearch.roots])
+  const openThread = useCallback(
+    (root: ChatMessage) =>
+      setThreadRoot((open) => (open?.id === root.id ? open : root)),
+    []
+  )
+  useSearchThread({
+    match: messageSearch.activeMatchId,
+    thread: threadMatch,
+    loaded: chatMessages,
+    roots: messageSearch.roots,
+    open: openThread,
+  })
 
   const activeScrollTargetId =
     timelineMatchId ?? (threadMatch ? null : scrollToMessageId)
@@ -861,6 +872,10 @@ export function Chats() {
       )
     },
   })
+
+  // A send that failed and went back into the empty composer, said under it
+  // while its chat is open.
+  const sendFailure = useSendFailure(selectedChat?.id)
 
   // Messages whose send failed while the composer held the next one, each to
   // retry, copy or discard; listed under the chat they were sent to.
@@ -1076,6 +1091,7 @@ export function Chats() {
   // message. A send that fails puts them back while the composer is still
   // empty, and lists the message as unsent otherwise.
   const send = (outgoing: Outgoing) => {
+    sendFailure.clear()
     const variables = {
       chatId: outgoing.chatId,
       body: outgoing.body.trim(),
@@ -1120,6 +1136,11 @@ export function Chats() {
           setPendingAttachments(outgoing.attachments)
           setReplyTo(outgoing.replyTo)
           setSelectedMentions(outgoing.mentions)
+          sendFailure.fail({
+            chatId: outgoing.chatId,
+            error,
+            attachments: outgoing.attachments.length,
+          })
           return
         }
         // The composer holds the next message: this one is listed, saying
@@ -1135,7 +1156,7 @@ export function Chats() {
               sendAttachmentErrorMessages,
               outgoing.attachments.length
             ),
-            encryption: extractStatus(error) === ENCRYPTION_REFUSED,
+            encryption: refusesEncryption(error),
           },
         ])
       }
@@ -1275,23 +1296,24 @@ export function Chats() {
   const isEditSaveDisabled =
     editingMessage !== null &&
     (isEditingSaving ||
-      !editingBody.trim() ||
-      editingBody.trim() === editingMessage.body?.trim() ||
-      messageLength(editingBody) > MESSAGE_MAX_LENGTH)
+      editRefusal(editingBody, editingMessage.body, MESSAGE_MAX_LENGTH) !==
+        null)
 
   const isSendDisabled = !canSendMessage
 
-  const sendAttachmentErrorMessage = sendMessageMutation.error
+  const shownFailure = sendFailure.shown
+  const sendAttachmentErrorMessage = shownFailure
     ? getSendAttachmentErrorMessage(
-        sendMessageMutation.error,
+        shownFailure.error,
         sendAttachmentErrorMessages,
-        sendMessageMutation.variables?.attachments?.length ?? 0
+        shownFailure.attachments
       )
     : null
   // A send refused for want of encryption, back in the composer, may go
   // unencrypted by the user's choice.
-  const sendRefusedEncryption =
-    extractStatus(sendMessageMutation.error) === ENCRYPTION_REFUSED
+  const sendRefusedEncryption = shownFailure
+    ? refusesEncryption(shownFailure.error)
+    : false
 
   const view = resolveChatView({
     selectedChatId,

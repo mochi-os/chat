@@ -15,6 +15,7 @@ import {
   type FieldsPlace,
   useQueryWithError,
   useInfiniteQueryWithError,
+  useResyncOnOpen,
   type TransferProgress,
 } from '@mochi/web'
 import {
@@ -43,10 +44,11 @@ import {
   type DeleteMessagesResponse,
   type ForwardMessagesResponse,
 } from '@/api/chats'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { ChatMessage } from '@/api/types/chats'
+import { refusesAlone } from '@/features/chats/utils'
 import { applyMessageEditLWW } from '@/features/chats/utils/message-edit-lww'
-import { USER_KEY } from '@/lib/websocket-manager'
+import { USER_KEY, type ChatWebsocketListener } from '@/lib/websocket-manager'
 import { useWebsocketManager } from '@/hooks/useWebsocketManager'
 
 export const chatKeys = {
@@ -142,53 +144,35 @@ const LIST_DEBOUNCE = 300
 /**
  * Keep the chat list current from the user's own socket, which says when it
  * changed - a chat started or gone, a rename, a member, a message moving one
- * up, a read - and read it again once it opens after being down. Answers
- * whether the socket is open: only while it is not is the list read on a
- * timer.
+ * up, a read - and read it again each time it opens, the first time
+ * included. Answers whether the socket is open: only while it is not is the
+ * list read on a timer.
  */
 export function useChatListLive(): boolean {
   const manager = useWebsocketManager()
   const queryClient = useQueryClient()
-  const [live, setLive] = useState(false)
-  useEffect(() => {
-    if (!manager) return undefined
-    let opened = false
-    let lost = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const read = () => {
-      clearTimeout(timer)
-      timer = setTimeout(() => {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const heard = useCallback<ChatWebsocketListener>(
+    (event) => {
+      if (event.payload.event !== 'list') return
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => {
         void queryClient.invalidateQueries({
           queryKey: chatKeys.all(),
           exact: true,
         })
       }, LIST_DEBOUNCE)
-    }
-    const unsubscribe = manager.subscribe(USER_KEY, {
-      chatKey: USER_KEY,
-      onMessage: (event) => {
-        if (event.payload.event === 'list') read()
-      },
-      onStatusChange: (snapshot) => {
-        const ready = snapshot.status === 'ready'
-        if (ready) {
-          // Open again: what changed while it was down is read once.
-          if (lost) read()
-          opened = true
-          lost = false
-        } else if (opened) {
-          lost = true
-        }
-        setLive(ready)
-      },
-    })
-    return () => {
-      clearTimeout(timer)
-      unsubscribe()
-      setLive(false)
-    }
-  }, [manager, queryClient])
-  return live
+    },
+    [queryClient]
+  )
+  // Each opening, the first included, reads the list once: what changed
+  // after its first read and before the socket could say so.
+  return useResyncOnOpen(manager, USER_KEY, chatKeys.all(), {
+    exact: true,
+    delay: LIST_DEBOUNCE,
+    onMessage: heard,
+  })
 }
 
 const DEFAULT_PAGE_SIZE = 30
@@ -287,6 +271,20 @@ interface SendMessageVariables extends SendMessageRequest {
 // own server, so this is generous rather than tuned.
 const SOCKET_DELIVERY_GRACE = 1500
 
+// A send refused because everyone else has left the chat: its members are
+// read again, so the page finds the user alone and offers the chat's deletion
+// in place of the composer.
+export const rosterRefused = (
+  queryClient: QueryClient,
+  chatId: string,
+  error: unknown
+) => {
+  if (!refusesAlone(error)) return
+  void queryClient.invalidateQueries({
+    queryKey: ['chats', chatId, 'members'],
+  })
+}
+
 export const useSendMessageMutation = (
   options?: UseMutationOptions<
     SendMessageResponse,
@@ -296,10 +294,14 @@ export const useSendMessageMutation = (
   >
 ) => {
   const queryClient = useQueryClient()
-  const { onSuccess, ...restOptions } = options ?? {}
+  const { onSuccess, onError, ...restOptions } = options ?? {}
   return useMutation({
     mutationFn: ({ chatId, onProgress, ...payload }) =>
       chatsApi.sendMessage(chatId, payload, onProgress),
+    onError: (error, variables, context, mutation) => {
+      rosterRefused(queryClient, variables.chatId, error)
+      onError?.(error, variables, context, mutation)
+    },
     onSuccess: (data, variables, context, mutation) => {
       // The sender's own message normally arrives over the websocket (the
       // commit hook has no sender exclusion), and invalidating an infinite

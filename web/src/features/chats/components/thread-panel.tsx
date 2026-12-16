@@ -17,7 +17,6 @@ import {
   SidePanelTitle,
   Skeleton,
   Textarea,
-  extractStatus,
   getErrorMessage,
   isComposing,
   toast,
@@ -26,10 +25,13 @@ import { Check, LockOpen, Send, Trash2 } from 'lucide-react'
 import { chatsApi, type ChatMessage } from '@/api/chats'
 import {
   chatKeys,
+  rosterRefused,
   useDeleteMessagesMutation,
   useEditMessageMutation,
   useThreadMessagesQuery,
 } from '@/hooks/useChats'
+import { MESSAGE_MAX_LENGTH } from '../constants/limits'
+import { editRefusal, refusesEncryption } from '../utils'
 import {
   MessageBubble,
   type BubbleActions,
@@ -40,10 +42,6 @@ import {
 // thread is fetched again, as the main timeline's send path waits.
 const SOCKET_DELIVERY_GRACE = 1500
 
-// The send's refusal of a reply that would go unencrypted in a conversation
-// that was encrypted, as the main composer reads it.
-const ENCRYPTION_REFUSED = 409
-
 interface ThreadPanelProps {
   chatId: string
   // The message the thread is under; null while no thread is open.
@@ -53,8 +51,20 @@ interface ThreadPanelProps {
   onClose: () => void
 }
 
-/** A message's thread: the message, its replies, and a reply box. */
-export function ThreadPanel({
+/**
+ * A message's thread: the message, its replies, and a reply box. Each thread
+ * opened starts afresh, its draft, editor and send: what was written or
+ * refused under one is not another's, in this chat or the next. Closing keeps
+ * them, so the panel closes as it was and the same thread reopens with its
+ * draft.
+ */
+export function ThreadPanel(props: ThreadPanelProps) {
+  const [scope, setScope] = useState(props.root?.id ?? '')
+  if (props.root && props.root.id !== scope) setScope(props.root.id)
+  return <ThreadPanelScoped key={props.root?.id ?? scope} {...props} />
+}
+
+function ThreadPanelScoped({
   chatId,
   root,
   currentUserIdentity,
@@ -110,10 +120,19 @@ export function ThreadPanel({
     }),
     [canWrite]
   )
+  // Judged as the timeline's editor judges: the text the message already has
+  // is no edit, and saving it closes the editor.
+  const refusal = editing
+    ? editRefusal(edited, editing.body, MESSAGE_MAX_LENGTH)
+    : 'empty'
   const save = () => {
-    const text = edited.trim()
-    if (!editing || !text || edit.isPending) return
-    edit.mutate({ chatId, messageId: editing.id, body: text })
+    if (!editing || edit.isPending) return
+    if (refusal === 'unchanged') {
+      setEditing(null)
+      return
+    }
+    if (refusal) return
+    edit.mutate({ chatId, messageId: editing.id, body: edited.trim() })
   }
   const message = (item: ChatMessage) =>
     editing?.id === item.id ? (
@@ -140,7 +159,7 @@ export function ThreadPanel({
           <Button
             size='sm'
             onClick={save}
-            disabled={!edited.trim()}
+            disabled={refusal !== null}
             loading={edit.isPending}
             icon={<Check className='size-4' />}
           >
@@ -181,6 +200,7 @@ export function ThreadPanel({
       }, SOCKET_DELIVERY_GRACE)
     },
     onError: (error) => {
+      rosterRefused(queryClient, chatId, error)
       toast.error(getErrorMessage(error, t`Failed to send message`))
     },
   })
@@ -192,7 +212,7 @@ export function ThreadPanel({
     if (!text || send.isPending) return
     send.mutate({ text, unencrypted })
   }
-  const refused = extractStatus(send.error) === ENCRYPTION_REFUSED
+  const refused = refusesEncryption(send.error)
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()

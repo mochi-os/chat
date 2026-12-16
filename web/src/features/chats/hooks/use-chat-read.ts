@@ -17,8 +17,11 @@ interface ChatReadOptions {
   // Whether the list is pinned to the newest message: further up the history
   // an arrival is not in front of the reader.
   atBottom: boolean
-  // The stamp of the newest message the page holds.
+  // The stamp of the newest message the page holds, sent as the read, and
+  // its id, which a read is made on: a message arriving in the same second as
+  // the one read before it has the same stamp, and is read all the same.
   newest: number | undefined
+  newestId: string | undefined
   clear: (chatId: string) => void
   mark: (read: { chatId: string; read?: number }) => void
 }
@@ -36,6 +39,7 @@ export function useChatRead({
   active,
   atBottom,
   newest,
+  newestId,
   clear,
   mark,
 }: ChatReadOptions) {
@@ -57,7 +61,8 @@ export function useChatRead({
   }, [chatId, active, visible, clear, mark])
 
   // The server keeps the later watermark, so a late call cannot move it
-  // backwards.
+  // backwards; the same stamp sent again takes a message that arrived after
+  // the last read under it.
   useEffect(() => {
     if (!chatId || !atBottom || !newest || !active || !visible) return
     if (marked.current !== chatId) return
@@ -66,5 +71,5 @@ export function useChatRead({
       mark({ chatId, read: newest })
     }, READ_SETTLE)
     return () => window.clearTimeout(timer)
-  }, [chatId, active, visible, atBottom, newest, clear, mark])
+  }, [chatId, active, visible, atBottom, newest, newestId, clear, mark])
 }

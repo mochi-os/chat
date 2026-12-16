@@ -25,6 +25,7 @@ import {
 import {
   chatKeys,
   invalidateChatsExceptChat,
+  nextMessagesPage,
   patchThreadMessages,
 } from '@/hooks/useChats'
 import { useWebsocketManager } from '@/hooks/useWebsocketManager'
@@ -678,8 +679,9 @@ export const handleWebsocketEvent = (
   return 'message'
 }
 
-// The frames that change the messages a page holds.
-const CHANGES = new Set(['delete', 'edit', 'quote', 'reaction'])
+// The frames that change what a page holds: its messages, and the members'
+// receipts and gaps the newest page carries.
+const CHANGES = new Set(['delete', 'edit', 'quote', 'reaction', 'receipt', 'gap'])
 
 export const appendMessageToCache = (
   chatId: string,
@@ -754,23 +756,46 @@ export const appendMessageToCache = (
         return current
       }
 
-      // Append to the first page (most recent messages)
-      // Pages are stored newest-first, so first page has newest messages
-      const updatedPages = current.pages.map((page, index) => {
-        if (index === 0) {
-          return {
-            ...page,
-            messages: [...page.messages, incomingMessage],
-          }
-        }
-        return page
-      })
-
-      return {
-        ...current,
-        pages: updatedPages,
-      }
+      const more =
+        nextMessagesPage(
+          current.pages[current.pages.length - 1],
+          current.pageParams as Parameters<typeof nextMessagesPage>[1]
+        ) !== undefined
+      const pages = placeMessage(current.pages, incomingMessage, more)
+      return pages ? { ...current, pages } : current
     }
+  )
+}
+
+/**
+ * The pages with a message put where it belongs by (created, id), as the
+ * server lists them: one a lost span brings back is older than the newest
+ * held, and goes among them, not after them. Pages are held newest first,
+ * each oldest first. A message older than every one held, while older pages
+ * remain to be read, is left to the page that holds it: null.
+ */
+export function placeMessage<
+  T extends { messages: ChatMessage[] },
+>(pages: T[], message: ChatMessage, more: boolean): T[] | null {
+  let index = pages.findIndex(
+    (page) =>
+      page.messages.length > 0 && inOrder(page.messages[0], message) <= 0
+  )
+  if (index < 0) {
+    if (more && pages.some((page) => page.messages.length > 0)) return null
+    // Older than every message held, with nothing older to read: the last
+    // page that holds any takes it first.
+    let last = pages.length - 1
+    while (last > 0 && pages[last].messages.length === 0) last--
+    index = last
+  }
+  const held = pages[index].messages
+  let at = held.findIndex((existing) => inOrder(message, existing) < 0)
+  if (at < 0) at = held.length
+  return pages.map((page, i) =>
+    i === index
+      ? { ...page, messages: [...held.slice(0, at), message, ...held.slice(at)] }
+      : page
   )
 }
 

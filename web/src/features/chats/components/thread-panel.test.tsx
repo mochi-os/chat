@@ -126,6 +126,132 @@ describe('ThreadPanel reply refused for want of encryption', () => {
   })
 })
 
+// The refusal for everyone else having left is not the refusal for want of
+// encryption: told apart by the label the refusal names, else by its status,
+// and the chat's members are read again so the page finds the user alone
+// (#267).
+describe('ThreadPanel reply refused for everyone having left', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const refuse = async (status: number, label?: string) => {
+    const client = new QueryClient()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    const send = vi
+      .spyOn(chatsApi, 'sendMessage')
+      .mockRejectedValue(
+        Object.assign(new Error('refused'), {
+          response: { status, data: label ? { error: 'refused', label } : {} },
+        })
+      )
+    render(
+      <QueryClientProvider client={client}>
+        <I18nProvider i18n={i18n}>
+          <ThreadPanel
+            chatId='c1'
+            root={root(false)}
+            currentUserIdentity='me'
+            canWrite
+            onClose={() => {}}
+          />
+        </I18nProvider>
+      </QueryClientProvider>
+    )
+    fireEvent.change(screen.getByLabelText('Reply in thread'), {
+      target: { value: 'Anyone?' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+    )
+    return invalidate
+  }
+
+  const members = { queryKey: ['chats', 'c1', 'members'] }
+
+  it.each([
+    ['labelled, from a chat answering 409', 409, 'errors.everyone_left'],
+    ['labelled', 410, 'errors.everyone_left'],
+    ['by its status from an older core', 410, undefined],
+  ])('offers no Send unencrypted, %s, and reads the members again', async (_, status, label) => {
+    const invalidate = await refuse(status, label)
+    expect(
+      screen.queryByRole('button', { name: 'Send unencrypted' })
+    ).toBeNull()
+    expect(invalidate).toHaveBeenCalledWith(members)
+  })
+
+  it('offers Send unencrypted for the encryption refusal named by its label', async () => {
+    const invalidate = await refuse(409, 'errors.encryption_lost')
+    expect(
+      await screen.findByRole('button', { name: 'Send unencrypted' })
+    ).toBeInTheDocument()
+    expect(invalidate).not.toHaveBeenCalledWith(members)
+  })
+})
+
+// What was written or refused under one thread is not another's: a thread
+// opened next, in this chat or another, starts with an empty box and no
+// offer to send unencrypted (#266).
+describe('ThreadPanel moving to another thread', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('carries neither the draft nor the refusal to the next thread', async () => {
+    vi.spyOn(chatsApi, 'sendMessage').mockRejectedValue(
+      Object.assign(new Error('refused'), { response: { status: 409 } })
+    )
+    const client = new QueryClient()
+    const view = (chatId: string, message: ChatMessage) => (
+      <QueryClientProvider client={client}>
+        <I18nProvider i18n={i18n}>
+          <ThreadPanel
+            chatId={chatId}
+            root={message}
+            currentUserIdentity='me'
+            canWrite
+            onClose={() => {}}
+          />
+        </I18nProvider>
+      </QueryClientProvider>
+    )
+    const { rerender } = render(view('c1', root(false)))
+    fireEvent.change(screen.getByLabelText('Reply in thread'), {
+      target: { value: 'Psst' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await screen.findByRole('button', { name: 'Send unencrypted' })
+
+    rerender(view('c2', { ...root(false), id: 'm2', chat: 'c2' } as ChatMessage))
+    expect(screen.getByLabelText('Reply in thread')).toHaveValue('')
+    expect(
+      screen.queryByRole('button', { name: 'Send unencrypted' })
+    ).toBeNull()
+  })
+
+  it('keeps the draft while the same thread stays open', () => {
+    const client = new QueryClient()
+    const view = (message: ChatMessage) => (
+      <QueryClientProvider client={client}>
+        <I18nProvider i18n={i18n}>
+          <ThreadPanel
+            chatId='c1'
+            root={message}
+            currentUserIdentity='me'
+            canWrite
+            onClose={() => {}}
+          />
+        </I18nProvider>
+      </QueryClientProvider>
+    )
+    const { rerender } = render(view(root(false)))
+    fireEvent.change(screen.getByLabelText('Reply in thread'), {
+      target: { value: 'Half written' },
+    })
+    rerender(view({ ...root(false), body: 'Start a thread here, edited' } as ChatMessage))
+    expect(screen.getByLabelText('Reply in thread')).toHaveValue('Half written')
+  })
+})
+
 // A reply the user wrote in a thread is edited and deleted where it is shown,
 // as a message of the timeline is (#692).
 describe('ThreadPanel own replies', () => {
@@ -167,6 +293,36 @@ describe('ThreadPanel own replies', () => {
     await waitFor(() =>
       expect(edit).toHaveBeenCalledWith('c1', 'r1', 'my reply, fixed')
     )
+  })
+
+  // The text it already has is no edit, as on the timeline (#263).
+  it('closes an untouched edit on Enter without saving it', async () => {
+    state.replies = [mine]
+    const edit = vi.spyOn(chatsApi, 'editMessage')
+    panel(root(false))
+    menu('Edit')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Edit'), {
+      target: { value: '  my reply ' },
+    })
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    fireEvent.keyDown(screen.getByLabelText('Edit'), { key: 'Enter' })
+    await waitFor(() => expect(screen.queryByLabelText('Edit')).toBeNull())
+    expect(edit).not.toHaveBeenCalled()
+  })
+
+  it('does not send an edit over the limit', () => {
+    state.replies = [mine]
+    const edit = vi.spyOn(chatsApi, 'editMessage')
+    panel(root(false))
+    menu('Edit')
+    fireEvent.change(screen.getByLabelText('Edit'), {
+      target: { value: 'x'.repeat(10001) },
+    })
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    fireEvent.keyDown(screen.getByLabelText('Edit'), { key: 'Enter' })
+    expect(edit).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Edit')).toBeInTheDocument()
   })
 
   it('deletes one', async () => {

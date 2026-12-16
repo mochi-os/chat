@@ -101,16 +101,26 @@ def error_message_timeout(e):
 # (schedule_history), where a member slow to answer holds up nothing else the
 # chat receives.
 def error_broadcast_gap(e):
-	chat_id = e.entity
-	member = e.detail.get("entity") or ""
+	return broadcast_gap(e.entity, e.detail)
+
+def broadcast_gap(entity, detail):
+	"""A span of a member's stream in a chat, lost for good, to be asked of
+	them. The chat is the stream's key, in the detail; the event's entity is
+	the stream's sender on a core that names the sender there, and the key on
+	one before it. The member is the sender, which the detail names on
+	both."""
+	chat_id = detail.get("key") or entity
+	member = detail.get("entity") or entity
+	if type(chat_id) != "string" or type(member) != "string":
+		return
 	if not mochi.text.valid(chat_id, "id") or not mochi.text.valid(member, "entity"):
 		return
 	if not chat_active(mochi.db.row("select status from chats where id=?", chat_id)):
 		return
 	if not mochi.db.exists("select 1 from members where chat=? and member=?", chat_id, member):
 		return
-	first = history_number(e.detail.get("first"))
-	last = history_number(e.detail.get("last"))
+	first = content_integer(detail.get("first"), None)
+	last = content_integer(detail.get("last"), None)
 	if first == None or last == None or first < 1 or last < first:
 		return
 	mochi.db.execute("insert or ignore into spans ( chat, member, first, last, next, created ) values ( ?, ?, ?, ?, ?, ? )", chat_id, member, first, last, first, mochi.time.now())
@@ -191,15 +201,6 @@ def schedule_history(e):
 	elif mochi.db.exists("select 1 from spans"):
 		history_schedule(development("history/delay", 0))
 
-def history_number(value):
-	"""A whole number from a peer's answer or core's detail, which a JSON
-	round trip may have made a float; None for anything else."""
-	if type(value) == "int":
-		return value
-	if type(value) == "float":
-		return int(value)
-	return None
-
 def history_spans():
 	"""Ask the members whose streams lost a span for what the span's
 	sequences named, the span asked for longest ago first, within the run's
@@ -277,7 +278,7 @@ def history_span(span, started, taken):
 			break
 		if not history_apply(chat_id, member, answer) or answer.get("whole") != True:
 			whole = False
-		following = history_number(answer.get("next"))
+		following = content_integer(answer.get("next"), None)
 		if following == 0:
 			done = True
 			break
@@ -387,7 +388,8 @@ def history_events(chat, origin, events, members):
 	whole = True
 	for event in events:
 		kind = event.get("event") if type(event) == "dict" else None
-		if kind not in SENT_ROSTER:
+		# A list or dict is unhashable: the lookup would raise and end the run.
+		if type(kind) != "string" or kind not in SENT_ROSTER:
 			whole = False
 			continue
 		if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], origin):
@@ -396,7 +398,7 @@ def history_events(chat, origin, events, members):
 			continue
 		if kind == "rename":
 			name = event.get("name")
-			stamp = history_number(event.get("updated"))
+			stamp = content_integer(event.get("updated"), None)
 			if type(name) != "string" or stamp == None:
 				whole = False
 				continue
@@ -436,25 +438,34 @@ def history_message(chat, origin, speakers, m):
 	if prior and (prior["chat"] != chat["id"] or prior["member"] != member):
 		return False
 	now = mochi.time.now()
-	created = history_number(m.get("created"))
-	if created == None or created > now + FUTURE or created < now - 31536000:
+	created = content_integer(m.get("created"), None)
+	if created == None:
 		return False
 	body = m.get("body")
 	if type(body) != "string" or not mochi.text.valid(body, "text") or message_long(body):
 		return False
-	edited = history_number(m.get("edited") or 0)
+	edited = content_integer(m.get("edited") or 0, None)
 	if edited == None or edited < 0 or edited > now + FUTURE:
 		return False
 	if mochi.db.exists("select 1 from deletions where message=?", id):
 		return True
 	if prior:
+		# A message held already is judged by its edit's stamp alone, as
+		# event_message_edit judges a live edit: its own age is no bar, so an
+		# edit of, or a reaction listing, a message written over a year ago
+		# is taken.
 		if edited > (prior["edited"] or 0) and body.strip():
+			if edited < now - 31536000:
+				return False
 			mochi.db.execute("update messages set body=?, edited=? where id=? and chat=?", body, edited, id, chat["id"])
 			chat_ensure_commit_hook()
 			mochi.db.commit.fire("messages", "update", id)
 			if chat.get("relay") and member == origin:
 				bridge_edit(chat, id, member, body)
 		return True
+	# A message stored for the first time takes event_message's window.
+	if created > now + FUTURE or created < now - 31536000:
+		return False
 	row = mochi.db.row("select name from members where chat=? and member=?", chat["id"], member)
 	if not row:
 		return False
@@ -1009,6 +1020,7 @@ def database_create():
 	chat_schema_arrival()
 	chat_schema_pair()
 	chat_schema_events()
+	chat_schema_starter()
 
 def database_upgrade(version):
 	if version == 2:
@@ -1096,6 +1108,11 @@ def database_upgrade(version):
 		# lost it is answered with. One kept before names neither, and a span
 		# holding it is answered as not whole.
 		chat_schema_events()
+	if version == 25:
+		# Who started each conversation on an account, and when, which the
+		# daily bound on conversations a person starts counts. One made
+		# before names no one, so the bound counts from this step on.
+		chat_schema_starter()
 	if version == 5 or version == 6 or version == 7:
 		# Attachments move into this database, owned by the shared library: create the
 		# table and copy rows out of core's store (bridge or export file). Versions 6
@@ -1126,17 +1143,26 @@ def chat_active(chat):
 # tombstone that refuses writes. Newest first, since skipping tombstones allows
 # a second chat for the same pair.
 def chat_direct(first, second):
-	rows = mochi.db.rows("""
-		select c.id, c.name
+	rows = chat_pairs(first, second)
+	return rows[0] if rows else None
+
+def chat_pairs(member, other=None):
+	"""The live chats between member and one other person, newest first, each
+	with its id, name and the other person: active, made as a chat between two
+	(pair), and still holding just those two. A group left with two members
+	is still a group, and a chat member was removed from keeps both roster
+	rows but refuses every write. With other, only the chats with them.
+	action_create reuses the first (chat_direct) and New chat offers it
+	(action_new), so the two cannot name different chats."""
+	return mochi.db.rows("""
+		select c.id, c.name, m2.member as other
 		from chats c
 		join members m1 on c.id = m1.chat
 		join members m2 on c.id = m2.chat
-		where m1.member = ? and m2.member = ? and c.status = 'active' and c.pair = 1
-		group by c.id
-		having (select count(*) from members where chat = c.id) = 2
+		where m1.member = ? and """ + ("m2.member = ?" if other != None else "m2.member <> ?") + """ and c.status = 'active' and c.pair = 1
+		and (select count(*) from members where chat = c.id) = 2
 		order by c.updated desc
-	""", first, second)
-	return rows[0] if rows else None
+	""", member, other if other != None else member) or []
 
 def chat_write_allowed(a, chat):
 	failure = chat_write_check(chat, a.user.identity.id)
@@ -1182,6 +1208,11 @@ _PERSON_ASSETS = ("avatar", "style")
 # where their network keeps it, which the lookup answers, and they have no style.
 def person_asset(a, person, asset):
 	if person and not mochi.text.valid(person, "entity") and not mochi.text.valid(person, "fingerprint"):
+		if asset == "avatar" and hasattr(mochi.account, "picture"):
+			person_picture(a, person)
+			return None
+		# A core from before mochi.account.picture: the browser is sent to the
+		# address the person's server names.
 		found = mochi.account.resolve(person) if asset == "avatar" else None
 		avatar = quote_web_link(found.get("avatar")) if found else ""
 		if avatar:
@@ -1192,6 +1223,35 @@ def person_asset(a, person, asset):
 		return None
 	# attachment-ok: a wrapper; this gate checks each person_asset call for its own gate
 	return asset_serve(a, person, "people", asset)
+
+# How long a person's avatar fetched from their network is served from the
+# cache before it is fetched again.
+PERSON_PICTURE_AGE = 86400
+
+def person_picture(a, person):
+	"""Serve the avatar of a person on another network, which this server
+	fetches (mochi.account.picture) and keeps in the cache, as a quote card's
+	pictures are: a reader's browser that loaded it from the person's server
+	would tell that server who read the conversation and when. A copy older
+	than PERSON_PICTURE_AGE is fetched again, and served still where the
+	fetch fails. The caller has authorised the request."""
+	entry = "person/" + mochi.crypto.hash.sha256(person) + "/avatar"
+	kind = mochi.cache.read(entry + ".type", maximum=100)
+	age = mochi.cache.age(entry + ".type")
+	if kind and age != None and age < PERSON_PICTURE_AGE and a.write.cache(entry, str(kind)):
+		return
+	answer = mochi.account.picture(person)
+	data = answer.get("body") if type(answer) == "dict" else None
+	fetched = attachment_sniff(data) if data else ""
+	if fetched.startswith("image/") and fetched != "image/svg+xml" and mochi.cache.write(entry, data) != None:
+		# The type is kept only once the picture is, so a type found is a
+		# picture cached.
+		mochi.cache.write(entry + ".type", fetched)
+		if a.write.cache(entry, fetched):
+			return
+	elif kind and a.write.cache(entry, str(kind)):
+		return
+	a.error.label(404, "errors.asset_not_set", asset="avatar", log=False)
 
 # Proxy a message sender's person asset. Not public: the caller must be able to
 # read the chat, so a leaked URL cannot confirm a message exists. The web client
@@ -1354,7 +1414,8 @@ def chat_member_allowed(user, member_id):
 	# it as {"error": ..., "code": ...}, never None, so an "error" key
 	# means the member's server could not be reached or did not answer -
 	# distinct from an explicit {"accept": False} policy refusal.
-	if response == None or response.get("error"):
+	# An answer that is not a dict is no answer the member's server could give.
+	if type(response) != "dict" or response.get("error"):
 		return {"error": "errors.member_unreachable", "status": 400}
 	answered = response.get("name", "")
 	if response.get("accept") and type(answered) == "string" and mochi.text.valid(answered, "display"):
@@ -1533,22 +1594,11 @@ def action_list(a):
 def action_new(a):
 	friends = mochi.service.call("friends", "list", a.user.identity.id) or []
 
-	# The live one-on-one chat per counterpart, the same rule as chat_direct: a
-	# chat we were removed from keeps both roster rows, so without the status
-	# filter the picker offered a tombstone that refuses every write. Newest
-	# first, so the first row per counterpart wins.
-	rows = mochi.db.rows("""
-		select c.id, m.member as other
-		from chats c
-		join members m on m.chat = c.id
-		where c.status = 'active' and m.member <> ?
-		and c.id in (select chat from members where member = ?)
-		and (select count(*) from members where chat = c.id) = 2
-		order by c.updated desc
-	""", a.user.identity.id, a.user.identity.id)
-
+	# The live chat between two per counterpart, by chat_direct's rule, so a
+	# friend left alone with the user in a former group can still be started
+	# a chat with. Newest first, so the first row per counterpart wins.
 	existing_chats = {}
-	for row in rows:
+	for row in chat_pairs(a.user.identity.id):
 		if row["other"] not in existing_chats:
 			existing_chats[row["other"]] = row["id"]
 
@@ -1672,35 +1722,7 @@ def action_messages(a):
 	if has_more and len(messages) > 0:
 		cursor = str(messages[0]["created"]) + ":" + messages[0]["id"]
 
-	deleted_ids = messages_deleted_set(chat["id"], [m["id"] for m in messages])
-	attachments = attachment_list_many(["chat/" + chat["id"] + "/" + m["id"] for m in messages if m["id"] not in deleted_ids], chat["id"])
-	for m in messages:
-		if m["id"] in deleted_ids:
-			m["deleted"] = True
-			m["body"] = ""
-			m["reply"] = None
-			m["attachments"] = []
-			m["quote"] = None
-		else:
-			m["deleted"] = False
-			m["attachments"] = attachments.get("chat/" + chat["id"] + "/" + m["id"], [])
-			m["quote"] = message_quote_of(m)
-
-	# Reaction counts + the viewer's own reaction, for non-deleted messages.
-	messages_attach_reactions(chat["id"], [m for m in messages if not m["deleted"]], a.user.identity.id)
-	for m in messages:
-		if m["deleted"]:
-			m["reactions"] = {}
-			m["reaction"] = None
-
-	# How many replies each message has in its thread, and the replies: a
-	# deleted message's too, whose thread stays to be read.
-	if not thread:
-		counts = thread_counts(chat["id"], [m["id"] for m in messages])
-		for m in messages:
-			m["replies"] = counts.get(m["id"], {}).get("replies", 0)
-			m["latest"] = counts.get(m["id"], {}).get("latest", 0)
-			m["answers"] = counts.get(m["id"], {}).get("answers", [])
+	messages_present(chat["id"], messages, a.user.identity.id, not thread)
 
 	return {
 		"data": {
@@ -1711,6 +1733,41 @@ def action_messages(a):
 			"gaps": [] if thread else chat_gaps(chat["id"], messages[0]["created"] if has_more and messages else 0, before),
 		}
 	}
+
+def messages_present(chat_id, messages, viewer, counts=True):
+	"""Make rows of messages what a client shows, wherever it is sent them -
+	a page of the timeline or of a thread, or a search's thread roots: a
+	deleted message's body, reply, files, quote and reactions blanked; each
+	other's files, quote, reaction counts and the viewer's own reaction; and,
+	with counts, how many replies each has in its thread and the latest, a
+	deleted message's too, whose thread stays to be read."""
+	deleted_ids = messages_deleted_set(chat_id, [m["id"] for m in messages])
+	attachments = attachment_list_many(["chat/" + chat_id + "/" + m["id"] for m in messages if m["id"] not in deleted_ids], chat_id)
+	for m in messages:
+		if m["id"] in deleted_ids:
+			m["deleted"] = True
+			m["body"] = ""
+			m["reply"] = None
+			m["attachments"] = []
+			m["quote"] = None
+		else:
+			m["deleted"] = False
+			m["attachments"] = attachments.get("chat/" + chat_id + "/" + m["id"], [])
+			m["quote"] = message_quote_of(m)
+
+	# Reaction counts + the viewer's own reaction, for non-deleted messages.
+	messages_attach_reactions(chat_id, [m for m in messages if not m["deleted"]], viewer)
+	for m in messages:
+		if m["deleted"]:
+			m["reactions"] = {}
+			m["reaction"] = None
+
+	if counts:
+		found = thread_counts(chat_id, [m["id"] for m in messages])
+		for m in messages:
+			m["replies"] = found.get(m["id"], {}).get("replies", 0)
+			m["latest"] = found.get(m["id"], {}).get("latest", 0)
+			m["answers"] = found.get(m["id"], {}).get("answers", [])
 
 def chat_gaps(chat_id, lower, upper):
 	"""The spans of members' streams that could not be fetched, found at or
@@ -2001,12 +2058,14 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 def chat_alone(chat, user_id):
 	"""Why the user may not write to a Mochi conversation everyone else has
 	left, or None: what they wrote would be kept and shown as sent, and reach
-	nobody."""
+	nobody. Answered with 410, so a client tells it from the refusal of a
+	message that would go unencrypted (409) by status where the error names
+	no label."""
 	if chat.get("account"):
 		return None
 	if mochi.db.exists("select 1 from members where chat=? and member!=?", chat["id"], user_id):
 		return None
-	return (409, "errors.everyone_left")
+	return (410, "errors.everyone_left")
 
 def message_publish(chat, id, user_id, user_name, body, created, reply, quote, thread, mentions, attachments):
 	"""Everything that follows writing a message of the user's own, kept
@@ -2288,18 +2347,14 @@ def action_search(a):
 	for r in results:
 		if r["thread"]:
 			threads[r["thread"]] = True
+	# Each root as the timeline sends it, so the thread shows it alike
+	# wherever it was opened from.
 	roots = []
 	if threads:
 		ids = list(threads.keys())
-		gone = messages_deleted_set(chat["id"], ids)
 		places = ", ".join(["?" for _ in ids])
-		for m in mochi.db.rows("select id, chat, member, name, body, created, encrypted from messages where chat=? and id in (" + places + ")", chat["id"], *ids) or []:
-			if m["id"] in gone:
-				m["deleted"] = True
-				m["body"] = ""
-			else:
-				m["deleted"] = False
-			roots.append(m)
+		roots = mochi.db.rows("select * from messages where chat=? and id in (" + places + ")", chat["id"], *ids) or []
+		messages_present(chat["id"], roots, a.user.identity.id)
 	return {"data": {"query": query, "results": results, "roots": roots}}
 
 # Purge a chat's local rows but keep a 'deleted' tombstone row: it lets
@@ -2478,7 +2533,7 @@ def message_edit(chat_input, message_id, user_id, body):
 
 	if not mochi.text.valid(message_id, "id"):
 		return None, (400, "errors.invalid_message")
-	row = mochi.db.row("select member, edited from messages where id=? and chat=?", message_id, chat["id"])
+	row = mochi.db.row("select member, body, edited from messages where id=? and chat=?", message_id, chat["id"])
 	if not row:
 		return None, (404, "errors.message_not_found")
 	if row["member"] != user_id:
@@ -2492,6 +2547,10 @@ def message_edit(chat_input, message_id, user_id, body):
 		return None, (400, "errors.message_too_long")
 	if not body.strip():
 		return None, (400, "errors.message_empty")
+	# The text it already has is no edit: nothing is written or sent, and no
+	# member is shown it edited.
+	if body == row["body"]:
+		return {"id": message_id, "edited": row["edited"]}, None
 
 	now_edit = edit_time(row["edited"])
 	mochi.db.execute("update messages set body=?, edited=? where id=? and chat=?", body, now_edit, message_id, chat["id"])
@@ -2786,7 +2845,9 @@ def request_resync(chat_id, peer_member, me):
 	if row:
 		mochi.db.execute("update chats set synced=? where id=?", now, chat_id)
 	response = mochi.remote.request(peer_member, "chat", "info", {"chat": chat_id})
-	if not response or response.get("error"):
+	# The far end chooses the answer's shape: .get on a list or a string
+	# would end the scheduled history run that calls this.
+	if type(response) != "dict" or response.get("error"):
 		return False
 	# The roster is checked whole before anything is written, as event_new
 	# checks one: it decides the chat's title below, and the peer's answer is
@@ -3905,11 +3966,13 @@ def action_presence(a):
 		a.error.label(400, "errors.invalid_member_id")
 		return
 	answer = mochi.remote.request(member, "chat", "presence", {"chat": chat["id"]})
-	status = str((answer or {}).get("status", "") or "")
-	if not answer or answer.get("error") or status not in ("online", "away", "busy", "offline"):
+	if type(answer) != "dict" or answer.get("error"):
+		answer = {}
+	status = answer.get("status", "")
+	if type(status) != "string" or status not in ("online", "away", "busy", "offline"):
 		return {"data": {"member": member, "status": "offline", "message": "", "seen": 0}}
-	seen = answer.get("seen", 0)
-	return {"data": {"member": member, "status": status, "message": text_cut(str(answer.get("message", "") or ""), 200), "seen": int(seen) if type(seen) in ("int", "float") else 0}}
+	message = answer.get("message", "")
+	return {"data": {"member": member, "status": status, "message": text_cut(message if type(message) == "string" else "", 200), "seen": content_integer(answer.get("seen", 0), 0)}}
 
 def event_presence(e):
 	"""Answer a person's question whether the user is online: a friend or a
@@ -4055,7 +4118,7 @@ def remote_create(identifier, name, addresses, user_id, user_name, kind):
 		name = people[0][1]
 	if not mochi.text.valid(name, "display"):
 		return None, (400, "errors.invalid_chat_name")
-	chat = remote_chat_make(account, name, kind, user_id, user_name, people)
+	chat = remote_chat_make(account, name, kind, user_id, user_name, people, user_id)
 	return {"id": chat, "name": name, "members": [{"id": p[0], "name": p[1]} for p in people]}, None
 
 
@@ -4072,13 +4135,15 @@ def remote_conversation(account, people):
 			return chat
 	return None
 
-def remote_chat_make(account, name, kind, me, my_name, people):
+def remote_chat_make(account, name, kind, me, my_name, people, starter):
 	"""Make a conversation on an account, the user and the people its members,
-	each marked joined now, which bounds how many a person starts a day
-	(direct_received)."""
+	each marked joined now, kept as started now by starter - the person whose
+	note made it, or the user - which bounds how many a person starts a day
+	(direct_received): being named in a conversation another started is not
+	starting one."""
 	chat = mochi.uid()
 	now = mochi.time.now()
-	mochi.db.execute("insert into chats ( id, name, key, updated, account, kind, pair ) values ( ?, ?, ?, ?, ?, ?, ? )", chat, name, mochi.random.alphanumeric(16), now, account["id"], kind, 1 if len(people) == 1 else 0)
+	mochi.db.execute("insert into chats ( id, name, key, updated, account, kind, pair, starter, started ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ? )", chat, name, mochi.random.alphanumeric(16), now, account["id"], kind, 1 if len(people) == 1 else 0, starter, now)
 	mochi.db.execute("insert or ignore into members ( chat, member, name, joined ) values ( ?, ?, ?, ? )", chat, me, my_name, now)
 	for person in people:
 		mochi.db.execute("insert or ignore into members ( chat, member, name, joined ) values ( ?, ?, ?, ? )", chat, person[0], person[1], now)
@@ -4121,18 +4186,30 @@ def remote_type(name, data):
 		return named
 	return "application/octet-stream"
 
+def remote_description(att):
+	"""What a file is described as on another network, where the description
+	becomes its alt text: the description it came with (direct_files_save),
+	else its caption, but never a caption that is a player's marker - the
+	`voice:<seconds>[:<peaks>]` and `audio:<seconds>` a client writes for its
+	own player - which describes nothing."""
+	description = att.get("description", "")
+	if type(description) == "string" and description:
+		return description
+	caption = att.get("caption", "")
+	if type(caption) != "string" or caption.startswith("voice:") or caption.startswith("audio:"):
+		return ""
+	return caption
+
 def remote_documents(account, attachments, unsent=None):
 	"""The message's files uploaded through the account, as (attachment id,
 	document the Note lists) in the attachments' order, each under the type
-	remote_type establishes and described by its caption, or the description
-	a file sent through the account came with (direct_files_save); one that
-	does not upload goes into unsent (unsent_entry)."""
+	remote_type establishes and described as remote_description says; one
+	that does not upload goes into unsent (unsent_entry)."""
 	uploads = []
 	for att in attachments or []:
 		data = mochi.file.read(attachment_filename(att["id"], att["name"]), mochi.file.maximum())
 		kind = remote_type(att["name"], data) if data != None else ""
-		described = att.get("caption", "") or att.get("description", "")
-		uploaded = mochi.account.upload(account["id"], data, kind, name=att["name"], description=described) if data != None and not development_refused(att["name"]) else None
+		uploaded = mochi.account.upload(account["id"], data, kind, name=att["name"], description=remote_description(att)) if data != None and not development_refused(att["name"]) else None
 		if uploaded and type(uploaded.get("data")) == "dict":
 			uploads.append((att["id"], uploaded["data"]))
 		elif unsent != None:
@@ -4367,8 +4444,10 @@ def direct_received(account, identity, actor, activity, object):
 			return
 		# The sender chooses who else a note is addressed to, so a stream of
 		# notes each to a fresh set of addresses would each make a conversation:
-		# a person starts at most DIRECT_DAILY a day with the user.
-		started = mochi.db.row("select count(distinct m.chat) as chats from members m join chats c on c.id=m.chat where c.account=? and m.member=? and m.joined>?", account["id"], actor, mochi.time.now() - 86400)
+		# a person starts at most DIRECT_DAILY a day with the user. Counted by
+		# who started each, so notes naming someone else use up nothing of
+		# theirs.
+		started = mochi.db.row("select count(*) as chats from chats where account=? and starter=? and started>?", account["id"], actor, mochi.time.now() - 86400)
 		if started and started["chats"] >= DIRECT_DAILY:
 			mochi.log.info("Chat dropping a direct message from %s: it has started %d conversations today", actor, started["chats"])
 			return
@@ -4380,7 +4459,7 @@ def direct_received(account, identity, actor, activity, object):
 		if not mochi.text.valid(name, "display"):
 			name = text_cut(actor, 200)
 		kind = "ChatMessage" if object.get("type") == "ChatMessage" else ""
-		chat = mochi.db.row("select * from chats where id=?", remote_chat_make(account, name, kind, identity["id"], identity.get("name", ""), resolved))
+		chat = mochi.db.row("select * from chats where id=?", remote_chat_make(account, name, kind, identity["id"], identity.get("name", ""), resolved, actor))
 	else:
 		chat = mochi.db.row("select * from chats where id=?", chat["id"])
 	member = mochi.db.row("select member, name from members where chat=? and member=?", chat["id"], actor)
@@ -4573,6 +4652,14 @@ def chat_schema_arrival():
 	column_add("chat_read", "arrival", "integer not null default 0")
 	mochi.db.execute("create index if not exists messages_arrival on messages( chat, arrival )")
 	mochi.db.execute("create table if not exists pruned ( chat text not null, member text not null, created integer not null, primary key ( chat, member ) )")
+
+def chat_schema_starter():
+	"""The columns of schema 25, at creation and by the migration alike: who
+	started a conversation on an account - the person whose note made it, or
+	the user - and when, which bounds how many a person starts a day
+	(direct_received). One made before names no one."""
+	column_add("chats", "starter", "text not null default ''")
+	column_add("chats", "started", "integer not null default 0")
 
 def chat_schema_pair():
 	"""The column of schema 23, at creation and by the migration alike:
@@ -5508,7 +5595,7 @@ def mastodon_send(chat, account, message, attachments, unsent=None):
 	media = []
 	for att in attachments or []:
 		data = mochi.file.read(attachment_filename(att["id"], att["name"]), mochi.file.maximum())
-		uploaded = mochi.account.upload(account["id"], data, str(att.get("type", "") or att.get("content_type", "") or ""), name=att["name"], description=att.get("caption", "")) if data != None else None
+		uploaded = mochi.account.upload(account["id"], data, str(att.get("type", "") or att.get("content_type", "") or ""), name=att["name"], description=remote_description(att)) if data != None else None
 		if uploaded and uploaded.get("id"):
 			media.append(str(uploaded["id"]))
 		elif unsent != None:
@@ -5525,13 +5612,20 @@ def mastodon_send(chat, account, message, attachments, unsent=None):
 	mochi.db.execute("update messages set remote=? where id=?", str(result["id"]), message["id"])
 	return True
 
+def upload_chooses():
+	"""Whether core's mochi.account.upload takes unencrypted and decides by it
+	where a file goes in the clear. It came in the same core as
+	mochi.account.picture, which is what can be seen of it."""
+	return hasattr(mochi.account, "picture")
+
 def linked_send(chat, account, message, attachments, unsent=None, unencrypted=False, refused=None):
 	"""A message of an XMPP or Matrix conversation: its text, then each file
 	as one more message, the first kept as the message's id there and the
 	rest as its further ids. An XMPP conversation that was encrypted and can
 	no longer be encrypted to everyone in it refuses the message, which
 	refused is told of, unless the user chose to send it unencrypted: its
-	files then go up unencrypted too."""
+	files then go up unencrypted too, where core finds the conversation can
+	no longer be encrypted."""
 	target = linked_target(chat)
 	if not target:
 		return False
@@ -5560,9 +5654,18 @@ def linked_send(chat, account, message, attachments, unsent=None, unencrypted=Fa
 			mochi.db.execute("update messages set encrypted=1, payload=? where id=?", str(result["payload"])[:PAYLOAD_MAXIMUM], message["id"])
 	for att in attachments or []:
 		data = mochi.file.read(attachment_filename(att["id"], att["name"]), mochi.file.maximum())
-		# A file for an encrypted conversation is uploaded encrypted, unless
-		# the user chose to send it unencrypted.
-		uploaded = mochi.account.upload(account["id"], data, str(att.get("type", "") or att.get("content_type", "") or ""), name=att["name"], conversation="" if clear else target) if data != None else None
+		kind = str(att.get("type", "") or att.get("content_type", "") or "")
+		if data == None:
+			uploaded = None
+		elif upload_chooses():
+			# Core uploads a file for an encrypted conversation encrypted, and
+			# in the clear only where its message goes so: the user chose it
+			# and the conversation can no longer be encrypted.
+			uploaded = mochi.account.upload(account["id"], data, kind, name=att["name"], conversation=target, unencrypted=clear)
+		else:
+			# A core before that uploads in the clear whenever the user chose
+			# to send unencrypted.
+			uploaded = mochi.account.upload(account["id"], data, kind, name=att["name"], conversation="" if clear else target)
 		if not uploaded or uploaded.get("error"):
 			if unsent != None:
 				unsent.append(unsent_entry(att, uploaded))

@@ -267,12 +267,39 @@ describe('useChatRead', () => {
     const mark = vi.fn()
     const clear = vi.fn()
     const view = renderHook(
-      ({ newest }) =>
-        useChatRead({ chatId: 'c1', active: true, atBottom: true, newest, clear, mark }),
-      { initialProps: { newest } }
+      ({ newest, newestId }: { newest: number; newestId?: string }) =>
+        useChatRead({
+          chatId: 'c1',
+          active: true,
+          atBottom: true,
+          newest,
+          newestId: newestId ?? `m${newest}`,
+          clear,
+          mark,
+        }),
+      { initialProps: { newest } as { newest: number; newestId?: string } }
     )
     return { mark, view }
   }
+
+  // A message stamped in the same second as the one last read arrives after
+  // that read: the server counts it unread by its arrival until a read is
+  // sent again, so a new message reads again whatever its stamp (#264).
+  it('reads again for a message stamped in the same second as the last read', () => {
+    show('visible')
+    const { mark, view } = mount(200)
+    act(() => {
+      vi.advanceTimersByTime(READ_SETTLE)
+    })
+    expect(mark).toHaveBeenLastCalledWith({ chatId: 'c1', read: 200 })
+    const before = mark.mock.calls.length
+    view.rerender({ newest: 200, newestId: 'late' })
+    act(() => {
+      vi.advanceTimersByTime(READ_SETTLE)
+    })
+    expect(mark).toHaveBeenCalledTimes(before + 1)
+    expect(mark).toHaveBeenLastCalledWith({ chatId: 'c1', read: 200 })
+  })
 
   it('reads nothing while the page is hidden, and reads on its showing', () => {
     show('hidden')

@@ -6,6 +6,7 @@
 import { plural } from '@lingui/core/macro'
 import {
   extractMentionDisplayNames,
+  extractStatus,
   mentionDisplayTokenPattern,
   mentionIds,
   type MentionUser,
@@ -332,6 +333,63 @@ export function sendRefusal(
 ): SendRefusal | null {
   if (messageLength(text) > maximum) return 'length'
   if (!text.trim() && attachments === 0) return 'empty'
+  return null
+}
+
+// The label a refusal's body names, where the server's core sends one beside
+// the message; an older core sends the message alone.
+function refusalLabel(error: unknown): string | undefined {
+  if (!error || typeof error !== 'object') return undefined
+  const { data, response } = error as {
+    data?: unknown
+    response?: { data?: unknown }
+  }
+  for (const body of [data, response?.data]) {
+    if (body && typeof body === 'object') {
+      const label = (body as { label?: unknown }).label
+      if (typeof label === 'string') return label
+    }
+  }
+  return undefined
+}
+
+/**
+ * Whether a send was refused because the message would go unencrypted in a
+ * conversation that was encrypted, which the user may then send unencrypted:
+ * by the label the refusal names, else by its status, 409.
+ */
+export function refusesEncryption(error: unknown): boolean {
+  const label = refusalLabel(error)
+  if (label !== undefined) return label === 'errors.encryption_lost'
+  return extractStatus(error) === 409
+}
+
+/**
+ * Whether a send was refused because everyone else has left the chat: by the
+ * label the refusal names, else by its status, 410.
+ */
+export function refusesAlone(error: unknown): boolean {
+  const label = refusalLabel(error)
+  if (label !== undefined) return label === 'errors.everyone_left'
+  return extractStatus(error) === 410
+}
+
+type EditRefusal = 'empty' | 'unchanged' | 'length'
+
+/**
+ * Why an edit of a message is not saved, or null where it is: an empty text,
+ * the text the message already has, which is no edit, or one over the limit.
+ * The timeline's editor and the thread's both judge by it.
+ */
+export function editRefusal(
+  draft: string,
+  original: string | undefined,
+  maximum: number
+): EditRefusal | null {
+  const text = draft.trim()
+  if (!text) return 'empty'
+  if (text === (original ?? '').trim()) return 'unchanged'
+  if (messageLength(text) > maximum) return 'length'
   return null
 }
 

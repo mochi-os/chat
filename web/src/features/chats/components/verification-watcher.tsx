@@ -10,7 +10,7 @@
 // websocket says one changed. Only while that socket is down is it asked for
 // on a timer.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
@@ -24,10 +24,11 @@ import {
   getErrorMessage,
   toast,
   useQueryWithError,
+  useResyncOnOpen,
 } from '@mochi/web'
 import { Check, Smile, X } from 'lucide-react'
 import { encryptionApi, type VerificationAction } from '@/api/encryption'
-import { USER_KEY } from '@/lib/websocket-manager'
+import { USER_KEY, type ChatWebsocketListener } from '@/lib/websocket-manager'
 import { useWebsocketManager } from '@/hooks/useWebsocketManager'
 import { verificationShown } from '@/features/chats/utils/encryption'
 
@@ -41,37 +42,20 @@ export function VerificationWatcher({ enabled }: { enabled: boolean }) {
   const seen = useRef<Set<string>>(new Set())
   const told = useRef<Set<string>>(new Set())
   const manager = useWebsocketManager()
-  // Whether the user's own socket is open, which tells of each change.
-  const [live, setLive] = useState(false)
-  useEffect(() => {
-    if (!enabled || !manager) return undefined
-    let opened = false
-    let lost = false
-    const unsubscribe = manager.subscribe(USER_KEY, {
-      chatKey: USER_KEY,
-      onMessage: (event) => {
-        if (event.payload.event === 'verification') {
-          void queryClient.invalidateQueries({ queryKey: key })
-        }
-      },
-      onStatusChange: (snapshot) => {
-        const ready = snapshot.status === 'ready'
-        if (ready) {
-          // Open again: what changed while it was down is read once.
-          if (lost) void queryClient.invalidateQueries({ queryKey: key })
-          opened = true
-          lost = false
-        } else if (opened) {
-          lost = true
-        }
-        setLive(ready)
-      },
-    })
-    return () => {
-      unsubscribe()
-      setLive(false)
-    }
-  }, [enabled, manager, queryClient])
+  const heard = useCallback<ChatWebsocketListener>(
+    (event) => {
+      if (event.payload.event === 'verification') {
+        void queryClient.invalidateQueries({ queryKey: key })
+      }
+    },
+    [queryClient]
+  )
+  // Whether the user's own socket is open, which tells of each change; each
+  // opening, the first included, reads the verifications once.
+  const live = useResyncOnOpen(manager, USER_KEY, key, {
+    enabled,
+    onMessage: heard,
+  })
   const { data } = useQueryWithError({
     queryKey: key,
     queryFn: encryptionApi.verifications,

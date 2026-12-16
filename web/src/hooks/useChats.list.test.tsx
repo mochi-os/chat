@@ -122,9 +122,34 @@ describe('useChatListLive', () => {
     status(held, 'ready')
     act(() => vi.advanceTimersByTime(1000))
     expect(listReads()).toBe(0)
+    queryClient.setQueryData(['chats'], { chats: [] })
+    act(() => vi.advanceTimersByTime(1000))
     status(held, 'error')
     status(held, 'ready')
     act(() => vi.advanceTimersByTime(1000))
     expect(listReads()).toBe(1)
+  })
+
+  // A chat that changed between the list's first read and the socket's
+  // first opening is read then, since nothing else would show it while the
+  // timer is off (#269).
+  it('reads a list held from before the first opening', () => {
+    const held = socket()
+    queryClient.setQueryData(['chats'], { chats: [] })
+    mount()
+    status(held, 'ready')
+    act(() => vi.advanceTimersByTime(1000))
+    expect(listReads()).toBe(1)
+  })
+
+  it('leaves a list read since the opening', () => {
+    const held = socket()
+    queryClient.setQueryData(['chats'], { chats: [] })
+    mount()
+    status(held, 'ready')
+    act(() => vi.advanceTimersByTime(100))
+    queryClient.setQueryData(['chats'], { chats: [{ id: 'c1' }] })
+    act(() => vi.advanceTimersByTime(1000))
+    expect(listReads()).toBe(0)
   })
 })

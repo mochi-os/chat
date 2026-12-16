@@ -168,6 +168,21 @@ describe('VerificationWatcher pushed', () => {
     expect(state.verifications).toHaveBeenCalledTimes(2)
   })
 
+  // A verification that began between the first read and the socket's first
+  // opening is read then (#269).
+  it('reads them once as the socket first opens after they were read', async () => {
+    const held = socket('connecting')
+    state.verifications.mockResolvedValue([verification('compare')])
+    show()
+    await screen.findByRole('button', { name: 'They match' })
+    expect(state.verifications).toHaveBeenCalledTimes(1)
+    act(() => {
+      held.changed?.({ chat: 'chat', status: 'ready', retries: 0 })
+    })
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(state.verifications).toHaveBeenCalledTimes(2)
+  })
+
   it('asks on a timer while the socket is down, and once as it opens again', async () => {
     const held = socket('error')
     state.verifications.mockResolvedValue([verification('compare')])

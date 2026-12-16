@@ -4,6 +4,7 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { describe, it, expect } from 'vitest'
 import {
+  editRefusal,
   formatCountBadge,
   heldRoot,
   keptMentions,
@@ -11,6 +12,8 @@ import {
   matrixAddress,
   mentionParts,
   mentionText,
+  refusesAlone,
+  refusesEncryption,
   resolveChatView,
   restoresInto,
   sendRefusal,
@@ -61,6 +64,47 @@ describe('sendRefusal', () => {
     expect(sendRefusal('', 1, 10)).toBeNull()
     expect(sendRefusal('hello', 0, 10)).toBeNull()
     expect(sendRefusal('a'.repeat(10), 0, 10)).toBeNull()
+  })
+})
+
+// The send's two refusals, told apart by the label the refusal names where
+// the server's core sends one, else by status (#267). The unsent row and the
+// composer read them through these.
+describe('refusesEncryption and refusesAlone', () => {
+  const refused = (status: number, label?: string, where: 'response' | 'data' = 'response') =>
+    where === 'data'
+      ? { status, data: label ? { error: 'x', label } : {} }
+      : { response: { status, data: label ? { error: 'x', label } : {} } }
+
+  it('reads the label first, from either shape of error', () => {
+    expect(refusesEncryption(refused(409, 'errors.encryption_lost'))).toBe(true)
+    expect(refusesEncryption(refused(409, 'errors.encryption_lost', 'data'))).toBe(true)
+    expect(refusesEncryption(refused(409, 'errors.everyone_left'))).toBe(false)
+    expect(refusesAlone(refused(409, 'errors.everyone_left'))).toBe(true)
+    expect(refusesAlone(refused(410, 'errors.everyone_left', 'data'))).toBe(true)
+    expect(refusesAlone(refused(410, 'errors.encryption_lost'))).toBe(false)
+  })
+
+  it('falls back to the status where no label is named', () => {
+    expect(refusesEncryption(refused(409))).toBe(true)
+    expect(refusesEncryption(refused(410))).toBe(false)
+    expect(refusesAlone(refused(410))).toBe(true)
+    expect(refusesAlone(refused(409))).toBe(false)
+    expect(refusesEncryption(null)).toBe(false)
+    expect(refusesAlone(new Error('offline'))).toBe(false)
+  })
+})
+
+describe('editRefusal', () => {
+  it('refuses an empty text, the one held, and one over the maximum', () => {
+    expect(editRefusal('  ', 'held', 10)).toBe('empty')
+    expect(editRefusal(' held ', 'held', 10)).toBe('unchanged')
+    expect(editRefusal('a'.repeat(11), 'held', 10)).toBe('length')
+  })
+
+  it('takes a changed text within the maximum', () => {
+    expect(editRefusal('changed', 'held', 10)).toBeNull()
+    expect(editRefusal('changed', undefined, 10)).toBeNull()
   })
 })
 
