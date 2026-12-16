@@ -2151,6 +2151,199 @@ def plain_closer(c, start, marker, memo):
 		j += 1
 	return -1
 
+# --- HTML ---
+#
+# Matrix shows formatting from HTML sent beside the plain text (its
+# formatted_body), so a formatted message goes there as both. The HTML is
+# written from the same reading text_plain takes, by the rules text-format.ts
+# reads with, so Element shows what the web shows: only http, https and
+# mailto links, and every character of text escaped.
+
+# What a character of text is written as in HTML.
+MARKUP_ESCAPES = {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "\n": "<br>"}
+
+def text_html(text):
+	"""A formatted message's text as HTML: **x** and __x__ in <strong>, *x*
+	and _x_ in <em>, ~~x~~ in <del>, inline code in <code>, a code block in
+	<pre><code>, a quote in <blockquote>, a list in <ul> or <ol>, [text](url)
+	as a link, and a line break as <br>. An @[Name] mention stays as written,
+	as text_plain leaves it."""
+	lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+	return "".join(markup_blocks(lines, 0))
+
+def text_markup(text, breaks=True):
+	"""Plain text as HTML with no formatting: escaped, its line breaks <br>
+	unless breaks is False, as in a code block."""
+	if not breaks:
+		return "".join([char if char == "\n" else MARKUP_ESCAPES.get(char, char) for char in text.codepoints()])
+	return "".join([MARKUP_ESCAPES.get(char, char) for char in text.codepoints()])
+
+def text_escape(text):
+	"""Plain text as the formatted Markdown it reads as: a backslash before
+	each character that would format, as the composer's plainToMarkdown
+	escapes inline."""
+	return "".join([("\\" + char) if char in MARKUP_MARKERS else char for char in text.codepoints()])
+
+# The characters text_escape puts a backslash before.
+MARKUP_MARKERS = "\\`*_~[]"
+
+def message_html(body, formatted):
+	"""The HTML a message goes to Matrix with, or empty: only where the web
+	composer formatted it and the formatting shows something the plain text
+	does not."""
+	if not formatted or not body:
+		return ""
+	html = text_html(body)
+	if html == text_markup(text_plain(body)):
+		return ""
+	return html
+
+def markup_paragraph(paragraph, depth):
+	"""A paragraph's lines as HTML, the blank lines at either end dropped as
+	text-format.ts drops them."""
+	start = 0
+	end = len(paragraph)
+	for _ in range(len(paragraph)):
+		if start < end and not paragraph[start].strip():
+			start += 1
+	for _ in range(len(paragraph)):
+		if end > start and not paragraph[end - 1].strip():
+			end -= 1
+	if start >= end:
+		return ""
+	return markup_spans(list("\n".join(paragraph[start:end]).codepoints()), depth)
+
+def markup_ordered(item):
+	"""Whether a list line, as plain_item reads it, is numbered, and its
+	number."""
+	marker = item[0].strip()
+	if marker[:1] in ("-", "*", "+"):
+		return (False, 0)
+	digits = marker[:len(marker) - 1].lstrip("0")
+	return (True, int(digits) if digits else 0)
+
+def markup_blocks(lines, depth):
+	"""Lines as HTML blocks, read as plain_blocks reads them, consecutive list
+	lines of one kind making one list."""
+	out = []
+	paragraph = []
+	i = 0
+	for _ in range(len(lines) + 1):
+		if i >= len(lines):
+			break
+		line = lines[i]
+
+		if plain_fence_open(line):
+			close = -1
+			for j in range(i + 1, len(lines)):
+				if plain_fence_close(lines[j]):
+					close = j
+					break
+			if close >= 0:
+				out.append(markup_paragraph(paragraph, depth))
+				paragraph = []
+				out.append("<pre><code>" + text_markup("\n".join(lines[i + 1:close]), False) + "</code></pre>")
+				i = close + 1
+				continue
+
+		if depth < PLAIN_DEPTH and plain_quote(line) != None:
+			out.append(markup_paragraph(paragraph, depth))
+			paragraph = []
+			quoted = []
+			for j in range(i, len(lines)):
+				inner = plain_quote(lines[j])
+				if inner == None:
+					break
+				quoted.append(inner)
+			i += len(quoted)
+			out.append("<blockquote>" + "".join(markup_blocks(quoted, depth + 1)) + "</blockquote>")
+			continue
+
+		item = plain_item(line)
+		if item:
+			out.append(markup_paragraph(paragraph, depth))
+			paragraph = []
+			ordered = markup_ordered(item)
+			items = []
+			for j in range(i, len(lines)):
+				following = plain_item(lines[j])
+				if not following or markup_ordered(following)[0] != ordered[0]:
+					break
+				items.append("<li>" + markup_spans(list(following[1].codepoints()), depth) + "</li>")
+			i += len(items)
+			if not ordered[0]:
+				out.append("<ul>" + "".join(items) + "</ul>")
+			elif ordered[1] != 1:
+				out.append("<ol start=\"" + str(ordered[1]) + "\">" + "".join(items) + "</ol>")
+			else:
+				out.append("<ol>" + "".join(items) + "</ol>")
+			continue
+
+		paragraph.append(line)
+		i += 1
+	out.append(markup_paragraph(paragraph, depth))
+	return out
+
+def markup_spans(c, depth):
+	"""text-format.ts's parseInline, as plain_spans reads it, written as
+	HTML."""
+	out = []
+	memo = {"code": {}, "mention": {}, "brackets": None, "ticks": None, "unclosed": {}}
+	n = len(c)
+	i = 0
+	for _ in range(n + 1):
+		if i >= n:
+			break
+		char = c[i]
+
+		if char == "\\" and i + 1 < n and c[i + 1] in PLAIN_ESCAPABLE:
+			out.append(MARKUP_ESCAPES.get(c[i + 1], c[i + 1]))
+			i += 2
+			continue
+
+		if char == "`":
+			span = plain_code(c, i, memo)
+			if span:
+				out.append("<code>" + text_markup(span[0]) + "</code>")
+				i = span[1]
+			else:
+				run = plain_run(c, i, "`")
+				out.append("".join(c[i:i + run]))
+				i += run
+			continue
+
+		if char == "@":
+			end = plain_mention(c, i, memo)
+			if end > 0:
+				out.append(text_markup("".join(c[i:end])))
+				i = end
+				continue
+
+		if char == "[":
+			link = plain_link(c, i, memo)
+			if link:
+				label = markup_spans(link[0], depth + 1) if depth < PLAIN_DEPTH else text_markup("".join(link[0]))
+				out.append("<a href=\"" + text_markup(link[1]) + "\">" + label + "</a>")
+				i = link[2]
+				continue
+
+		if depth < PLAIN_DEPTH and char in ("*", "_", "~"):
+			match = plain_emphasis(c, i, memo)
+			if match:
+				if char == "~":
+					tag = "del"
+				elif match[2] - match[1] == 2:
+					tag = "strong"
+				else:
+					tag = "em"
+				out.append("<" + tag + ">" + markup_spans(c[match[0]:match[1]], depth + 1) + "</" + tag + ">")
+				i = match[2]
+				continue
+
+		out.append(MARKUP_ESCAPES.get(char, char))
+		i += 1
+	return "".join(out)
+
 def message_notice(author, body, files, mention=False, sealed=False, formatted=False):
 	"""The body of a message's notification: who wrote and what, where it has
 	text; who sent how many files, where it has files alone; and where it came
@@ -4434,8 +4627,8 @@ def remote_note(chat, account, message):
 	the conversation's other members and mentioning them, in reply to the
 	conversation's record before it; a ChatMessage where the conversation came
 	as one, as Lemmy's private messages do. None with no one to address.
-	Formatted text goes as plain text (message_outward), as to every other
-	network."""
+	Formatted text goes as plain text (message_outward), as to every network
+	but Matrix."""
 	body = message_outward(message.get("body", ""), message.get("formatted"))
 	people = [m["member"] for m in mochi.db.rows("select member from members where chat=?", chat["id"]) or [] if remote_ok(m["member"]) and m["member"] != account["url"]]
 	# An object addressed to no one is public, so with no one left to write
@@ -5454,6 +5647,23 @@ def linked_warning(event):
 	warning = str(event.get("warning", "") or "")
 	return warning if warning in WARNINGS else ""
 
+def linked_markdown(account, event):
+	"""A Matrix message's formatted text, as core read its HTML into chat's
+	Markdown (markdown), or empty: nothing on another network, and nothing
+	from a core that does not send it, so the plain text is kept."""
+	if account["network"] != "matrix":
+		return ""
+	return event_markdown(event)
+
+def event_markdown(event):
+	"""An event's Markdown (markdown), cut to the longest a message may be,
+	or empty where it has none or none that is text."""
+	markdown = event.get("markdown")
+	if type(markdown) != "string" or not markdown:
+		return ""
+	markdown = message_cut(markdown)
+	return markdown if mochi.text.valid(markdown, "text") else ""
+
 def linked_received(account, identity, event):
 	"""A message: kept in its conversation, which is made where it is new, and
 	the user told; one the user sent from elsewhere is theirs."""
@@ -5514,14 +5724,20 @@ def linked_received(account, identity, event):
 	now = mochi.time.now()
 	if type(created) != "int" or created > now + 86400 or created < now - 31536000 * 20:
 		created = now
-	# What this account sent from here, coming back before its id was kept.
+	# What this account sent from here, coming back before its id was kept:
+	# as written, or as the plain text a formatted message went as.
 	if own and body:
-		echo = mochi.db.row("select id from messages where chat=? and member=? and remote='' and body=? and created>=? order by created desc limit 1", chat["id"], me, body, now - 600)
+		echo = None
+		for sent in mochi.db.rows("select id, body, formatted from messages where chat=? and member=? and remote='' and created>=? order by created desc limit 20", chat["id"], me, now - 600) or []:
+			if sent["body"] == body or (sent["formatted"] and message_outward(sent["body"], True) == body):
+				echo = sent
+				break
 		if echo:
 			mochi.db.execute("update messages set remote=? where id=?", remote, echo["id"])
 			return
 	id = mochi.uid()
 	files = [f for f in listed(event.get("files")) if type(f) == "dict"][:FILES_MAXIMUM]
+	plain = body
 	body = linked_fetched(account, chat, id, remote, files, body)
 	if not body and not files and not encrypted:
 		return
@@ -5535,7 +5751,14 @@ def linked_received(account, identity, event):
 	payload = str(event.get("payload", "") or "") if encrypted and network == "xmpp" else ""
 	if len(payload) > PAYLOAD_MAXIMUM:
 		payload = ""
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, remote, encrypted, thread, payload, warning, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, name, body, created, reply["id"] if reply else None, remote, sealed, thread, payload, linked_warning(event), message_arrival(chat["id"]))
+	# Formatted on Matrix: kept as the Markdown core read its HTML as, with
+	# the address of any file the fetch could not keep after it, as text.
+	markdown = linked_markdown(account, event)
+	if markdown:
+		added = body[len(plain):].strip() if body.startswith(plain) else ""
+		body = message_cut((markdown + "\n" + text_escape(added)).strip()) if added else markdown
+	formatted = 1 if markdown else 0
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, remote, encrypted, thread, payload, warning, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, name, body, created, reply["id"] if reply else None, remote, sealed, thread, payload, linked_warning(event), message_arrival(chat["id"]), formatted)
 	if network == "xmpp":
 		for f in files:
 			link = str(f.get("url", "") or "")
@@ -5556,7 +5779,7 @@ def linked_received(account, identity, event):
 	if not own and sealed != 2:
 		# A message whose keys have not yet come has no text to show.
 		kept = len(attachment_list("chat/" + chat["id"] + "/" + id, chat["id"]) or [])
-		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, kept, sealed=not body and not files), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
+		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, kept, sealed=not body and not files, formatted=formatted), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
 
 def linked_fetched(account, chat, id, remote, files, body):
 	"""The files a message came with, fetched through the account and kept as
@@ -5591,10 +5814,16 @@ def linked_decrypted(account, identity, event):
 	if body and not mochi.text.valid(body, "text"):
 		return
 	files = [f for f in listed(event.get("files")) if type(f) == "dict"][:FILES_MAXIMUM]
+	plain = body
 	body = linked_fetched(account, chat, message["id"], message["remote"], files, body)
 	if not body and not files:
 		return
-	mochi.db.execute("update messages set body=?, warning=? where id=?", body, linked_warning(event), message["id"])
+	# Formatted, as linked_received keeps it.
+	markdown = linked_markdown(account, event)
+	if markdown:
+		added = body[len(plain):].strip() if body.startswith(plain) else ""
+		body = message_cut((markdown + "\n" + text_escape(added)).strip()) if added else markdown
+	mochi.db.execute("update messages set body=?, warning=?, formatted=? where id=?", body, linked_warning(event), 1 if markdown else 0, message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
@@ -5632,12 +5861,19 @@ def linked_edited(account, identity, event):
 	# taking it would lose the formatting kept here.
 	if message.get("formatted") and body == message_outward(message["body"], True):
 		return
-	if not body or not mochi.text.valid(body, "text") or body == message["body"]:
+	if not body or not mochi.text.valid(body, "text"):
+		return
+	# A version written on another network is that network's plain text, or
+	# on Matrix its formatted text where it came with HTML.
+	markdown = linked_markdown(account, event)
+	formatted = 1 if markdown else 0
+	if markdown:
+		body = markdown
+	if body == message["body"] and formatted == (1 if message.get("formatted") else 0):
 		return
 	# The warning is the new version's: the text shown is the one it came
 	# with.
-	# A version written on another network is that network's plain text.
-	mochi.db.execute("update messages set body=?, edited=?, warning=?, formatted=0 where id=?", body, edit_time(message["edited"]), linked_warning(event), message["id"])
+	mochi.db.execute("update messages set body=?, edited=?, warning=?, formatted=? where id=?", body, edit_time(message["edited"]), linked_warning(event), formatted, message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
@@ -5888,6 +6124,7 @@ def linked_send(chat, account, message, attachments, unsent=None, unencrypted=Fa
 	sent = ""
 	if message["body"]:
 		object = {"conversation": target, "content": message_outward(message["body"], message.get("formatted"))}
+		linked_html(object, account, message)
 		reply = linked_reference(chat, account, message.get("reply"))
 		if reply:
 			object["reply"] = reply
@@ -6129,7 +6366,17 @@ def linked_edit(chat, account, message):
 		return
 	target = linked_target(chat)
 	if target:
-		mochi.account.object.update(account["id"], message["remote"], {"conversation": target, "content": message_outward(message["body"], message.get("formatted"))})
+		object = {"conversation": target, "content": message_outward(message["body"], message.get("formatted"))}
+		linked_html(object, account, message)
+		mochi.account.object.update(account["id"], message["remote"], object)
+
+def linked_html(object, account, message):
+	"""A formatted message's HTML added to what goes to Matrix (message_html),
+	which shows it; XMPP takes the plain text alone."""
+	if account["network"] == "matrix":
+		html = message_html(message["body"], message.get("formatted"))
+		if html:
+			object["html"] = html
 
 def linked_delete(chat, account, message_id, remote):
 	"""A message the user sent withdrawn from its network, with its files: in
@@ -6335,13 +6582,12 @@ def bridge_bytes(attachment):
 
 def bridge_forward(chat, message_id, member, body, reply, thread, attachments):
 	"""A Mochi member's message, passed to the relayed room as their stand-in:
-	its text, as plain text where it was formatted (message_outward), then
-	each file, the first kept as its id there and the rest as its further
-	ids."""
+	its text, as bridge_text writes it, then each file, the first kept as its
+	id there and the rest as its further ids."""
 	room = chat["relay"]
 	sent = ""
 	if body:
-		object = {"content": message_outward(body, message_formatted(message_id))}
+		object = bridge_text(chat, body, message_formatted(message_id))
 		if bridge_reference(chat, reply):
 			object["reply"] = bridge_reference(chat, reply)
 		if bridge_remote(chat["id"], thread):
@@ -6362,11 +6608,21 @@ def bridge_forward(chat, message_id, member, body, reply, thread, attachments):
 		mochi.db.execute("update messages set remote=? where id=?", sent, message_id)
 
 def bridge_edit(chat, message_id, member, body):
-	"""A Mochi member's edit, passed to the relayed room, as plain text where
-	it is formatted."""
+	"""A Mochi member's edit, passed to the relayed room as bridge_text
+	writes it."""
 	remote = bridge_remote(chat["id"], message_id)
 	if remote:
-		mochi.bridge.update(chat["relay"], member, remote, {"content": message_outward(body, message_formatted(message_id))})
+		mochi.bridge.update(chat["relay"], member, remote, bridge_text(chat, body, message_formatted(message_id)))
+
+def bridge_text(chat, body, formatted):
+	"""A message's text as the relayed room takes it: plain, and on Matrix with
+	its HTML where it is formatted (message_html)."""
+	object = {"content": message_outward(body, formatted)}
+	if bridge_network(chat["relay"]) == "matrix":
+		html = message_html(body, formatted)
+		if html:
+			object["html"] = html
+	return object
 
 def bridge_delete(chat, message_id, member, remote):
 	"""A Mochi member's withdrawn message, withdrawn in the relayed room with
@@ -6476,10 +6732,15 @@ def bridge_received(chat, identity, event):
 			attachment_create(object, text_cut(str(f.get("name", "") or "file"), 200), fetched["data"], content_type=str(fetched.get("type", "") or f.get("type", "") or "").split(";")[0])
 	if not body and not attachment_list(object, chat["id"]):
 		return
+	# Formatted on Matrix: kept as the Markdown core read its HTML as.
+	markdown = event_markdown(event) if body else ""
+	formatted = 1 if markdown else 0
+	if markdown:
+		body = markdown
 	reply = linked_local(chat["id"], str(event.get("reply", "") or ""))
 	root = linked_local(chat["id"], str(event.get("thread", "") or ""))
 	thread = root["id"] if root and not root["thread"] else ""
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, remote, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], sender, name, body, created, reply["id"] if reply else None, remote, thread, message_arrival(chat["id"]))
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, remote, thread, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], sender, name, body, created, reply["id"] if reply else None, remote, thread, message_arrival(chat["id"]), formatted)
 	# On XMPP the id the room gave it, which reactions and withdrawals name.
 	archive = str(event.get("archive", "") or "")[:REMOTE_MAXIMUM]
 	if archive and archive != remote:
@@ -6489,6 +6750,8 @@ def bridge_received(chat, identity, event):
 	chat_fire("messages", "insert", id)
 	attachments = attachment_list(object, chat["id"]) or []
 	data = {"chat": chat["id"], "message": id, "member": sender, "created": created, "body": body}
+	if formatted:
+		data["formatted"] = 1
 	if reply:
 		data["reply"] = reply["id"]
 	if thread:
@@ -6497,7 +6760,7 @@ def bridge_received(chat, identity, event):
 		data["attachments"] = [{"id": attachment["id"], "name": attachment["name"], "size": attachment["size"], "content_type": attachment.get("type", ""), "rank": attachment.get("rank", 0), "created": attachment.get("created", created), "caption": attachment.get("caption", ""), "description": attachment.get("description", "")} for attachment in attachments]
 	broadcast_chat(chat["id"], me, bridge_peers(chat, me), "bridge/message", data)
 	if chat.get("kind") != "bridge":
-		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, len(attachments)), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
+		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, len(attachments), formatted=formatted), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
 
 def bridge_message(chat, remote):
 	"""A message of a relayed group by its id in the room, its own or the one
@@ -6510,15 +6773,25 @@ def bridge_edited(chat, identity, event):
 	sender = str(event.get("from", "") or "")
 	message = bridge_message(chat, event.get("id"))
 	body = message_cut(str(event.get("body", "") or ""))
-	if not message or message["member"] != sender or not body or not mochi.text.valid(body, "text") or body == message["body"]:
+	if not message or message["member"] != sender or not body or not mochi.text.valid(body, "text"):
+		return
+	# Plain text, or on Matrix its formatted text where it came with HTML.
+	markdown = event_markdown(event)
+	formatted = 1 if markdown else 0
+	if markdown:
+		body = markdown
+	if body == message["body"] and formatted == (1 if message.get("formatted") else 0):
 		return
 	if mochi.db.exists("select 1 from deletions where message=?", message["id"]):
 		return
 	now = edit_time(message["edited"])
-	mochi.db.execute("update messages set body=?, edited=?, formatted=0 where id=?", body, now, message["id"])
+	mochi.db.execute("update messages set body=?, edited=?, formatted=? where id=?", body, now, formatted, message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
-	broadcast_chat(chat["id"], identity["id"], bridge_peers(chat, identity["id"]), "bridge/edit", {"chat": chat["id"], "message": message["id"], "member": sender, "body": body, "edited": now})
+	change = {"chat": chat["id"], "message": message["id"], "member": sender, "body": body, "edited": now}
+	if formatted:
+		change["formatted"] = 1
+	broadcast_chat(chat["id"], identity["id"], bridge_peers(chat, identity["id"]), "bridge/edit", change)
 
 def bridge_withdrawn(chat, identity, event):
 	"""A person from Matrix withdrawing a message or a reaction, passed on."""
@@ -6693,7 +6966,10 @@ def event_bridge_message(e):
 	# Held to a root of this chat, as a member's own message is (thread_held).
 	thread = thread_held(chat["id"], content_text(e, "thread", ""), id)
 	name = mochi.db.row("select name from members where chat=? and member=?", chat["id"], member)["name"]
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, name, body, created, reply or None, thread, message_arrival(chat["id"]))
+	# Formatted where the relaying member's chat kept it so; absent from an
+	# older one, which sends the plain text.
+	formatted = 1 if content_number(e, "formatted", 0) == 1 else 0
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, thread, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], member, name, body, created, reply or None, thread, message_arrival(chat["id"]), formatted)
 	thread_orphans(chat["id"], id, thread)
 	if created > (chat.get("updated") or 0):
 		mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
@@ -6702,7 +6978,7 @@ def event_bridge_message(e):
 		attachment_store(attachments, e.header("from"), "chat/" + chat["id"] + "/" + id)  # attachment-ok: bridge_member_ok holds the sender to the member it relays, and the message is new
 	chat_fire("messages", "insert", id)
 	files = len(attachment_list("chat/" + chat["id"] + "/" + id, chat["id"]) or [])
-	notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, files), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
+	notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, files, formatted=formatted), "/chat/" + chat["id"], chat["name"], event_id="message:" + id)
 
 def event_bridge_edit(e):
 	"""A person from Matrix's edit, from the member who relays them."""
@@ -6717,7 +6993,8 @@ def event_bridge_edit(e):
 		return
 	if mochi.db.exists("select 1 from deletions where message=?", message["id"]):
 		return
-	mochi.db.execute("update messages set body=?, edited=?, formatted=0 where id=?", body, edited, message["id"])
+	formatted = 1 if content_number(e, "formatted", 0) == 1 else 0
+	mochi.db.execute("update messages set body=?, edited=?, formatted=? where id=?", body, edited, formatted, message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
