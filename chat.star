@@ -1735,6 +1735,23 @@ def plain_fence_close(line):
 	indent = plain_indent(line)
 	return indent >= 0 and line[indent:].startswith("```") and not line[indent + 3:].strip()
 
+def fence_next(lines, i, closes, memo, name):
+	"""The first line after line i that closes a code block, as closes tells
+	one, or -1. What is found is kept in memo under name, and the lines are
+	read on only past it, so asking for each line in turn reads them once
+	between them: a message of thousands of lines that each open a block none
+	closes otherwise took seconds."""
+	found = memo.get(name, 0)
+	if found < 0 or found > i:
+		return found
+	found = -1
+	for j in range(i + 1, len(lines)):
+		if closes(lines[j]):
+			found = j
+			break
+	memo[name] = found
+	return found
+
 def plain_quote(line):
 	"""A quote line's text after its "> ", or None where the line is not one:
 	a ">" followed by text with no space, such as >_<, is text."""
@@ -1777,6 +1794,7 @@ def plain_blocks(lines, depth, styled=False):
 	inline = styled_inline if styled else plain_inline
 	out = []
 	paragraph = []
+	fences = {}
 	i = 0
 	for _ in range(len(lines) + 1):
 		if i >= len(lines):
@@ -1786,11 +1804,7 @@ def plain_blocks(lines, depth, styled=False):
 		# A fence that closes: the lines between are the code, as written. One
 		# that does not close is text.
 		if plain_fence_open(line):
-			close = -1
-			for j in range(i + 1, len(lines)):
-				if plain_fence_close(lines[j]):
-					close = j
-					break
+			close = fence_next(lines, i, plain_fence_close, fences, "plain")
 			if close >= 0:
 				if paragraph:
 					out.append(inline("\n".join(paragraph), depth))
@@ -2245,6 +2259,7 @@ def markup_blocks(lines, depth):
 	lines of one kind making one list."""
 	out = []
 	paragraph = []
+	fences = {}
 	i = 0
 	for _ in range(len(lines) + 1):
 		if i >= len(lines):
@@ -2252,11 +2267,7 @@ def markup_blocks(lines, depth):
 		line = lines[i]
 
 		if plain_fence_open(line):
-			close = -1
-			for j in range(i + 1, len(lines)):
-				if plain_fence_close(lines[j]):
-					close = j
-					break
+			close = fence_next(lines, i, plain_fence_close, fences, "plain")
 			if close >= 0:
 				out.append(markup_paragraph(paragraph, depth))
 				paragraph = []
@@ -2547,30 +2558,34 @@ def styling_markdown(text):
 	lines = styling_blocks(text.replace("\r\n", "\n").replace("\r", "\n").split("\n"), 0, found)
 	return "\n".join(lines) if found else ""
 
-def styling_code(lines, i):
+def styling_fence_close(line):
+	return line.rstrip() == "```"
+
+def styling_code(lines, i, fences):
 	"""The code block a ``` line at i opens, as (its lines, where what follows
 	begins), or None where it holds nothing or chat's Markdown cannot hold it.
 	It runs to a line of ``` alone or to the end. What follows the ``` on its
-	line is dropped only where it reads as the name of a language."""
+	line is dropped only where it reads as the name of a language. fences
+	keeps where the blocks close, between the lines asked about
+	(fence_next)."""
 	after = lines[i][3:]
 	if len(after) > 3 and after.endswith("```") and "`" not in after[:-3]:
 		code = [after[:-3]]
 		next = i + 1
 	else:
-		close = -1
-		for j in range(i + 1, len(lines)):
-			if lines[j].rstrip() == "```":
-				close = j
-				break
+		close = fence_next(lines, i, styling_fence_close, fences, "styling")
+		# A line inside that would close the block in chat's Markdown: looked
+		# for before the lines are taken, which are many.
+		if fence_next(lines, i, plain_fence_close, fences, "plain") != close:
+			return None
 		code = lines[i + 1:close] if close >= 0 else lines[i + 1:]
 		next = close + 1 if close >= 0 else len(lines)
 		if after.strip() and (close < 0 or not code or "`" in after or len(after.split()) > 1):
+			if plain_fence_close(after):
+				return None
 			code = [after] + code
 	if not "".join(code).strip():
 		return None
-	for line in code:
-		if plain_fence_close(line):
-			return None
 	return (code, next)
 
 def styling_quoted(line):
@@ -2592,13 +2607,14 @@ def styling_blocks(lines, depth, found):
 	"""Lines of XMPP's styling as lines of chat's Markdown, adding to found
 	where any is styled."""
 	out = []
+	fences = {}
 	i = 0
 	for _ in range(len(lines)):
 		if i >= len(lines):
 			break
 		line = lines[i]
 		if line.startswith("```"):
-			block = styling_code(lines, i)
+			block = styling_code(lines, i, fences)
 			if block:
 				found.append(True)
 				out += ["```"] + block[0] + ["```"]
@@ -5980,12 +5996,15 @@ def network_markdown(network, event, body):
 	return markdown if message_cut(markdown) == markdown else ""
 
 def event_markdown(event):
-	"""An event's Markdown (markdown), cut to the longest a message may be,
-	or empty where it has none or none that is text."""
+	"""An event's Markdown (markdown), or empty where it has none, none that
+	is text, or more than a message may hold, so the plain text is kept: cut,
+	it could lose its end, each escaped character being one more than the
+	plain text has, and the end of a span or a code block with it."""
 	markdown = event.get("markdown")
 	if type(markdown) != "string" or not markdown:
 		return ""
-	markdown = message_cut(markdown)
+	if message_long(markdown):
+		return ""
 	return markdown if mochi.text.valid(markdown, "text") else ""
 
 def linked_received(account, identity, event):
