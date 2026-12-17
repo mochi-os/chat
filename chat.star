@@ -158,8 +158,11 @@ HISTORY_PATIENCE = 86400
 # development server (mochi.development.value), so a flow can fetch a lost
 # span in small steps without rewriting this file: "history/sequences",
 # "history/share", "history/pause", "history/hold", "history/requests",
-# "history/wait" and "history/patience" (HISTORY_*), and "history/delay", how
-# long after a gap is heard its scheduled run comes (at once). default
+# "history/wait" and "history/patience" (HISTORY_*), "history/delay", how
+# long after a gap is heard its scheduled run comes (at once), and
+# "quote/sender", "quote/queued" and "quote/batch" (QUOTE_SENDER,
+# QUOTE_QUEUED, QUOTE_BATCH) and "quote/delay", how long after a quote is
+# queued its run comes (at once). default
 # everywhere else, and on a core from before it.
 def development(name, default):
 	return mochi.development.value(name, default) if hasattr(mochi, "development") else default
@@ -483,6 +486,11 @@ def history_events(chat, origin, events, members):
 		if type(kind) != "string" or kind not in SENT_ROSTER:
 			whole = False
 			continue
+		# Read again each pass, as each live event reads them: a removal of
+		# the user earlier in the answer leaves the chat read-only, and a
+		# removal of the member answering leaves them nothing to speak for.
+		if not chat_active(mochi.db.row("select status from chats where id=?", chat["id"])):
+			return False
 		if not mochi.db.exists("select 1 from members where chat=? and member=?", chat["id"], origin):
 			return False
 		if kind == "leave":
@@ -569,7 +577,7 @@ def history_message(chat, origin, speakers, m):
 	# event_message makes it, never the member's word, and read later as there.
 	thread = thread_held(chat["id"], m.get("thread"), id)
 	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ? )", id, chat["id"], member, row["name"], body, created, reply, edited, thread, message_arrival(chat["id"]))
-	quote_schedule(id, body)
+	quote_schedule(chat["id"], member, id, body)
 	thread_orphans(chat["id"], id, thread)
 	if created > (chat.get("updated") or 0):
 		mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
@@ -931,23 +939,78 @@ def message_quote(body):
 		return None
 	return quote_clean(mochi.url.quote(link))
 
-def quote_schedule(id, body):
-	"""Have a scheduled run read the quote of a message just received, where
-	its text holds a link: a received message is kept on the worker every
-	event of the user's chats arrives on, one at a time, and a host slow to
-	answer would hold every other one behind it (schedule_quote)."""
-	if quote_link(body):
-		mochi.schedule.after("schedule_quote", {"message": id}, 0)
+# The quotes of received messages are read by one scheduled run at a time
+# for the user (schedule_quote), from a queue: at most QUOTE_BATCH a run, and
+# none begun once QUOTE_BUDGET seconds have gone, each read taking up to ten
+# seconds. What is left is read by a run QUOTE_PAUSE seconds on, behind
+# whatever else came due on the server meanwhile, and a run that never
+# finishes is followed by one QUOTE_HOLD seconds after it began. At most
+# QUOTE_SENDER messages of each member of a chat wait, and QUOTE_QUEUED in
+# all, so a member sending links without end grows neither the queue nor the
+# server's schedule: past a member's bound their oldest goes unquoted, and
+# past the whole queue's the oldest of the member holding the most rows, in
+# whatever chats, so one member, or one in many chats, filling the queue
+# evicts only their own. A run takes the members in turn (quote_read), so
+# one member's links to a host that hangs delay no other member's quotes
+# behind every one of theirs.
+QUOTE_BATCH = 20
+QUOTE_BUDGET = 30
+QUOTE_PAUSE = 10
+QUOTE_HOLD = 300
+QUOTE_SENDER = 20
+QUOTE_QUEUED = 500
+
+def quote_schedule(chat, member, id, body):
+	"""Queue a message just received for a scheduled run to read its quote,
+	where its text holds a link: a received message is kept on the worker
+	every event of the user's chats arrives on, one at a time, and a host
+	slow to answer would hold every other one behind it (schedule_quote)."""
+	if not quote_link(body):
+		return
+	mochi.db.execute("insert or ignore into quotes ( message, chat, member, created ) values ( ?, ?, ?, ? )", id, chat, member, mochi.time.now())
+	mochi.db.execute("delete from quotes where chat=? and member=? and message not in ( select message from quotes where chat=? and member=? order by created desc, rowid desc limit ? )", chat, member, chat, member, development("quote/sender", QUOTE_SENDER))
+	counted = mochi.db.row("select count(*) as queued from quotes")
+	for _ in range(counted["queued"] - development("quote/queued", QUOTE_QUEUED) if counted else 0):
+		mochi.db.execute("delete from quotes where message=( select message from quotes where member=( select member from quotes group by member order by count(*) desc, min(created) limit 1 ) order by created, rowid limit 1 )")
+	quote_run(development("quote/delay", 0))
+
+def quote_run(delay):
+	"""Have the scheduled run read the queued quotes in delay seconds, unless
+	one is waiting already: one run at a time reads them all."""
+	for scheduled in mochi.schedule.list():
+		if scheduled.event == "schedule_quote":
+			return
+	mochi.schedule.after("schedule_quote", {}, delay)
 
 def schedule_quote(e):
+	"""Read the queued quotes (quote_read). A run due QUOTE_HOLD seconds on
+	is held while this one lasts: a message queued meanwhile starts no second
+	run beside it, and a run cut short is taken up again. What is queued once
+	it is over is read by the next."""
+	if e.source != "schedule":
+		return
+	hold = mochi.schedule.after("schedule_quote", {}, QUOTE_HOLD)
+	quote_read()
+	hold.cancel()
+	if mochi.db.exists("select 1 from quotes"):
+		quote_run(QUOTE_PAUSE)
+
+def quote_read():
+	"""Read the queued quotes until QUOTE_BATCH are read or QUOTE_BUDGET
+	seconds have gone, the members in turn: each member's oldest, then each
+	one's next, the oldest first within a turn. Each leaves the queue as it
+	is taken, so a host that never answers is asked once."""
+	started = mochi.time.now()
+	for row in mochi.db.rows("select message from ( select message, created, rowid as position, row_number() over ( partition by member order by created, rowid ) as turn from quotes ) order by turn, created, position limit ?", development("quote/batch", QUOTE_BATCH)) or []:
+		if mochi.time.now() - started >= QUOTE_BUDGET:
+			return
+		if mochi.db.execute("delete from quotes where message=?", row["message"]):
+			quote_message(row["message"])
+
+def quote_message(id):
 	"""Read the quote of a received message at its first link, keep it with
 	the message and show it to the open pages; nothing where the message has
 	gone, has been deleted or has a quote already."""
-	if e.source != "schedule":
-		return
-	id = e.data.get("message") if type(e.data) == "dict" else None
-	if type(id) != "string" or not mochi.text.valid(id, "id"):
-		return
 	message = mochi.db.row("select body, quote from messages where id=?", id)
 	if not message or message["quote"] or mochi.db.exists("select 1 from deletions where message=?", id):
 		return
@@ -1115,6 +1178,7 @@ def database_create():
 	chat_schema_events()
 	chat_schema_starter()
 	chat_schema_retry()
+	chat_schema_quotes()
 
 def database_upgrade(version):
 	if version == 2:
@@ -1211,6 +1275,10 @@ def database_upgrade(version):
 		# A lost span whose member cannot be reached waits and is asked
 		# again, rather than being kept as a gap on the first failure.
 		chat_schema_retry()
+	if version == 27:
+		# The received messages whose quotes are still to be read, which one
+		# scheduled run at a time reads rather than a run for each message.
+		chat_schema_quotes()
 	if version == 5 or version == 6 or version == 7:
 		# Attachments move into this database, owned by the shared library: create the
 		# table and copy rows out of core's store (bridge or export file). Versions 6
@@ -1326,30 +1394,55 @@ def person_asset(a, person, asset):
 # cache before it is fetched again.
 PERSON_PICTURE_AGE = 86400
 
+# How long a failed fetch of a person's avatar keeps it from being fetched
+# again: a copy already held is served meanwhile.
+PERSON_PICTURE_FAILED = 3600
+
 def person_picture(a, person):
 	"""Serve the avatar of a person on another network, which this server
 	fetches (mochi.account.picture) and keeps in the cache, as a quote card's
 	pictures are: a reader's browser that loaded it from the person's server
 	would tell that server who read the conversation and when. A copy older
 	than PERSON_PICTURE_AGE is fetched again, and served still where the
-	fetch fails. The caller has authorised the request."""
+	fetch fails. A fetch that failed is not tried again for
+	PERSON_PICTURE_FAILED: each try is a lookup and a transfer of up to 4 MB.
+	Only a signed-in caller's failure is kept, as in feeds and forums, where
+	an anonymous request runs on the owner's storage under core's budget for
+	strangers. The caller has authorised the request."""
 	entry = "person/" + mochi.crypto.hash.sha256(person) + "/avatar"
 	kind = mochi.cache.read(entry + ".type", maximum=100)
 	age = mochi.cache.age(entry + ".type")
 	if kind and age != None and age < PERSON_PICTURE_AGE and a.write.cache(entry, str(kind)):
 		return
-	answer = mochi.account.picture(person)
-	data = answer.get("body") if type(answer) == "dict" else None
-	fetched = attachment_sniff(data) if data else ""
-	if fetched.startswith("image/") and fetched != "image/svg+xml" and mochi.cache.write(entry, data) != None:
-		# The type is kept only once the picture is, so a type found is a
-		# picture cached.
-		mochi.cache.write(entry + ".type", fetched)
-		if a.write.cache(entry, fetched):
-			return
-	elif kind and a.write.cache(entry, str(kind)):
+	failed = mochi.cache.age(entry + ".failed")
+	if failed == None or failed >= PERSON_PICTURE_FAILED:
+		answer = mochi.account.picture(person)
+		fetched = person_picture_type(answer)
+		if fetched and mochi.cache.write(entry, answer["body"]) != None:
+			# The type is kept only once the picture is, so a type found is a
+			# picture cached.
+			mochi.cache.write(entry + ".type", fetched)
+			kind = fetched
+		elif a.user:
+			mochi.cache.write(entry + ".failed", "")
+	if kind and a.write.cache(entry, str(kind)):
 		return
 	a.error.label(404, "errors.asset_not_set", asset="avatar", log=False)
+
+# person_picture_type(answer) -> string: the type a picture mochi.account.picture
+# answered is kept and served as: the type core gives where it names an image
+# other than SVG, which covers every raster type core reads, AVIF and HEIF
+# among them; else what its bytes are; "" where there is no picture to serve.
+def person_picture_type(answer):
+	if type(answer) != "dict" or not answer.get("body"):
+		return ""
+	given = answer.get("type")
+	if type(given) == "string" and len(given) <= 100 and given.startswith("image/") and given != "image/svg+xml":
+		return given
+	sniffed = attachment_sniff(answer["body"])
+	if sniffed.startswith("image/") and sniffed != "image/svg+xml":
+		return sniffed
+	return ""
 
 # Proxy a message sender's person asset. Not public: the caller must be able to
 # read the chat, so a leaked URL cannot confirm a message exists. The web client
@@ -3137,7 +3230,7 @@ def event_message(e):
 	# Kept with no quote: the quote is what this server finds at the message's
 	# first link, as the sender's did, read later (quote_schedule).
 	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival ) values ( ?, ?, ?, ?, ?, ?, ?, 0, '', ?, ? )", id, chat["id"], member["member"], name, body, created, reply, thread, message_arrival(chat["id"]))
-	quote_schedule(id, body)
+	quote_schedule(chat["id"], member["member"], id, body)
 	thread_orphans(chat["id"], id, thread)
 	# Bump the chat's updated timestamp so the chat list sorts by last
 	# message activity. Use the message's own `created` (not now()) so
@@ -4753,6 +4846,14 @@ def chat_schema_arrival():
 	column_add("chat_read", "arrival", "integer not null default 0")
 	mochi.db.execute("create index if not exists messages_arrival on messages( chat, arrival )")
 	mochi.db.execute("create table if not exists pruned ( chat text not null, member text not null, created integer not null, primary key ( chat, member ) )")
+
+def chat_schema_quotes():
+	"""The table of schema 27, at creation and by the migration alike: the
+	received messages whose quotes are still to be read, with the chat and
+	member each came from, by which a member's waiting messages are bounded
+	(quote_schedule)."""
+	mochi.db.execute("create table if not exists quotes ( message text not null primary key, chat text not null, member text not null, created integer not null )")
+	mochi.db.execute("create index if not exists quotes_member on quotes( chat, member )")
 
 def chat_schema_retry():
 	"""The columns of schema 26, at creation and by the migration alike: how
