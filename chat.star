@@ -1672,9 +1672,11 @@ def message_excerpt(body, formatted=False):
 # A message the web composer wrote (messages.formatted) carries the small
 # Markdown subset lib/web's text-format.ts reads: **bold**, _italic_,
 # ~~struck~~, `code`, code blocks, > quotes, lists and [links](url). The web
-# shows it formatted; everywhere else reads it as plain text, so it goes there
-# with its markers taken out, by the same rules the web reads them by. Kept in
-# step with text-format.ts: a marker that file leaves as text stays here too.
+# shows it formatted; elsewhere it is read as plain text, so it goes there
+# with its markers taken out, by the same rules the web reads them by, apart
+# from Matrix, which takes HTML beside it, and XMPP, which has markers of its
+# own (Styling, below). Kept in step with text-format.ts: a marker that file
+# leaves as text stays here too.
 
 # How deep quotes and spans nest before the rest is left as written, as
 # text-format.ts's MAX_DEPTH bounds it.
@@ -1692,14 +1694,25 @@ def text_plain(text):
 	lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
 	return "\n".join(plain_blocks(lines, 0))
 
-def message_outward(body, formatted):
-	"""A message's text as it goes to another network, which shows no
-	formatting: plain where the web composer formatted it, as written
-	otherwise, so a * or _ typed in a message from before formatting, or
-	from a client with none, reaches the room as it was typed."""
+def message_outward(body, formatted, network=""):
+	"""A message's text as it goes to another network: where the web composer
+	formatted it, in XMPP's own styling to XMPP and plain to any other, which
+	shows no formatting in text; as written otherwise, so a * or _ typed in a
+	message from before formatting, or from a client with none, reaches the
+	room as it was typed."""
 	if formatted and body:
-		return text_plain(body)
+		return text_styled(body) if network == "xmpp" else text_plain(body)
 	return body
+
+def message_unstyled(object, body, formatted, network):
+	"""Marks a text going to XMPP as having no styling where the message has
+	none, so a * or _ typed in it is shown there as it is here. A text with
+	styling of its own goes unmarked: the mark is the whole message's."""
+	if network != "xmpp":
+		return
+	text = object["content"]
+	if [m for m in ("*", "_", "~", "`", ">") if m in text] and text == message_outward(body, formatted):
+		object["unstyled"] = True
 
 def message_formatted(message_id):
 	"""Whether a message held here was written formatted."""
@@ -1756,9 +1769,12 @@ def plain_item(line):
 		return None
 	return (line[:len(line) - len(text)], text)
 
-def plain_blocks(lines, depth):
+def plain_blocks(lines, depth, styled=False):
 	"""Lines as plain text: code blocks kept as they are, quotes unwrapped,
-	list markers kept, and the text of each paragraph and item unformatted."""
+	list markers kept, and the text of each paragraph and item unformatted.
+	With styled, as XMPP's styling instead: code blocks keep their fences and
+	quotes their "> ", and the text goes through styled_inline."""
+	inline = styled_inline if styled else plain_inline
 	out = []
 	paragraph = []
 	i = 0
@@ -1777,15 +1793,16 @@ def plain_blocks(lines, depth):
 					break
 			if close >= 0:
 				if paragraph:
-					out.append(plain_inline("\n".join(paragraph), depth))
+					out.append(inline("\n".join(paragraph), depth))
 					paragraph = []
-				out.extend(lines[i + 1:close])
+				code = lines[i + 1:close]
+				out.extend(["```"] + code + ["```"] if styled else code)
 				i = close + 1
 				continue
 
 		if depth < PLAIN_DEPTH and plain_quote(line) != None:
 			if paragraph:
-				out.append(plain_inline("\n".join(paragraph), depth))
+				out.append(inline("\n".join(paragraph), depth))
 				paragraph = []
 			quoted = []
 			for j in range(i, len(lines)):
@@ -1794,22 +1811,23 @@ def plain_blocks(lines, depth):
 					break
 				quoted.append(inner)
 			i += len(quoted)
-			out.extend(plain_blocks(quoted, depth + 1))
+			inner = plain_blocks(quoted, depth + 1, styled)
+			out.extend([">" + (" " + text if text else "") for text in "\n".join(inner).split("\n")] if styled else inner)
 			continue
 
 		item = plain_item(line)
 		if item:
 			if paragraph:
-				out.append(plain_inline("\n".join(paragraph), depth))
+				out.append(inline("\n".join(paragraph), depth))
 				paragraph = []
-			out.append(item[0] + plain_inline(item[1], depth))
+			out.append(item[0] + inline(item[1], depth))
 			i += 1
 			continue
 
 		paragraph.append(line)
 		i += 1
 	if paragraph:
-		out.append(plain_inline("\n".join(paragraph), depth))
+		out.append(inline("\n".join(paragraph), depth))
 	return out
 
 def plain_inline(source, depth):
@@ -2342,6 +2360,300 @@ def markup_spans(c, depth):
 
 		out.append(MARKUP_ESCAPES.get(char, char))
 		i += 1
+	return "".join(out)
+
+# --- Styling ---
+#
+# XMPP shows formatting from markers in the text itself (Message Styling,
+# XEP-0393): *bold*, _italic_, ~struck~, `code`, code blocks between ``` lines
+# and > quotes, with no lists and no links. They look like chat's Markdown and
+# are not: one * is bold there and italic here, a marker opens only at a
+# line's start, after a space or after another marker that opens, and no span
+# crosses a line. A client that does not know them shows them as typed.
+
+# XMPP's marker for each of chat's, and chat's for each of XMPP's.
+STYLING_MARKS = {"**": "*", "__": "*", "*": "_", "_": "_", "~~": "~"}
+STYLING_MARKDOWN = {"*": "**", "_": "_", "~": "~~"}
+
+def text_styled(text):
+	"""A formatted message's text in XMPP's styling, read as text_plain reads
+	it. A span XMPP cannot show, such as bold inside a word, goes as its text
+	alone, and one over several lines is marked on each. Lists and links go
+	as text_plain writes them."""
+	lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+	return "\n".join(plain_blocks(lines, 0, True))
+
+def styled_inline(source, depth):
+	"""A paragraph or list item's text with its spans in XMPP's markers."""
+	lines = [[]]
+	for token in styled_spans(list(source.codepoints()), depth, ""):
+		if token[0] == "\n":
+			lines.append([])
+		else:
+			lines[-1].append(token)
+	return "\n".join([styled_line(line) for line in lines])
+
+def styled_spans(c, depth, marks):
+	"""text-format.ts's parseInline, as plain_spans reads it, as a list of
+	each character with the XMPP markers around it, outermost first."""
+	out = []
+	memo = {"code": {}, "mention": {}, "brackets": None, "ticks": None, "unclosed": {}}
+	n = len(c)
+	i = 0
+	for _ in range(n + 1):
+		if i >= n:
+			break
+		char = c[i]
+
+		if char == "\\" and i + 1 < n and c[i + 1] in PLAIN_ESCAPABLE:
+			out.append((c[i + 1], marks))
+			i += 2
+			continue
+
+		if char == "`":
+			span = plain_code(c, i, memo)
+			if span:
+				# XMPP has no way to write a backtick inside code.
+				inner = marks if "`" in span[0] else marks + "`"
+				out.extend([(x, inner) for x in span[0].codepoints()])
+				i = span[1]
+			else:
+				run = plain_run(c, i, "`")
+				out.extend([(x, marks) for x in c[i:i + run]])
+				i += run
+			continue
+
+		if char == "@":
+			end = plain_mention(c, i, memo)
+			if end > 0:
+				out.extend([(x, marks) for x in c[i:end]])
+				i = end
+				continue
+
+		if char == "[":
+			link = plain_link(c, i, memo)
+			if link:
+				label = styled_spans(link[0], depth + 1, marks) if depth < PLAIN_DEPTH else [(x, marks) for x in link[0]]
+				if "".join([x[0] for x in label]) == link[1]:
+					out.extend([(x, marks) for x in link[1].codepoints()])
+				else:
+					out.extend(label)
+					out.extend([(x, marks) for x in (" (" + link[1] + ")").codepoints()])
+				i = link[2]
+				continue
+
+		if depth < PLAIN_DEPTH and char in ("*", "_", "~"):
+			match = plain_emphasis(c, i, memo)
+			if match:
+				mark = STYLING_MARKS["".join(c[match[1]:match[2]])]
+				out.extend(styled_spans(c[match[0]:match[1]], depth + 1, marks if mark in marks else marks + mark))
+				i = match[2]
+				continue
+
+		out.append((char, marks))
+		i += 1
+	return out
+
+def styled_line(tokens):
+	"""A line's characters, as styled_spans gives them, as text with XMPP's
+	markers. XMPP has no escape, so a * or _ of the text's own can be read as
+	a marker: where the line would not be read as the markers meant it, it
+	goes without any."""
+	out = []
+	placed = []
+	styled_write(tokens, 0, out, placed)
+	if placed and sorted(placed) != sorted(styling_places(out, 0, len(out))):
+		return "".join([token[0] for token in tokens])
+	return "".join(out)
+
+def styled_write(tokens, level, out, placed):
+	"""Write characters to out with the markers they have from level on, and
+	where each marker was put to placed. A marker holds no space at either
+	end, and is left out where XMPP would not read one opening."""
+	i = 0
+	for _ in range(len(tokens)):
+		if i >= len(tokens):
+			break
+		mark = tokens[i][1][level:level + 1]
+		end = i
+		for _ in range(len(tokens)):
+			if end >= len(tokens) or tokens[end][1][level:level + 1] != mark:
+				break
+			end += 1
+		group = tokens[i:end]
+		i = end
+		if not mark:
+			out.extend([token[0] for token in group])
+			continue
+		first = 0
+		last = len(group)
+		for _ in range(len(group)):
+			if first < last and group[first][0].isspace():
+				first += 1
+			if last > first and group[last - 1][0].isspace():
+				last -= 1
+		out.extend([token[0] for token in group[:first]])
+		if first < last:
+			# The marker before this one opens where it was the last written
+			# and this is inside it.
+			opens = not out or out[-1].isspace() or (level > 0 and first == 0 and placed and placed[-1] == len(out) - 1 and i == len(group))
+			if opens:
+				placed.append(len(out))
+				out.append(mark)
+			styled_write(group[first:last], level + 1, out, placed)
+			if opens:
+				placed.append(len(out))
+				out.append(mark)
+		out.extend([token[0] for token in group[last:]])
+
+def styling_spans(c, start, end):
+	"""The outermost styled spans of a line's characters from start to end, as
+	(where its marker opens, where it closes): the first place the same marker
+	stands with no space before it, with text between."""
+	out = []
+	unclosed = {}
+	i = start
+	for _ in range(end - start + 1):
+		if i >= end:
+			break
+		char = c[i]
+		if char in ("*", "_", "~", "`") and char not in unclosed and (i == start or c[i - 1].isspace()) and i + 1 < end and c[i + 1] != char and not c[i + 1].isspace():
+			close = -1
+			for j in range(i + 2, end):
+				if c[j] == char and not c[j - 1].isspace():
+					close = j
+					break
+			if close >= 0:
+				out.append((i, close))
+				i = close + 1
+				continue
+			unclosed[char] = True
+		i += 1
+	return out
+
+def styling_places(c, start, end):
+	"""Where every marker XMPP reads in a line's characters stands."""
+	out = []
+	for span in styling_spans(c, start, end):
+		out += [span[0], span[1]]
+		if c[span[0]] != "`":
+			out += styling_places(c, span[0] + 1, span[1])
+	return out
+
+def styling_markdown(text):
+	"""An XMPP message's text as chat's Markdown, or empty where it has no
+	styling, so that it is kept as the plain text it is."""
+	found = []
+	lines = styling_blocks(text.replace("\r\n", "\n").replace("\r", "\n").split("\n"), 0, found)
+	return "\n".join(lines) if found else ""
+
+def styling_code(lines, i):
+	"""The code block a ``` line at i opens, as (its lines, where what follows
+	begins), or None where it holds nothing or chat's Markdown cannot hold it.
+	It runs to a line of ``` alone or to the end. What follows the ``` on its
+	line is dropped only where it reads as the name of a language."""
+	after = lines[i][3:]
+	if len(after) > 3 and after.endswith("```") and "`" not in after[:-3]:
+		code = [after[:-3]]
+		next = i + 1
+	else:
+		close = -1
+		for j in range(i + 1, len(lines)):
+			if lines[j].rstrip() == "```":
+				close = j
+				break
+		code = lines[i + 1:close] if close >= 0 else lines[i + 1:]
+		next = close + 1 if close >= 0 else len(lines)
+		if after.strip() and (close < 0 or not code or "`" in after or len(after.split()) > 1):
+			code = [after] + code
+	if not "".join(code).strip():
+		return None
+	for line in code:
+		if plain_fence_close(line):
+			return None
+	return (code, next)
+
+def styling_quoted(line):
+	"""A quote line's text after its > and a space, or None where the line is
+	not one. An emoticon such as >_< is text, as the web reads it."""
+	if not line.startswith(">"):
+		return None
+	rest = line[1:]
+	if not rest or rest[0].isspace():
+		return rest[1:]
+	if rest[0] == ">":
+		return rest
+	for char in rest.codepoints():
+		if plain_word(char):
+			return rest
+	return None
+
+def styling_blocks(lines, depth, found):
+	"""Lines of XMPP's styling as lines of chat's Markdown, adding to found
+	where any is styled."""
+	out = []
+	i = 0
+	for _ in range(len(lines)):
+		if i >= len(lines):
+			break
+		line = lines[i]
+		if line.startswith("```"):
+			block = styling_code(lines, i)
+			if block:
+				found.append(True)
+				out += ["```"] + block[0] + ["```"]
+				i = block[1]
+				continue
+		if depth < PLAIN_DEPTH and styling_quoted(line) != None:
+			quoted = []
+			for j in range(i, len(lines)):
+				inner = styling_quoted(lines[j])
+				if inner == None:
+					break
+				quoted.append(inner)
+			i += len(quoted)
+			found.append(True)
+			out += ["> " + text for text in styling_blocks(quoted, depth + 1, found)]
+			continue
+		c = list(line.codepoints())
+		out.append(styling_start(styling_inline(c, 0, len(c), found)))
+		i += 1
+	return out
+
+def styling_start(line):
+	"""A line of Markdown with a backslash before what would begin a quote or
+	a list, which XMPP's styling has no list of, as text-format.ts's
+	escapeBlockStart writes it."""
+	indent = len(line) - len(line.lstrip(" "))
+	item = plain_item(line)
+	if item and item[0].strip()[0].isdigit():
+		indent = len(item[0].rstrip()) - 1
+	elif not item and plain_quote(line) == None:
+		return line
+	return line[:indent] + "\\" + line[indent:]
+
+def styling_inline(c, start, end, found):
+	"""A line's characters from start to end as Markdown: its styled spans in
+	chat's markers, and everything else escaped."""
+	out = []
+	last = start
+	for span in styling_spans(c, start, end):
+		opens, closes = span
+		out.append(text_escape("".join(c[last:opens])))
+		last = closes + 1
+		char = c[opens]
+		if char == "`":
+			found.append(True)
+			out.append("`" + "".join(c[opens + 1:closes]) + "`")
+			continue
+		inner = styling_inline(c, opens + 1, closes, found)
+		if char == "_" and last < len(c) and plain_word(c[last]):
+			# Chat's italic cannot end inside a word.
+			out.append("\\_" + inner + "\\_")
+			continue
+		found.append(True)
+		out.append(STYLING_MARKDOWN[char] + inner + STYLING_MARKDOWN[char])
+	out.append(text_escape("".join(c[last:end])))
 	return "".join(out)
 
 def message_notice(author, body, files, mention=False, sealed=False, formatted=False):
@@ -5611,11 +5923,17 @@ def function_linked_archive(context, account, network, conversation, start, end,
 	return {"messages": [linked_archive_entry(chats[m["chat"]], me, m) for m in rows], "more": more, "found": True}
 
 def linked_archive_entry(person, me, message):
-	"""A message as a hosted XMPP account's archive gives it."""
+	"""A message as a hosted XMPP account's archive gives it, marked as having
+	no styling as linked_send marked it. Only one sent from here (its id
+	there is chat's key) is marked: what another client sent may have had
+	styling chat does not know of."""
+	sent = {"content": message_outward(message["body"], message.get("formatted"), "xmpp")}
+	if message["remote"] == "chat|" + message["id"]:
+		message_unstyled(sent, message["body"], message.get("formatted"), "xmpp")
 	archive = mochi.db.row("select remote from parts where message=? and kind='archive'", message["id"])
 	reply = linked_remote(message["chat"], message["reply"]) if message.get("reply") else ""
 	files = [{"id": link["remote"], "url": link["url"], "payload": link["payload"]} for link in mochi.db.rows("select remote, url, payload from links where message=? order by rowid", message["id"]) or []]
-	return {"archive": archive["remote"] if archive else message["id"], "id": message["remote"], "person": person, "own": message["member"] == me, "body": message["body"], "created": message["created"], "reply": reply, "payload": message.get("payload", "") or "", "files": files}
+	return {"archive": archive["remote"] if archive else message["id"], "id": message["remote"], "person": person, "own": message["member"] == me, "body": sent["content"], "unstyled": sent.get("unstyled", False), "created": message["created"], "reply": reply, "payload": message.get("payload", "") or "", "files": files}
 
 def linked_name(value, fallback):
 	"""A name an event gives, where it is one to show."""
@@ -5647,13 +5965,19 @@ def linked_warning(event):
 	warning = str(event.get("warning", "") or "")
 	return warning if warning in WARNINGS else ""
 
-def linked_markdown(account, event):
-	"""A Matrix message's formatted text, as core read its HTML into chat's
-	Markdown (markdown), or empty: nothing on another network, and nothing
-	from a core that does not send it, so the plain text is kept."""
-	if account["network"] != "matrix":
+def network_markdown(network, event, body):
+	"""The formatted text of a message from another network whose plain text
+	is body, as chat's Markdown, or empty, so the plain text is kept: from
+	Matrix as core read its HTML (event_markdown), from XMPP as its text is
+	styled, unless its sender said it is not (unstyled), and nothing from any
+	other."""
+	if network == "matrix":
+		return event_markdown(event)
+	if network != "xmpp" or not body or event.get("unstyled") == True:
 		return ""
-	return event_markdown(event)
+	markdown = styling_markdown(body)
+	# Cut, it could lose the end of a span or a code block.
+	return markdown if message_cut(markdown) == markdown else ""
 
 def event_markdown(event):
 	"""An event's Markdown (markdown), cut to the longest a message may be,
@@ -5725,12 +6049,12 @@ def linked_received(account, identity, event):
 	if type(created) != "int" or created > now + 86400 or created < now - 31536000 * 20:
 		created = now
 	# What this account sent from here, coming back before its id was kept:
-	# as written, or as the plain text a formatted message went as.
+	# as written, or as the text a formatted message went as.
 	if own and body:
 		echo = mochi.db.row("select id from messages where chat=? and member=? and remote='' and body=? and created>=? order by created desc limit 1", chat["id"], me, body, now - 600)
 		if not echo:
 			for sent in mochi.db.rows("select id, body from messages where chat=? and member=? and remote='' and formatted=1 and created>=? order by created desc limit 20", chat["id"], me, now - 600) or []:
-				if message_outward(sent["body"], True) == body:
+				if message_outward(sent["body"], True, network).strip() == body.strip():
 					echo = sent
 					break
 		if echo:
@@ -5752,9 +6076,9 @@ def linked_received(account, identity, event):
 	payload = str(event.get("payload", "") or "") if encrypted and network == "xmpp" else ""
 	if len(payload) > PAYLOAD_MAXIMUM:
 		payload = ""
-	# Formatted on Matrix: kept as the Markdown core read its HTML as, with
-	# the address of any file the fetch could not keep after it, as text.
-	markdown = linked_markdown(account, event)
+	# Formatted on Matrix or XMPP: kept as Markdown, with the address of any
+	# file the fetch could not keep after it, as text.
+	markdown = network_markdown(network, event, plain)
 	if markdown:
 		added = body[len(plain):].strip() if body.startswith(plain) else ""
 		body = message_cut((markdown + "\n" + text_escape(added)).strip()) if added else markdown
@@ -5820,7 +6144,7 @@ def linked_decrypted(account, identity, event):
 	if not body and not files:
 		return
 	# Formatted, as linked_received keeps it.
-	markdown = linked_markdown(account, event)
+	markdown = network_markdown(account["network"], event, plain)
 	if markdown:
 		added = body[len(plain):].strip() if body.startswith(plain) else ""
 		body = message_cut((markdown + "\n" + text_escape(added)).strip()) if added else markdown
@@ -5860,18 +6184,18 @@ def linked_edited(account, identity, event):
 	if not body or not mochi.text.valid(body, "text"):
 		return
 	# A version written on another network is that network's plain text, or
-	# on Matrix its formatted text where it came with HTML.
-	markdown = linked_markdown(account, event)
-	# The user's own formatted edit comes back from the network as the plain
-	# text it was sent as (message_outward), and from Matrix with the HTML
-	# it was sent with too: that is no edit, and taking the plain text would
-	# lose the formatting kept here. Another person's edit is always taken,
+	# its formatted text where Matrix sent HTML with it or XMPP styled it.
+	markdown = network_markdown(account["network"], event, body)
+	# The user's own formatted edit comes back from the network as the text
+	# it was sent as (message_outward), and from Matrix with the HTML it was
+	# sent with too: that is no edit, and taking the text would lose the
+	# formatting kept here. Another person's edit is always taken,
 	# though its text reads the same: they may have changed only the
 	# formatting.
 	if event.get("own") == True and message.get("formatted"):
 		if markdown and text_html(markdown) == text_html(message["body"]):
 			return
-		if not markdown and body == message_outward(message["body"], True):
+		if (not markdown or account["network"] == "xmpp") and body.strip() == message_outward(message["body"], True, account["network"]).strip():
 			return
 	formatted = 1 if markdown else 0
 	if markdown:
@@ -6130,7 +6454,8 @@ def linked_send(chat, account, message, attachments, unsent=None, unencrypted=Fa
 	clear = unencrypted and account["network"] == "xmpp"
 	sent = ""
 	if message["body"]:
-		object = {"conversation": target, "content": message_outward(message["body"], message.get("formatted"))}
+		object = {"conversation": target, "content": message_outward(message["body"], message.get("formatted"), account["network"])}
+		message_unstyled(object, message["body"], message.get("formatted"), account["network"])
 		linked_html(object, account, message)
 		reply = linked_reference(chat, account, message.get("reply"))
 		if reply:
@@ -6373,13 +6698,14 @@ def linked_edit(chat, account, message):
 		return
 	target = linked_target(chat)
 	if target:
-		object = {"conversation": target, "content": message_outward(message["body"], message.get("formatted"))}
+		object = {"conversation": target, "content": message_outward(message["body"], message.get("formatted"), account["network"])}
+		message_unstyled(object, message["body"], message.get("formatted"), account["network"])
 		linked_html(object, account, message)
 		mochi.account.object.update(account["id"], message["remote"], object)
 
 def linked_html(object, account, message):
 	"""A formatted message's HTML added to what goes to Matrix (message_html),
-	which shows it; XMPP takes the plain text alone."""
+	which shows it; XMPP's formatting is in the text itself."""
 	if account["network"] == "matrix":
 		html = message_html(message["body"], message.get("formatted"))
 		if html:
@@ -6622,10 +6948,12 @@ def bridge_edit(chat, message_id, member, body):
 		mochi.bridge.update(chat["relay"], member, remote, bridge_text(chat, body, message_formatted(message_id)))
 
 def bridge_text(chat, body, formatted):
-	"""A message's text as the relayed room takes it: plain, and on Matrix with
-	its HTML where it is formatted (message_html)."""
-	object = {"content": message_outward(body, formatted)}
-	if bridge_network(chat["relay"]) == "matrix":
+	"""A message's text as the relayed room takes it: on Matrix plain, with its
+	HTML where it is formatted (message_html), and on XMPP in its styling."""
+	network = bridge_network(chat["relay"])
+	object = {"content": message_outward(body, formatted, network)}
+	message_unstyled(object, body, formatted, network)
+	if network == "matrix":
 		html = message_html(body, formatted)
 		if html:
 			object["html"] = html
@@ -6739,8 +7067,8 @@ def bridge_received(chat, identity, event):
 			attachment_create(object, text_cut(str(f.get("name", "") or "file"), 200), fetched["data"], content_type=str(fetched.get("type", "") or f.get("type", "") or "").split(";")[0])
 	if not body and not attachment_list(object, chat["id"]):
 		return
-	# Formatted on Matrix: kept as the Markdown core read its HTML as.
-	markdown = event_markdown(event) if body else ""
+	# Formatted on Matrix or XMPP: kept as Markdown.
+	markdown = network_markdown(bridge_network(chat["relay"]), event, body) if body else ""
 	formatted = 1 if markdown else 0
 	if markdown:
 		body = markdown
@@ -6782,8 +7110,9 @@ def bridge_edited(chat, identity, event):
 	body = message_cut(str(event.get("body", "") or ""))
 	if not message or message["member"] != sender or not body or not mochi.text.valid(body, "text"):
 		return
-	# Plain text, or on Matrix its formatted text where it came with HTML.
-	markdown = event_markdown(event)
+	# Plain text, or its formatted text where Matrix sent HTML with it or
+	# XMPP styled it.
+	markdown = network_markdown(bridge_network(chat["relay"]), event, body)
 	formatted = 1 if markdown else 0
 	if markdown:
 		body = markdown
