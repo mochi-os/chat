@@ -125,19 +125,33 @@ export function VerificationWatcher({
   }, [verifications, t])
 
   // A step refused for want of the recovery key: the key is asked for here,
-  // and the step taken again once it is in.
+  // and the step taken again once it is in. It belongs to its verification
+  // alone: one that ends or gives way to another while the key is asked for
+  // drops it, or entering the key later would take the step on a
+  // verification the user never answered.
   const [recovering, setRecovering] = useState<{
+    flow: string
     chat: string
     action: VerificationAction
   } | null>(null)
+  const recoveringShown =
+    recovering && recovering.flow === shown?.flow ? recovering : null
+  useEffect(() => {
+    if (recovering && !recoveringShown) setRecovering(null)
+  }, [recovering, recoveringShown])
   const act = useMutation({
     mutationFn: (action: VerificationAction) =>
       encryptionApi.act(shown!.account, shown!.flow, action),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
     onError: (e, action) => {
       const chat = shown ? chatFor?.(shown.account) : undefined
-      if (extractStatus(e) === RECOVERY_NEEDED && chat && action !== 'cancel') {
-        setRecovering({ chat, action })
+      if (
+        extractStatus(e) === RECOVERY_NEEDED &&
+        shown &&
+        chat &&
+        action !== 'cancel'
+      ) {
+        setRecovering({ flow: shown.flow, chat, action })
         return
       }
       toast.error(getErrorMessage(e, t`The verification could not go on`))
@@ -256,12 +270,12 @@ export function VerificationWatcher({
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
-      {recovering ? (
+      {recoveringShown ? (
         <RecoverDialog
-          chatId={recovering.chat}
+          chatId={recoveringShown.chat}
           open
           onOpenChange={(open) => !open && setRecovering(null)}
-          onDone={() => act.mutate(recovering.action)}
+          onDone={() => act.mutate(recoveringShown.action)}
         />
       ) : null}
     </>
