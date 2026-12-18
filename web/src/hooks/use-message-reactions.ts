@@ -10,7 +10,10 @@ import {
 import { chatsApi, type GetMessagesResponse } from '@/api/chats'
 import { chatKeys } from '@/hooks/useChats'
 import type { ReactionId } from '@/features/chats/constants/reactions'
-import { patchMessageReaction } from '@/features/chats/utils/reactions'
+import {
+  patchMessageReaction,
+  restoreMessageReaction,
+} from '@/features/chats/utils/reactions'
 
 interface ReactToMessageVariables {
   chatId: string
@@ -26,9 +29,13 @@ export const useReactToMessageMutation = () => {
       chatsApi.reactToMessage(chatId, messageId, reaction),
     onMutate: async ({ chatId, messageId, reaction }) => {
       await queryClient.cancelQueries({ queryKey: chatKeys.messages(chatId) })
-      const previous = queryClient.getQueryData<
-        InfiniteData<GetMessagesResponse>
-      >(chatKeys.messages(chatId))
+      // The user's own reaction before this one, which a failure puts back.
+      const held = queryClient
+        .getQueryData<InfiniteData<GetMessagesResponse>>(
+          chatKeys.messages(chatId)
+        )
+        ?.pages.flatMap((page) => page.messages)
+        .find((message) => message.id === messageId)
 
       queryClient.setQueryData<InfiniteData<GetMessagesResponse>>(
         chatKeys.messages(chatId),
@@ -48,14 +55,32 @@ export const useReactToMessageMutation = () => {
         }
       )
 
-      return { previous, chatId }
+      return { held: held ? (held.reaction ?? null) : undefined }
     },
-    // Rolls the optimistic update back; the caller reports it, since the
-    // message text belongs where useLingui is available.
-    onError: (_error, { chatId }, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(chatKeys.messages(chatId), context.previous)
-      }
+    // Undoes the reaction alone, on the message as it now is, so an edit, a
+    // deletion, a new message or another member's reaction that arrived
+    // meanwhile stays. The caller reports the failure, since the message text
+    // belongs where useLingui is available.
+    onError: (_error, { chatId, messageId }, context) => {
+      if (context?.held === undefined) return
+      const held = context.held
+      queryClient.setQueryData<InfiniteData<GetMessagesResponse>>(
+        chatKeys.messages(chatId),
+        (current) => {
+          if (!current?.pages) return current
+          return {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              messages: page.messages.map((message) =>
+                message.id === messageId
+                  ? restoreMessageReaction(message, held)
+                  : message
+              ),
+            })),
+          }
+        }
+      )
     },
     onSuccess: (data, { chatId, messageId }) => {
       queryClient.setQueryData<InfiniteData<GetMessagesResponse>>(

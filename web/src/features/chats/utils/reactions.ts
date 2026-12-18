@@ -51,3 +51,18 @@ export function patchMessageReaction<
     ...applyReaction(counts, userReaction, reaction),
   }
 }
+
+/**
+ * The message with the user's own reaction put back to held (null for none),
+ * counted from the message as it now is: a reaction that failed is undone
+ * without touching what arrived since it was made.
+ */
+export function restoreMessageReaction<
+  T extends {
+    reactions?: ReactionCounts
+    reaction?: ReactionId | null
+  },
+>(message: T, held: ReactionId | null): T {
+  if ((message.reaction ?? null) === held) return message
+  return patchMessageReaction(message, held ?? '')
+}

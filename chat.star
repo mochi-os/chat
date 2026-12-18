@@ -534,18 +534,12 @@ def history_message(chat, origin, speakers, m):
 		return False
 	if type(member) != "string" or not speakers.get(member):
 		return False
-	prior = mochi.db.row("select chat, member, edited from messages where id=?", id)
+	prior = mochi.db.row("select chat, member, edited, formatted from messages where id=?", id)
 	if prior and (prior["chat"] != chat["id"] or prior["member"] != member):
 		return False
 	now = mochi.time.now()
 	created = content_integer(m.get("created"), None)
 	if created == None:
-		return False
-	body = m.get("body")
-	if type(body) != "string" or not mochi.text.valid(body, "text") or message_long(body):
-		return False
-	edited = content_integer(m.get("edited") or 0, None)
-	if edited == None or edited < 0 or edited > now + FUTURE:
 		return False
 	# Written in the web composer's formatting, as the member's copy says; a
 	# member's server from before it says nothing, and an edit it carries
@@ -553,6 +547,15 @@ def history_message(chat, origin, speakers, m):
 	formatted = content_integer(m.get("formatted"), None)
 	if formatted != None:
 		formatted = 1 if formatted == 1 else 0
+	shown = formatted
+	if shown == None:
+		shown = prior["formatted"] if prior else 0
+	body = m.get("body")
+	if type(body) != "string" or not mochi.text.valid(body, "text") or message_long(body, shown):
+		return False
+	edited = content_integer(m.get("edited") or 0, None)
+	if edited == None or edited < 0 or edited > now + FUTURE:
+		return False
 	if prior:
 		# A deletion's tombstone stands: only a message held has one.
 		if mochi.db.exists("select 1 from deletions where message=?", id):
@@ -564,10 +567,7 @@ def history_message(chat, origin, speakers, m):
 		if edited > (prior["edited"] or 0) and body.strip():
 			if edited < now - 31536000:
 				return False
-			if formatted == None:
-				mochi.db.execute("update messages set body=?, edited=? where id=? and chat=?", body, edited, id, chat["id"])
-			else:
-				mochi.db.execute("update messages set body=?, edited=?, formatted=? where id=? and chat=?", body, edited, formatted, id, chat["id"])
+			mochi.db.execute("update messages set body=?, edited=?, formatted=?, plain=? where id=? and chat=?", body, edited, shown, message_plain(body, shown), id, chat["id"])
 			chat_ensure_commit_hook()
 			mochi.db.commit.fire("messages", "update", id)
 			if chat.get("relay") and member == origin:
@@ -585,7 +585,7 @@ def history_message(chat, origin, speakers, m):
 	# The quote is this server's own reading of the message's first link, as
 	# event_message makes it, never the member's word, and read later as there.
 	thread = thread_held(chat["id"], m.get("thread"), id)
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ? )", id, chat["id"], member, row["name"], body, created, reply, edited, thread, message_arrival(chat["id"]), formatted or 0)
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival, formatted, plain ) values ( ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ? )", id, chat["id"], member, row["name"], body, created, reply, edited, thread, message_arrival(chat["id"]), formatted or 0, message_plain(body, formatted))
 	quote_schedule(chat["id"], member, id, body, formatted)
 	thread_orphans(chat["id"], id, thread)
 	if created > (chat.get("updated") or 0):
@@ -1193,6 +1193,7 @@ def database_create():
 	chat_schema_retry()
 	chat_schema_quotes()
 	chat_schema_formatted()
+	chat_schema_plain()
 
 def database_upgrade(version):
 	if version == 2:
@@ -1298,6 +1299,9 @@ def database_upgrade(version):
 		# message held already was written before it, or came from another
 		# network, and reads as plain text.
 		chat_schema_formatted()
+	if version == 29:
+		# A formatted message's text as it is read, which search reads.
+		chat_schema_plain()
 	if version == 5 or version == 6 or version == 7:
 		# Attachments move into this database, owned by the shared library: create the
 		# table and copy rows out of core's store (bridge or export file). Versions 6
@@ -2001,18 +2005,45 @@ def chat_gaps(chat_id, lower, upper):
 		names[r["member"]] = r["name"]
 	return [{"member": r["member"], "name": names.get(r["member"], ""), "created": r["created"]} for r in rows]
 
-# The longest a message may be, in code points, as every client counts it.
+# The longest a message may be, in code points, as every client counts it. A
+# formatted message's escape counts as the one character it keeps literal
+# (message_escapes), so a plain message edited in the web composer, which
+# writes its literal markers escaped, is no longer for it.
 MESSAGE_LIMIT = 10000
 
-def message_long(body):
+def message_long(body, formatted=False):
 	"""Whether body is longer than a message may be. A code point is one to
-	four bytes, so only a body between the limit and four times it in bytes
-	is counted."""
+	four bytes, and an escape is two bytes counted as one, so only a body
+	between the limit and four times it in bytes is counted."""
 	if len(body) <= MESSAGE_LIMIT:
 		return False
 	if len(body) > 4 * MESSAGE_LIMIT:
 		return True
-	return len(list(body.codepoints())) > MESSAGE_LIMIT
+	length = len(list(body.codepoints()))
+	if formatted:
+		length -= message_escapes(body)
+	return length > MESSAGE_LIMIT
+
+def message_escapes(body):
+	"""How many escapes a formatted body holds, as the web composer counts
+	them (limits.ts messageLength): a backslash and the PLAIN_ESCAPABLE
+	character after it, read from the start, so of two backslashes the second
+	is the first's character."""
+	pieces = body.split("\\")
+	escapes = 0
+	taken = False
+	for k in range(1, len(pieces)):
+		if taken:
+			taken = False
+			continue
+		after = pieces[k]
+		if after:
+			if after[0] in PLAIN_ESCAPABLE:
+				escapes += 1
+		elif k + 1 < len(pieces):
+			escapes += 1
+			taken = True
+	return escapes
 
 def message_cut(body):
 	"""body cut to the longest a message may be, between code points."""
@@ -2114,6 +2145,15 @@ def message_outward(body, formatted):
 	if formatted and body:
 		return text_plain(body)
 	return body
+
+def message_plain(body, formatted):
+	"""What search reads of a message, kept in its plain column: a formatted
+	message's text as it is read, its markers and escapes taken away, so a
+	search finds what the reader sees; "" for a plain message, which search
+	reads as written."""
+	if formatted:
+		return message_outward(body, formatted)
+	return ""
 
 def message_returned(body, sent, network):
 	"""Whether text a network gives back is the user's own message as it
@@ -2875,7 +2915,7 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 
 	if not mochi.text.valid(body, "text"):
 		return None, (400, "errors.invalid_message")
-	if message_long(body):
+	if message_long(body, formatted):
 		return None, (400, "errors.message_too_long")
 
 	if not body.strip() and not save:
@@ -2911,7 +2951,8 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 	# are kept with the message and sent with it, so every member sees the
 	# quote as the sender did. Its link is read from the text as it goes out,
 	# so a marker or escape around the address is not taken as part of it.
-	quote = message_quote(message_outward(body, formatted))
+	outward = message_outward(body, formatted)
+	quote = message_quote(outward)
 
 	chat_ensure_commit_hook()
 	id = mochi.uid()
@@ -2925,7 +2966,7 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 	if save:
 		attachments = save("chat/" + chat["id"] + "/" + id)
 
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, quote, thread, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], user_id, user_name, body, now_send, reply, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]), 1 if formatted else 0)
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, quote, thread, arrival, formatted, plain ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], user_id, user_name, body, now_send, reply, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]), 1 if formatted else 0, outward if formatted else "")
 
 	# A conversation on another network takes the message through its
 	# account; one that cannot go is not kept.
@@ -3237,7 +3278,9 @@ def action_search(a):
 	# Escape LIKE wildcards in the user's term so they match literally.
 	escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 	pattern = "%" + escaped + "%"
-	results = mochi.db.rows("select id, member, name, body, created, thread from messages where chat=? and body like ? escape '\\' and id not in (select message from deletions where chat=?) order by created desc limit 100", chat["id"], pattern, chat["id"]) or []
+	# A formatted message by its text as it is read (plain), a plain one as
+	# written.
+	results = mochi.db.rows("select id, member, name, body, created, thread from messages where chat=? and (case when formatted=1 then plain else body end) like ? escape '\\' and id not in (select message from deletions where chat=?) order by created desc limit 100", chat["id"], pattern, chat["id"]) or []
 	# A reply in a thread is not on the main timeline: a client opens its
 	# thread, under the message its match's thread names, which roots holds.
 	threads = {}
@@ -3302,7 +3345,7 @@ def messages_deleted_set(chat_id, message_ids):
 # re-applying a delete is a no-op beyond the websocket nudge.
 def message_delete_apply(chat_id, message_id, member_id, stamp):
 	mochi.db.execute("insert or ignore into deletions ( chat, message, member, created ) values ( ?, ?, ?, ? )", chat_id, message_id, member_id, stamp)
-	mochi.db.execute("update messages set body='', quote='', payload='' where id=? and chat=?", message_id, chat_id)
+	mochi.db.execute("update messages set body='', quote='', payload='', plain='' where id=? and chat=?", message_id, chat_id)
 	if mochi.db.exists("select 1 from messages where id=? and chat=?", message_id, chat_id):
 		mochi.db.execute("delete from links where message=?", message_id)
 		mochi.db.execute("delete from parts where message=?", message_id)
@@ -3443,14 +3486,14 @@ def message_edit(chat_input, message_id, user_id, body, formatted=None):
 
 	if not mochi.text.valid(body, "text"):
 		return None, (400, "errors.invalid_message")
-	if message_long(body):
-		return None, (400, "errors.message_too_long")
-	if not body.strip():
-		return None, (400, "errors.message_empty")
 	held = 1 if row["formatted"] else 0
 	if formatted == None:
 		formatted = held
 	formatted = 1 if formatted else 0
+	if message_long(body, formatted):
+		return None, (400, "errors.message_too_long")
+	if not body.strip():
+		return None, (400, "errors.message_empty")
 	# The text it already has, read as it already is, is no edit: nothing is
 	# written or sent, and no member is shown it edited. The same characters
 	# read the other way are one: plain `*hi*` made bold is stored as typed.
@@ -3464,7 +3507,7 @@ def message_edit(chat_input, message_id, user_id, body, formatted=None):
 		return {"id": message_id, "edited": row["edited"]}, None
 
 	now_edit = edit_time(row["edited"])
-	mochi.db.execute("update messages set body=?, edited=?, formatted=? where id=? and chat=?", body, now_edit, formatted, message_id, chat["id"])
+	mochi.db.execute("update messages set body=?, edited=?, formatted=?, plain=? where id=? and chat=?", body, now_edit, formatted, message_plain(body, formatted), message_id, chat["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message_id)
 	if chat.get("account"):
@@ -3504,12 +3547,10 @@ def event_message_edit(e):
 	if edited > now + FUTURE or edited < now - 31536000:
 		return
 	body = content_text(e, "body", None)
-	if body == None or not mochi.text.valid(body, "text"):
-		return
-	if message_long(body) or not body.strip():
+	if body == None or not mochi.text.valid(body, "text") or not body.strip():
 		return
 
-	row = mochi.db.row("select member, edited from messages where id=? and chat=?", message_id, chat["id"])
+	row = mochi.db.row("select member, edited, formatted from messages where id=? and chat=?", message_id, chat["id"])
 	if not row or row["member"] != sender:
 		return
 	if mochi.db.exists("select 1 from deletions where message=?", message_id):
@@ -3521,10 +3562,10 @@ def event_message_edit(e):
 	# sender's copy says; a server from before it says nothing, and the
 	# message stays as it was.
 	formatted = content_number(e, "formatted", None)
-	if formatted == None:
-		mochi.db.execute("update messages set body=?, edited=? where id=? and chat=?", body, edited, message_id, chat["id"])
-	else:
-		mochi.db.execute("update messages set body=?, edited=?, formatted=? where id=? and chat=?", body, edited, 1 if formatted == 1 else 0, message_id, chat["id"])
+	formatted = row["formatted"] if formatted == None else (1 if formatted == 1 else 0)
+	if message_long(body, formatted):
+		return
+	mochi.db.execute("update messages set body=?, edited=?, formatted=?, plain=? where id=? and chat=?", body, edited, formatted, message_plain(body, formatted), message_id, chat["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message_id)
 	if chat.get("relay"):
@@ -3596,7 +3637,7 @@ def chat_forward_into(a, source_id, target_id, source_messages, listed=None):
 
 		# Formatted as it was where it came from.
 		formatted = 1 if source_message.get("formatted") else 0
-		mochi.db.execute("insert into messages ( id, chat, member, name, body, created, quote, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ? )", new_id, target_id, a.user.identity.id, a.user.identity.name, source_message["body"], now_forward, json.encode(quote) if quote else "", message_arrival(target_id), formatted)
+		mochi.db.execute("insert into messages ( id, chat, member, name, body, created, quote, arrival, formatted, plain ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", new_id, target_id, a.user.identity.id, a.user.identity.name, source_message["body"], now_forward, json.encode(quote) if quote else "", message_arrival(target_id), formatted, message_plain(source_message["body"], formatted))
 		message_publish(chat, new_id, a.user.identity.id, a.user.identity.name, source_message["body"], now_forward, None, quote, "", [], new_attachments, formatted)
 		forwarded.append(new_id)
 
@@ -3935,7 +3976,7 @@ def event_message(e):
 	body = content_text(e, "body", None)
 	if body == None or not mochi.text.valid(body, "text"):
 		return
-	if message_long(body):
+	if message_long(body, content_number(e, "formatted", 0) == 1):
 		return
 
 	# Name from the local members row, never the payload: a sender could otherwise
@@ -3963,7 +4004,7 @@ def event_message(e):
 
 	# Kept with no quote: the quote is what this server finds at the message's
 	# first link, as the sender's did, read later (quote_schedule).
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival, formatted ) values ( ?, ?, ?, ?, ?, ?, ?, 0, '', ?, ?, ? )", id, chat["id"], member["member"], name, body, created, reply, thread, message_arrival(chat["id"]), formatted)
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival, formatted, plain ) values ( ?, ?, ?, ?, ?, ?, ?, 0, '', ?, ?, ?, ? )", id, chat["id"], member["member"], name, body, created, reply, thread, message_arrival(chat["id"]), formatted, message_plain(body, formatted))
 	quote_schedule(chat["id"], member["member"], id, body, formatted)
 	thread_orphans(chat["id"], id, thread)
 	# Bump the chat's updated timestamp so the chat list sorts by last
@@ -5590,6 +5631,16 @@ def chat_schema_formatted():
 	message from before it, or from a client or network with no formatting,
 	is plain text whatever * or _ it holds."""
 	column_add("messages", "formatted", "integer not null default 0")
+
+def chat_schema_plain():
+	"""The column of schema 29, at creation and by the migration alike: a
+	formatted message's text as it is read (message_plain), which search
+	reads in place of its body, so a search finds a literal * the composer
+	wrote escaped, or words a marker stands between. Each formatted message
+	held already is read once here."""
+	column_add("messages", "plain", "text not null default ''")
+	for row in mochi.db.rows("select id, body from messages where formatted=1 and body!='' and plain=''") or []:
+		mochi.db.execute("update messages set plain=? where id=?", message_plain(row["body"], 1), row["id"])
 
 def chat_schema_quotes():
 	"""The table of schema 27, at creation and by the migration alike: the

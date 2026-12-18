@@ -128,6 +128,25 @@ describe('the message limit, in code points as the server counts it', () => {
     expect(messageLength('é😀a')).toBe(3)
   })
 
+  it('counts an escape as the one character it keeps literal, as chat.star does', () => {
+    expect(messageLength('\\*a\\*')).toBe(3)
+    expect(messageLength('snake\\_case')).toBe(10)
+    // Read from the start: of two backslashes the second is the first's
+    // character, so the star after them stands alone.
+    expect(messageLength('\\\\*')).toBe(2)
+    expect(messageLength('\\\\\\*')).toBe(2)
+    // A backslash before a letter, or at the end, escapes nothing.
+    expect(messageLength('\\q')).toBe(2)
+    expect(messageLength('a\\')).toBe(2)
+  })
+
+  it('takes a plain message of markers written escaped, as the composer does', () => {
+    const escaped = '\\*'.repeat(MESSAGE_MAX_LENGTH)
+    expect(escaped).toHaveLength(2 * MESSAGE_MAX_LENGTH)
+    expect(sendRefusal(escaped, 0, MESSAGE_MAX_LENGTH)).toBeNull()
+    expect(sendRefusal(escaped + '\\*', 0, MESSAGE_MAX_LENGTH)).toBe('length')
+  })
+
   it('takes a full message of emoji, twice as long in UTF-16 units', () => {
     const full = '😀'.repeat(MESSAGE_MAX_LENGTH)
     expect(full.length).toBe(2 * MESSAGE_MAX_LENGTH)

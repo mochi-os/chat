@@ -7,18 +7,24 @@
 // the server would refuse - and refuses it before an upload, not after. Each
 // one is enforced in chat.star; changing a number here alone changes nothing.
 
-/** action_send / action_message_edit: `message_long(body)`, in code points. */
+/** action_send / action_message_edit: `message_long(body, formatted)`, in code points. */
 export const MESSAGE_MAX_LENGTH = 10000
 
+// An escape: a backslash and a character it keeps literal, the set
+// text-format.ts's parser and chat.star's PLAIN_ESCAPABLE escape.
+const ESCAPE = /\\[\\`*_~[\]()>#+\-.!|{}@]/g
+
 /**
- * A message's length as the server counts it: in code points, so an emoji or
- * any other character past the Basic Multilingual Plane counts once, not as
- * the two UTF-16 units of `text.length`.
+ * A composed message's length as the server counts a formatted one: in code
+ * points, so an emoji or any other character past the Basic Multilingual
+ * Plane counts once, not as the two UTF-16 units of `text.length`, and an
+ * escape as the one character it keeps literal, so a plain message edited
+ * here, whose literal markers are written escaped, is no longer for it.
  */
 export function messageLength(text: string): number {
   let count = 0
   for (const _ of text) count++
-  return count
+  return count - (text.match(ESCAPE)?.length ?? 0)
 }
 
 /**
