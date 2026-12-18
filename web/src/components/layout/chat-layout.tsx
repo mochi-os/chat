@@ -403,6 +403,9 @@ function ChatLayoutInner() {
       <Outlet />
       <VerificationWatcher
         enabled={chats.some((chat) => chat.network === 'matrix')}
+        chatFor={(account) =>
+          chats.find((chat) => chat.account === account)?.id
+        }
       />
       <ChatSettingsDialog open={privacyOpen} onOpenChange={setPrivacyOpen} />
     </AuthenticatedLayout>

@@ -469,8 +469,9 @@ function SetupDialog({
   )
 }
 
-// Entering a recovery key set up on another client.
-function RecoverDialog({
+// Entering a recovery key set up on another client: from the Encryption
+// section, and from a verification the server cannot go on with without it.
+export function RecoverDialog({
   chatId,
   open,
   onOpenChange,
