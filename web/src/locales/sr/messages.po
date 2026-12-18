@@ -110,6 +110,7 @@ msgstr "{0} поставке"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Изабрана је најновија # порука, највише што се одједном може проследити или обрисати} few {Изабране су најновије # поруке, највише што се одједном може проследити или обрисати} other {Изабрано је # најновијих порука, највише што се одједном може проследити или обрисати}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Уз поруку можете приложити највише # датотеку} few {Уз поруку можете приложити највише # датотеке} other {Уз поруку можете приложити највише # датотека}}"
@@ -191,7 +192,7 @@ msgstr "{over, plural, one {Порука је предугачка за {count} 
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} од {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Прескочена је # датотека која није аудио} few {Прескочене су # датотеке које нису аудио} other {Прескочено је # датотека које нису аудио}}"
 
@@ -319,6 +320,7 @@ msgid "Add item"
 msgstr "Додај ставку"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: src/features/chats/components/link-dialog.tsx
 msgid "Add link"
 msgstr "Додај везу"
 
@@ -514,6 +516,7 @@ msgstr "Приложи датотеке одговора"
 msgid "Attachment"
 msgstr "Прилог"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Прилози су превелики за отпремање. Уклоните или смањите датотеке и покушајте поново."
@@ -623,6 +626,10 @@ msgstr "Плава"
 msgid "Board"
 msgstr "Табла"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bold"
+msgstr ""
+
 #: ../../../lib/web/src/components/post-tags.tsx
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Boost interest"
@@ -635,6 +642,10 @@ msgstr "Боја ивице"
 #: ../../../lib/web/src/features/accounts/types.ts
 msgid "Browser notifications"
 msgstr "Обавештења прегледача"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bulleted list"
+msgstr ""
 
 #: src/features/chats/index.tsx
 msgctxt "presence"
@@ -667,9 +678,10 @@ msgstr "Камера није доступна"
 #: ../../../lib/web/src/features/accounts/account-add.tsx
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 #: src/features/chats/components/chat-message-list.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
@@ -898,6 +910,14 @@ msgstr "Затвори панел / откажи"
 msgid "Close search"
 msgstr "Затвори претрагу"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code"
+msgstr ""
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code block"
+msgstr ""
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1011,6 +1031,7 @@ msgstr "Копирано"
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Copied to clipboard"
 msgstr "Копирано у привремену меморију"
 
@@ -1027,6 +1048,10 @@ msgstr "Копирано у привремену меморију"
 #: src/features/chats/index.tsx
 msgid "Copy"
 msgstr "Копирај"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Copy link"
+msgstr ""
 
 #. placeholder {0}: ambiguous.join(', ')
 #. placeholder {1}: unknown.join(', ')
@@ -1359,6 +1384,7 @@ msgstr "Прилагођено за дислексију"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: src/features/chats/components/inline-message-editor.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
@@ -1379,6 +1405,10 @@ msgstr "Уреди поље"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Edit field settings"
 msgstr "Уреди подешавања поља"
+
+#: src/features/chats/components/link-dialog.tsx
+msgid "Edit link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 msgid "Edit option"
@@ -1485,6 +1515,7 @@ msgstr "Додавање члана није успело"
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to copy"
@@ -1610,6 +1641,7 @@ msgstr "Премештање није успело"
 msgid "Failed to post comment"
 msgstr "Објављивање коментара није успело"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to react"
 msgstr "Реаговање није успело"
@@ -1690,6 +1722,10 @@ msgstr "Равно"
 #: src/features/chats/components/encryption-section.tsx
 msgid "Forget my decision"
 msgstr "Заборави моју одлуку"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Formatting"
+msgstr ""
 
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/message-hover-actions.tsx
@@ -1842,6 +1878,10 @@ msgstr "Позивница одбијена"
 msgid "It seems like the page you're looking for <0/>does not exist or might have been removed."
 msgstr "Изгледа да страница коју тражите <0/>не постоји или је уклоњена."
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Italic"
+msgstr ""
+
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 msgid "Item details"
 msgstr "Детаљи ставке"
@@ -1929,6 +1969,11 @@ msgstr "Светло"
 #: src/features/chats/constants/reactions.ts
 msgid "Like"
 msgstr "Свиђа ми се"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+#: src/features/chats/components/link-dialog.tsx
+msgid "Link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -2057,6 +2102,7 @@ msgstr "Радње за поруку"
 msgid "Message copied"
 msgstr "Порука је копирана"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Порука није могла да се пошаље. Прилози су можда превелики или је веза отказала. Покушајте са мањим датотекама."
@@ -2066,6 +2112,7 @@ msgid "Message deleted"
 msgstr "Порука је избрисана"
 
 #: src/features/chats/components/message-quote.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message not available"
 msgstr "Порука није доступна"
@@ -2427,6 +2474,10 @@ msgctxt "item number"
 msgid "Number"
 msgstr "Број"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Numbered list"
+msgstr ""
+
 #: src/features/chats/components/chat-search-header.tsx
 msgid "Older match"
 msgstr "Старије подударање"
@@ -2451,6 +2502,10 @@ msgstr "Отвори радње"
 #: src/features/chats/index.tsx
 msgid "Open chat actions"
 msgstr "Отвори акције чета"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Open in new window"
+msgstr ""
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Open menu"
@@ -2647,6 +2702,10 @@ msgstr "Својства"
 msgid "Push notification"
 msgstr "Пуш обавештење"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Quote"
+msgstr ""
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Raised"
 msgstr "Издигнуто"
@@ -2756,6 +2815,7 @@ msgstr "Подсетник"
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Remove"
 msgstr "Уклони"
@@ -2880,6 +2940,10 @@ msgstr "Предај се"
 msgid "Resign game?"
 msgstr "Предати игру?"
 
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr ""
+
 #: src/features/chats/components/encryption-section.tsx
 msgid "Restore"
 msgstr "Врати"
@@ -2934,8 +2998,9 @@ msgstr "Субота"
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/ui/editable-field-row.tsx
 #: ../../../lib/web/src/components/ui/secret-field.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Сачувај"
@@ -3084,10 +3149,6 @@ msgstr "Изабери претходну картицу"
 msgid "Selected: <0>{0}</0>"
 msgstr "Изабрано: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Пошаљи"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Пошаљи поново"
@@ -3117,7 +3178,6 @@ msgid "Send read receipts"
 msgstr "Шаљи потврде о читању"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Пошаљи нешифровано"
@@ -3295,6 +3355,10 @@ msgstr "Заустави снимање"
 msgid "Stop watching"
 msgstr "Престани да пратиш"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Strikethrough"
+msgstr ""
+
 #: ../../../lib/web/src/features/access/access-list.tsx
 msgid "Subject"
 msgstr "Корисник или група"
@@ -3360,6 +3424,7 @@ msgid "Terms and conditions"
 msgstr "Услови коришћења"
 
 #: ../../../lib/web/src/hooks/use-field-type-labels.ts
+#: src/features/chats/components/link-dialog.tsx
 msgid "Text"
 msgstr "Текст"
 
@@ -3503,8 +3568,19 @@ msgid "This permanently deletes the game and its chat. This cannot be undone."
 msgstr "Ово ће трајно обрисати игру и њено ћаскање. Ова радња се не може опозвати."
 
 #: src/features/chats/components/thread-panel.tsx
+#: src/features/chats/thread-page.tsx
+#: src/features/chats/thread-page.tsx
 msgid "Thread"
 msgstr "Тема"
+
+#. placeholder {0}: chat.name
+#: src/features/chats/thread-page.tsx
+msgid "Thread in {0}"
+msgstr ""
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Thread options"
+msgstr ""
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Thursday"
@@ -3581,6 +3657,7 @@ msgid "Type your message"
 msgstr "Откуцај поруку"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Унесите одговор"
 

@@ -110,6 +110,7 @@ msgstr "{0} ñemboheko"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Ojeporavo # ñe'ẽmondo ipyahuvéva, hetavéva ikatúva oñemondo jey térã oñembogue peteĩ jeýpe} other {Ojeporavo # ñe'ẽmondo ipyahuvéva, hetavéva ikatúva oñemondo jey térã oñembogue peteĩ jeýpe}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Ikatu embojuaju # archivo peve peteĩ ñe'ẽmondópe} other {Ikatu embojuaju # archivo peve peteĩ ñe'ẽmondópe}}"
@@ -191,7 +192,7 @@ msgstr "{over, plural, other {Marandu ipukueterei {count} tai rupi}}"
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Ojehasa # archivo ndaha'éiva mba'epu} other {Ojehasa # archivo ndaha'éiva mba'epu}}"
 
@@ -319,6 +320,7 @@ msgid "Add item"
 msgstr "Embojuaju mba'e"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: src/features/chats/components/link-dialog.tsx
 msgid "Add link"
 msgstr "Embojuaju juajuha"
 
@@ -514,6 +516,7 @@ msgstr "Embojuaju mbohovái archivokuéra"
 msgid "Attachment"
 msgstr "Adjunto"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Umi adjunto tuichaiterei ojehupi hag̃ua. Eipe'a térã emomichĩ umi archivo ha eha'ã jey."
@@ -623,6 +626,10 @@ msgstr "Hovy"
 msgid "Board"
 msgstr "Tablero"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bold"
+msgstr ""
+
 #: ../../../lib/web/src/components/post-tags.tsx
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Boost interest"
@@ -635,6 +642,10 @@ msgstr "Borde sa'y"
 #: ../../../lib/web/src/features/accounts/types.ts
 msgid "Browser notifications"
 msgstr "Kundahára momarandukuéra"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bulleted list"
+msgstr ""
 
 #: src/features/chats/index.tsx
 msgctxt "presence"
@@ -667,9 +678,10 @@ msgstr "Cámara ndaipóri"
 #: ../../../lib/web/src/features/accounts/account-add.tsx
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 #: src/features/chats/components/chat-message-list.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
@@ -898,6 +910,14 @@ msgstr "Mboty panel / heja"
 msgid "Close search"
 msgstr "Mboty jeheka"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code"
+msgstr ""
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code block"
+msgstr ""
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1011,6 +1031,7 @@ msgstr "Oñekopiáma"
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Copied to clipboard"
 msgstr "Oñekopiáma clipboard-pe"
 
@@ -1027,6 +1048,10 @@ msgstr "Oñekopiáma clipboard-pe"
 #: src/features/chats/index.tsx
 msgid "Copy"
 msgstr "Kopia"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Copy link"
+msgstr ""
 
 #. placeholder {0}: ambiguous.join(', ')
 #. placeholder {1}: unknown.join(', ')
@@ -1359,6 +1384,7 @@ msgstr "Disléxia peguarã iporãva"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: src/features/chats/components/inline-message-editor.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
@@ -1379,6 +1405,10 @@ msgstr "Embosako'i campo"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Edit field settings"
 msgstr "Embosako'i campo ñemboheko"
+
+#: src/features/chats/components/link-dialog.tsx
+msgid "Edit link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 msgid "Edit option"
@@ -1485,6 +1515,7 @@ msgstr "Ndaikatúi oñembojuaju irũ"
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to copy"
@@ -1610,6 +1641,7 @@ msgstr "Ndaikatúi omongu'e"
 msgid "Failed to post comment"
 msgstr "Ndaikatúi oñemondo comentario"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to react"
 msgstr "Ndaikatúi ojejapo reacción"
@@ -1690,6 +1722,10 @@ msgstr "Ipe"
 #: src/features/chats/components/encryption-section.tsx
 msgid "Forget my decision"
 msgstr "Emboguete che jeporavo"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Formatting"
+msgstr ""
 
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/message-hover-actions.tsx
@@ -1842,6 +1878,10 @@ msgstr "Ñe'ẽrenói oñemboyke"
 msgid "It seems like the page you're looking for <0/>does not exist or might have been removed."
 msgstr "Ha'etévaicha pe kuatiarogue rehekáva <0/>ndaipóri térã oñemboguéma."
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Italic"
+msgstr ""
+
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 msgid "Item details"
 msgstr "Artículo detalles"
@@ -1929,6 +1969,11 @@ msgstr "Hesakã"
 #: src/features/chats/constants/reactions.ts
 msgid "Like"
 msgstr "Aikose"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+#: src/features/chats/components/link-dialog.tsx
+msgid "Link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -2057,6 +2102,7 @@ msgstr "Ñe'ẽmondo rembiapo"
 msgid "Message copied"
 msgstr "Ñe'ẽmondo oñekopiáma"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Ndaikatúi oñemondo pe ñe'ẽmondo. Ikatu umi adjunto tuichaiterei, térã nde conexión ndoikói. Eha'ã archivo michĩvéva."
@@ -2066,6 +2112,7 @@ msgid "Message deleted"
 msgstr "Ñe'ẽmondo oñemboguete"
 
 #: src/features/chats/components/message-quote.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message not available"
 msgstr "Ñe'ẽmondo ndaipóri"
@@ -2427,6 +2474,10 @@ msgctxt "item number"
 msgid "Number"
 msgstr "Papapy"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Numbered list"
+msgstr ""
+
 #: src/features/chats/components/chat-search-header.tsx
 msgid "Older match"
 msgstr "Ojejuhúva itujavéva"
@@ -2451,6 +2502,10 @@ msgstr "Eipe'a tembiapo"
 #: src/features/chats/index.tsx
 msgid "Open chat actions"
 msgstr "Eipe'a chat tembiapo"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Open in new window"
+msgstr ""
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Open menu"
@@ -2647,6 +2702,10 @@ msgstr "Propiedadkuéra"
 msgid "Push notification"
 msgstr "Push momarandu"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Quote"
+msgstr ""
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Raised"
 msgstr "Yvate"
@@ -2756,6 +2815,7 @@ msgstr "Mandu'arã"
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Remove"
 msgstr "Embogue"
@@ -2880,6 +2940,10 @@ msgstr "Eñeme'ẽ"
 msgid "Resign game?"
 msgstr "¿Eñeme'ẽta?"
 
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr ""
+
 #: src/features/chats/components/encryption-section.tsx
 msgid "Restore"
 msgstr "Emoĩ jey"
@@ -2934,8 +2998,9 @@ msgstr "Arapoteĩ"
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/ui/editable-field-row.tsx
 #: ../../../lib/web/src/components/ui/secret-field.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Eñongatu"
@@ -3084,10 +3149,6 @@ msgstr "Eiporavo kuatia mboyvegua"
 msgid "Selected: <0>{0}</0>"
 msgstr "Poravopyre: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Emondo"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Emondo jey"
@@ -3117,7 +3178,6 @@ msgid "Send read receipts"
 msgstr "Emondo marandu moñe'ẽmbyre rehegua"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Emondo ñemigua'ỹre"
@@ -3295,6 +3355,10 @@ msgstr "Ejoko grabación"
 msgid "Stop watching"
 msgstr "Ani ema'ẽve"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Strikethrough"
+msgstr ""
+
 #: ../../../lib/web/src/features/access/access-list.tsx
 msgid "Subject"
 msgstr "Puruhára térã atypy"
@@ -3360,6 +3424,7 @@ msgid "Terms and conditions"
 msgstr "Término ha condiciónkuéra"
 
 #: ../../../lib/web/src/hooks/use-field-type-labels.ts
+#: src/features/chats/components/link-dialog.tsx
 msgid "Text"
 msgstr "Jehaipyre"
 
@@ -3503,8 +3568,19 @@ msgid "This permanently deletes the game and its chat. This cannot be undone."
 msgstr "Kóva ombogue tapiaite ñembosarái ha ichat. Kóva ndaikatúi oñembojevy."
 
 #: src/features/chats/components/thread-panel.tsx
+#: src/features/chats/thread-page.tsx
+#: src/features/chats/thread-page.tsx
 msgid "Thread"
 msgstr "Hilo"
+
+#. placeholder {0}: chat.name
+#: src/features/chats/thread-page.tsx
+msgid "Thread in {0}"
+msgstr ""
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Thread options"
+msgstr ""
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Thursday"
@@ -3581,6 +3657,7 @@ msgid "Type your message"
 msgstr "Ehai ne ñe'ẽmondo"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Ehai ne mbohovái"
 

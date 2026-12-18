@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { Fragment, memo, type RefObject } from 'react'
+import { memo, type RefObject } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   Bubble,
@@ -26,18 +26,17 @@ import {
   attachmentsHaveVisualMedia,
   attachmentsNeedFixedMediaWidth,
 } from '../utils/chat-media-size'
-import { mentionParts } from '../utils'
-import { highlightSearchText } from '../utils/highlight-search-text'
 import type { ReceiptState } from '../utils/receipts'
 import { MessageAttachments } from './message-attachments'
 import { MessageBody } from './message-body'
 import { MessageHoverActions } from './message-hover-actions'
 import { MessageQuote } from './message-quote'
-import { SealedText } from './sealed-text'
 import {
   MessageReactionPicker,
   MessageReactionSummary,
 } from './message-reaction-bar'
+import { MessageText } from './message-text'
+import { SealedText } from './sealed-text'
 import { ThreadReplies } from './thread-replies'
 
 /** A message's quote card with its pictures served by this server
@@ -217,33 +216,13 @@ export const MessageBubble = memo(function MessageBubble({
                 isSent={isSent}
                 className={message.attachments?.length ? 'mt-2' : undefined}
               >
-                {/* Mentions first, then the search highlight on the plain
-                    text between them. */}
-                {mentionParts(message.body).map((part, i) => {
-                  if ('mention' in part) {
-                    return (
-                      <span
-                        key={i}
-                        className={cn(
-                          'rounded-sm px-1 py-0.5 font-medium',
-                          isSent
-                            ? 'bg-primary-foreground/20 text-primary-foreground'
-                            : 'bg-primary/15 text-primary'
-                        )}
-                      >
-                        @{part.mention}
-                      </span>
-                    )
+                <MessageText
+                  body={message.body}
+                  isSent={isSent}
+                  highlight={
+                    highlight ? { query: highlight, active: current } : null
                   }
-                  if (highlight) {
-                    return (
-                      <Fragment key={i}>
-                        {highlightSearchText(part.text, highlight, current)}
-                      </Fragment>
-                    )
-                  }
-                  return <Fragment key={i}>{part.text}</Fragment>
-                })}
+                />
               </MessageBody>
             ) : null}
 
@@ -327,8 +306,9 @@ export const MessageBubble = memo(function MessageBubble({
               />
             )}
             {/* The actions menu, wherever there is one to offer: a thread's
-                panel offers the user's own messages' edit and delete alone. */}
-            {(offers.reply || (offers.remove && isSent)) && (
+                panel offers forward, and the user's own messages' edit and
+                delete. */}
+            {(offers.reply || offers.forward || (offers.remove && isSent)) && (
               <MessageHoverActions
                 message={message}
                 onReply={

@@ -110,6 +110,7 @@ msgstr "{0} settings"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
@@ -191,7 +192,7 @@ msgstr "{over, plural, one {Message is {count} character too long} other {Messag
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} of {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 
@@ -319,6 +320,7 @@ msgid "Add item"
 msgstr "Add item"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: src/features/chats/components/link-dialog.tsx
 msgid "Add link"
 msgstr "Add link"
 
@@ -514,6 +516,7 @@ msgstr "Attach reply files"
 msgid "Attachment"
 msgstr "Attachment"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Attachments are too large to upload. Remove or shrink files and try again."
@@ -623,6 +626,10 @@ msgstr "Blue"
 msgid "Board"
 msgstr "Board"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bold"
+msgstr "Bold"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Boost interest"
@@ -635,6 +642,10 @@ msgstr "Border colour"
 #: ../../../lib/web/src/features/accounts/types.ts
 msgid "Browser notifications"
 msgstr "Browser notifications"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bulleted list"
+msgstr "Bulleted list"
 
 #: src/features/chats/index.tsx
 msgctxt "presence"
@@ -667,9 +678,10 @@ msgstr "Camera unavailable"
 #: ../../../lib/web/src/features/accounts/account-add.tsx
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 #: src/features/chats/components/chat-message-list.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
@@ -898,6 +910,14 @@ msgstr "Close panel / cancel"
 msgid "Close search"
 msgstr "Close search"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code"
+msgstr "Code"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code block"
+msgstr "Code block"
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1011,6 +1031,7 @@ msgstr "Copied"
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Copied to clipboard"
 msgstr "Copied to clipboard"
 
@@ -1027,6 +1048,10 @@ msgstr "Copied to clipboard"
 #: src/features/chats/index.tsx
 msgid "Copy"
 msgstr "Copy"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Copy link"
+msgstr "Copy link"
 
 #. placeholder {0}: ambiguous.join(', ')
 #. placeholder {1}: unknown.join(', ')
@@ -1359,6 +1384,7 @@ msgstr "Dyslexia-friendly"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: src/features/chats/components/inline-message-editor.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
@@ -1379,6 +1405,10 @@ msgstr "Edit field"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Edit field settings"
 msgstr "Edit field settings"
+
+#: src/features/chats/components/link-dialog.tsx
+msgid "Edit link"
+msgstr "Edit link"
 
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 msgid "Edit option"
@@ -1485,6 +1515,7 @@ msgstr "Failed to add member"
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to copy"
@@ -1610,6 +1641,7 @@ msgstr "Failed to move"
 msgid "Failed to post comment"
 msgstr "Failed to post comment"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to react"
 msgstr "Failed to react"
@@ -1690,6 +1722,10 @@ msgstr "Flat"
 #: src/features/chats/components/encryption-section.tsx
 msgid "Forget my decision"
 msgstr "Forget my decision"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Formatting"
+msgstr "Formatting"
 
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/message-hover-actions.tsx
@@ -1842,6 +1878,10 @@ msgstr "Invitation declined"
 msgid "It seems like the page you're looking for <0/>does not exist or might have been removed."
 msgstr "It seems like the page you're looking for <0/>does not exist or might have been removed."
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Italic"
+msgstr "Italic"
+
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 msgid "Item details"
 msgstr "Item details"
@@ -1929,6 +1969,11 @@ msgstr "Light"
 #: src/features/chats/constants/reactions.ts
 msgid "Like"
 msgstr "Like"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+#: src/features/chats/components/link-dialog.tsx
+msgid "Link"
+msgstr "Link"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -2057,6 +2102,7 @@ msgstr "Message actions"
 msgid "Message copied"
 msgstr "Message copied"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
@@ -2066,6 +2112,7 @@ msgid "Message deleted"
 msgstr "Message deleted"
 
 #: src/features/chats/components/message-quote.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message not available"
 msgstr "Message not available"
@@ -2427,6 +2474,10 @@ msgctxt "item number"
 msgid "Number"
 msgstr "Number"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Numbered list"
+msgstr "Numbered list"
+
 #: src/features/chats/components/chat-search-header.tsx
 msgid "Older match"
 msgstr "Older match"
@@ -2451,6 +2502,10 @@ msgstr "Open actions"
 #: src/features/chats/index.tsx
 msgid "Open chat actions"
 msgstr "Open chat actions"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Open in new window"
+msgstr "Open in new window"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Open menu"
@@ -2647,6 +2702,10 @@ msgstr "Properties"
 msgid "Push notification"
 msgstr "Push notification"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Quote"
+msgstr "Quote"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Raised"
 msgstr "Raised"
@@ -2756,6 +2815,7 @@ msgstr "Reminder"
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Remove"
 msgstr "Remove"
@@ -2880,6 +2940,10 @@ msgstr "Resign"
 msgid "Resign game?"
 msgstr "Resign game?"
 
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr "Resize sidebar"
+
 #: src/features/chats/components/encryption-section.tsx
 msgid "Restore"
 msgstr "Restore"
@@ -2934,8 +2998,9 @@ msgstr "Saturday"
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/ui/editable-field-row.tsx
 #: ../../../lib/web/src/components/ui/secret-field.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Save"
@@ -3084,10 +3149,6 @@ msgstr "Select previous card"
 msgid "Selected: <0>{0}</0>"
 msgstr "Selected: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Send"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Send again"
@@ -3117,7 +3178,6 @@ msgid "Send read receipts"
 msgstr "Send read receipts"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Send unencrypted"
@@ -3295,6 +3355,10 @@ msgstr "Stop recording"
 msgid "Stop watching"
 msgstr "Stop watching"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Strikethrough"
+msgstr "Strikethrough"
+
 #: ../../../lib/web/src/features/access/access-list.tsx
 msgid "Subject"
 msgstr "Subject"
@@ -3360,6 +3424,7 @@ msgid "Terms and conditions"
 msgstr "Terms and conditions"
 
 #: ../../../lib/web/src/hooks/use-field-type-labels.ts
+#: src/features/chats/components/link-dialog.tsx
 msgid "Text"
 msgstr "Text"
 
@@ -3503,8 +3568,19 @@ msgid "This permanently deletes the game and its chat. This cannot be undone."
 msgstr "This permanently deletes the game and its chat. This cannot be undone."
 
 #: src/features/chats/components/thread-panel.tsx
+#: src/features/chats/thread-page.tsx
+#: src/features/chats/thread-page.tsx
 msgid "Thread"
 msgstr "Thread"
+
+#. placeholder {0}: chat.name
+#: src/features/chats/thread-page.tsx
+msgid "Thread in {0}"
+msgstr "Thread in {0}"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Thread options"
+msgstr "Thread options"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Thursday"
@@ -3581,6 +3657,7 @@ msgid "Type your message"
 msgstr "Type your message"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Type your reply"
 

@@ -29,6 +29,7 @@ import type { ChatMessage } from '@/api/chats'
 
 interface MessageHoverActionsProps {
   message: ChatMessage
+  // Absent where a quoted reply is not offered, as in a thread.
   onReply?: (message: ChatMessage) => void
   onThread?: () => void
   onSelect?: () => void

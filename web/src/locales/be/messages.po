@@ -110,6 +110,7 @@ msgstr "Налады {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Выбрана # апошняе паведамленне — максімум, які можна пераслаць ці выдаліць за раз} few {Выбрана # апошнія паведамленні — максімум, які можна пераслаць ці выдаліць за раз} many {Выбрана # апошніх паведамленняў — максімум, які можна пераслаць ці выдаліць за раз} other {Выбрана # апошняга паведамлення — максімум, які можна пераслаць ці выдаліць за раз}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Да паведамлення можна далучыць не больш за # файл} few {Да паведамлення можна далучыць не больш за # файлы} many {Да паведамлення можна далучыць не больш за # файлаў} other {Да паведамлення можна далучыць не больш за # файла}}"
@@ -191,7 +192,7 @@ msgstr "{over, plural, one {Паведамленне даўжэйшае за л�
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} з {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Прапушчаны # файл, які не з'яўляецца аўдыя} few {Прапушчана # файлы, якія не з'яўляюцца аўдыя} many {Прапушчана # файлаў, якія не з'яўляюцца аўдыя} other {Прапушчана # файла, якія не з'яўляюцца аўдыя}}"
 
@@ -319,6 +320,7 @@ msgid "Add item"
 msgstr "Дадаць элемент"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: src/features/chats/components/link-dialog.tsx
 msgid "Add link"
 msgstr "Дадаць спасылку"
 
@@ -514,6 +516,7 @@ msgstr "Прымацаваць файлы адказу"
 msgid "Attachment"
 msgstr "Укладанне"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Укладанні занадта вялікія для загрузкі. Выдаліце або паменшыце файлы і паспрабуйце зноў."
@@ -623,6 +626,10 @@ msgstr "Сіні"
 msgid "Board"
 msgstr "Дошка"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bold"
+msgstr ""
+
 #: ../../../lib/web/src/components/post-tags.tsx
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Boost interest"
@@ -635,6 +642,10 @@ msgstr "Колер мяжы"
 #: ../../../lib/web/src/features/accounts/types.ts
 msgid "Browser notifications"
 msgstr "Апавяшчэнні браўзера"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bulleted list"
+msgstr ""
 
 #: src/features/chats/index.tsx
 msgctxt "presence"
@@ -667,9 +678,10 @@ msgstr "Камера недаступная"
 #: ../../../lib/web/src/features/accounts/account-add.tsx
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 #: src/features/chats/components/chat-message-list.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
@@ -898,6 +910,14 @@ msgstr "Закрыць панэль / адмяніць"
 msgid "Close search"
 msgstr "Закрыць пошук"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code"
+msgstr ""
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code block"
+msgstr ""
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1011,6 +1031,7 @@ msgstr "Скапіявана"
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Copied to clipboard"
 msgstr "Скапіравана ў буфер абмену"
 
@@ -1027,6 +1048,10 @@ msgstr "Скапіравана ў буфер абмену"
 #: src/features/chats/index.tsx
 msgid "Copy"
 msgstr "Капіраваць"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Copy link"
+msgstr ""
 
 #. placeholder {0}: ambiguous.join(', ')
 #. placeholder {1}: unknown.join(', ')
@@ -1359,6 +1384,7 @@ msgstr "Сябар дыслексіі"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: src/features/chats/components/inline-message-editor.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
@@ -1379,6 +1405,10 @@ msgstr "Рэдагаваць поле"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Edit field settings"
 msgstr "Рэдагаваць налады поля"
+
+#: src/features/chats/components/link-dialog.tsx
+msgid "Edit link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 msgid "Edit option"
@@ -1485,6 +1515,7 @@ msgstr "Не ўдалося дадаць удзельніка"
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to copy"
@@ -1610,6 +1641,7 @@ msgstr "Не ўдалося перамясціць"
 msgid "Failed to post comment"
 msgstr "Не ўдалося апублікаваць каментарый"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to react"
 msgstr "Не ўдалося адрэагаваць"
@@ -1690,6 +1722,10 @@ msgstr "Плоская"
 #: src/features/chats/components/encryption-section.tsx
 msgid "Forget my decision"
 msgstr "Забыць маё рашэнне"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Formatting"
+msgstr ""
 
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/message-hover-actions.tsx
@@ -1842,6 +1878,10 @@ msgstr "Запрашэнне адхіленае"
 msgid "It seems like the page you're looking for <0/>does not exist or might have been removed."
 msgstr "Здаецца, старонка, якую вы шукаеце, <0/>не існуе або была выдалена."
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Italic"
+msgstr ""
+
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 msgid "Item details"
 msgstr "Дэталі элемента"
@@ -1929,6 +1969,11 @@ msgstr "Светлая"
 #: src/features/chats/constants/reactions.ts
 msgid "Like"
 msgstr "Падабаецца"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+#: src/features/chats/components/link-dialog.tsx
+msgid "Link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -2057,6 +2102,7 @@ msgstr "Дзеянні з паведамленнем"
 msgid "Message copied"
 msgstr "Паведамленне скапіявана"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Не ўдалося адправіць паведамленне. Магчыма, укладанні занадта вялікія, або адбыўся збой падключэння. Паспрабуйце файлы меншага памеру."
@@ -2066,6 +2112,7 @@ msgid "Message deleted"
 msgstr "Паведамленне выдалена"
 
 #: src/features/chats/components/message-quote.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message not available"
 msgstr "Паведамленне недаступнае"
@@ -2427,6 +2474,10 @@ msgctxt "item number"
 msgid "Number"
 msgstr "Нумар"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Numbered list"
+msgstr ""
+
 #: src/features/chats/components/chat-search-header.tsx
 msgid "Older match"
 msgstr "Старэйшае супадзенне"
@@ -2451,6 +2502,10 @@ msgstr "Адкрыць дзеянні"
 #: src/features/chats/index.tsx
 msgid "Open chat actions"
 msgstr "Адкрыць дзеянні чату"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Open in new window"
+msgstr ""
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Open menu"
@@ -2647,6 +2702,10 @@ msgstr "Уласцівасці"
 msgid "Push notification"
 msgstr "Пуш-апавяшчэнне"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Quote"
+msgstr ""
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Raised"
 msgstr "Узняты"
@@ -2756,6 +2815,7 @@ msgstr "Напамін"
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Remove"
 msgstr "Выдаліць"
@@ -2880,6 +2940,10 @@ msgstr "Здацца"
 msgid "Resign game?"
 msgstr "Здацца ў гульні?"
 
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr ""
+
 #: src/features/chats/components/encryption-section.tsx
 msgid "Restore"
 msgstr "Аднавіць"
@@ -2934,8 +2998,9 @@ msgstr "Субота"
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/ui/editable-field-row.tsx
 #: ../../../lib/web/src/components/ui/secret-field.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Захаваць"
@@ -3084,10 +3149,6 @@ msgstr "Выбраць папярэднюю картку"
 msgid "Selected: <0>{0}</0>"
 msgstr "Выбрана: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Адправіць"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Адправіць яшчэ раз"
@@ -3117,7 +3178,6 @@ msgid "Send read receipts"
 msgstr "Адпраўляць апавяшчэнні аб прачытанні"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Адправіць без шыфравання"
@@ -3295,6 +3355,10 @@ msgstr "Спыніць запіс"
 msgid "Stop watching"
 msgstr "Спыніць сачэнне"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Strikethrough"
+msgstr ""
+
 #: ../../../lib/web/src/features/access/access-list.tsx
 msgid "Subject"
 msgstr "Карыстальнік або група"
@@ -3360,6 +3424,7 @@ msgid "Terms and conditions"
 msgstr "Умовы і палажэнні"
 
 #: ../../../lib/web/src/hooks/use-field-type-labels.ts
+#: src/features/chats/components/link-dialog.tsx
 msgid "Text"
 msgstr "Тэкст"
 
@@ -3503,8 +3568,19 @@ msgid "This permanently deletes the game and its chat. This cannot be undone."
 msgstr "Гэта незваротна выдаліць гульню і яе чат. Гэтае дзеянне нельга адрабіць."
 
 #: src/features/chats/components/thread-panel.tsx
+#: src/features/chats/thread-page.tsx
+#: src/features/chats/thread-page.tsx
 msgid "Thread"
 msgstr "Пасма"
+
+#. placeholder {0}: chat.name
+#: src/features/chats/thread-page.tsx
+msgid "Thread in {0}"
+msgstr ""
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Thread options"
+msgstr ""
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Thursday"
@@ -3581,6 +3657,7 @@ msgid "Type your message"
 msgstr "Увядзіце сваё паведамленне"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Увядзіце адказ"
 

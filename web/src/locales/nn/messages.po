@@ -110,6 +110,7 @@ msgstr "{0}-innstillingar"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Valde den nyaste # meldinga, det meste som kan sendast vidare eller slettast samtidig} other {Valde dei nyaste # meldingane, det meste som kan sendast vidare eller slettast samtidig}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {Du kan leggje ved maksimalt # fil i ei melding} other {Du kan leggje ved maksimalt # filer i ei melding}}"
@@ -191,7 +192,7 @@ msgstr "{over, plural, one {Meldinga er {count} teikn for lang} other {Meldinga 
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} av {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Hoppa over # fil som ikkje er lyd} other {Hoppa over # filer som ikkje er lyd}}"
 
@@ -319,6 +320,7 @@ msgid "Add item"
 msgstr "Legg til element"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: src/features/chats/components/link-dialog.tsx
 msgid "Add link"
 msgstr "Legg til lenkje"
 
@@ -514,6 +516,7 @@ msgstr "Legg ved svarfiler"
 msgid "Attachment"
 msgstr "Vedlegg"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Vedlegga er for store til å lastast opp. Fjern eller krymp filer og prøv igjen."
@@ -623,6 +626,10 @@ msgstr "Blå"
 msgid "Board"
 msgstr "Tavle"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bold"
+msgstr ""
+
 #: ../../../lib/web/src/components/post-tags.tsx
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Boost interest"
@@ -635,6 +642,10 @@ msgstr "Kantfarge"
 #: ../../../lib/web/src/features/accounts/types.ts
 msgid "Browser notifications"
 msgstr "Nettlesarvarsel"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bulleted list"
+msgstr ""
 
 #: src/features/chats/index.tsx
 msgctxt "presence"
@@ -667,9 +678,10 @@ msgstr "Kamera ikkje tilgjengeleg"
 #: ../../../lib/web/src/features/accounts/account-add.tsx
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 #: src/features/chats/components/chat-message-list.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
@@ -898,6 +910,14 @@ msgstr "Lat att panelet / avbryt"
 msgid "Close search"
 msgstr "Lat att søket"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code"
+msgstr ""
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code block"
+msgstr ""
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1011,6 +1031,7 @@ msgstr "Kopiert"
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Copied to clipboard"
 msgstr "Kopiert til utklippstavla"
 
@@ -1027,6 +1048,10 @@ msgstr "Kopiert til utklippstavla"
 #: src/features/chats/index.tsx
 msgid "Copy"
 msgstr "Kopier"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Copy link"
+msgstr ""
 
 #. placeholder {0}: ambiguous.join(', ')
 #. placeholder {1}: unknown.join(', ')
@@ -1359,6 +1384,7 @@ msgstr "Dyslektikarvenleg"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: src/features/chats/components/inline-message-editor.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
@@ -1379,6 +1405,10 @@ msgstr "Rediger felt"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Edit field settings"
 msgstr "Rediger feltinnstillingar"
+
+#: src/features/chats/components/link-dialog.tsx
+msgid "Edit link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 msgid "Edit option"
@@ -1485,6 +1515,7 @@ msgstr "Klarte ikkje leggja til medlem"
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to copy"
@@ -1610,6 +1641,7 @@ msgstr "Kunne ikkje flytte"
 msgid "Failed to post comment"
 msgstr "Klarte ikkje posta kommentar"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to react"
 msgstr "Reaksjonen mislukkast"
@@ -1690,6 +1722,10 @@ msgstr "Flat"
 #: src/features/chats/components/encryption-section.tsx
 msgid "Forget my decision"
 msgstr "Gløym avgjerda mi"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Formatting"
+msgstr ""
 
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/message-hover-actions.tsx
@@ -1842,6 +1878,10 @@ msgstr "Invitasjon avslegen"
 msgid "It seems like the page you're looking for <0/>does not exist or might have been removed."
 msgstr "Det ser ut til at sida du leitar etter <0/>ikkje finst eller er fjerna."
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Italic"
+msgstr ""
+
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 msgid "Item details"
 msgstr "Detaljar om element"
@@ -1929,6 +1969,11 @@ msgstr "Lyst"
 #: src/features/chats/constants/reactions.ts
 msgid "Like"
 msgstr "Lik"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+#: src/features/chats/components/link-dialog.tsx
+msgid "Link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -2057,6 +2102,7 @@ msgstr "Meldingshandlingar"
 msgid "Message copied"
 msgstr "Meldinga vart kopiert"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Meldinga kunne ikkje sendast. Vedlegga kan vere for store, eller tilkoplinga feila. Prøv mindre filer."
@@ -2066,6 +2112,7 @@ msgid "Message deleted"
 msgstr "Meldinga vart sletta"
 
 #: src/features/chats/components/message-quote.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message not available"
 msgstr "Meldinga er ikkje tilgjengeleg"
@@ -2427,6 +2474,10 @@ msgctxt "item number"
 msgid "Number"
 msgstr "Nummer"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Numbered list"
+msgstr ""
+
 #: src/features/chats/components/chat-search-header.tsx
 msgid "Older match"
 msgstr "Eldre kamp"
@@ -2451,6 +2502,10 @@ msgstr "Opne handlingar"
 #: src/features/chats/index.tsx
 msgid "Open chat actions"
 msgstr "Opna prathandlingar"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Open in new window"
+msgstr ""
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Open menu"
@@ -2647,6 +2702,10 @@ msgstr "Eigenskapar"
 msgid "Push notification"
 msgstr "Push-varsel"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Quote"
+msgstr ""
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Raised"
 msgstr "Heva"
@@ -2756,6 +2815,7 @@ msgstr "Påminning"
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Remove"
 msgstr "Fjern"
@@ -2880,6 +2940,10 @@ msgstr "Gje opp"
 msgid "Resign game?"
 msgstr "Gje opp spelet?"
 
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr ""
+
 #: src/features/chats/components/encryption-section.tsx
 msgid "Restore"
 msgstr "Gjenopprett"
@@ -2934,8 +2998,9 @@ msgstr "Laurdag"
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/ui/editable-field-row.tsx
 #: ../../../lib/web/src/components/ui/secret-field.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Lagre"
@@ -3084,10 +3149,6 @@ msgstr "Vel førre kort"
 msgid "Selected: <0>{0}</0>"
 msgstr "Vald: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Send"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Send igjen"
@@ -3117,7 +3178,6 @@ msgid "Send read receipts"
 msgstr "Send lesestadfestingar"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Send ukryptert"
@@ -3295,6 +3355,10 @@ msgstr "Stopp opptaket"
 msgid "Stop watching"
 msgstr "Slutt å sjå på"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Strikethrough"
+msgstr ""
+
 #: ../../../lib/web/src/features/access/access-list.tsx
 msgid "Subject"
 msgstr "Brukar eller gruppe"
@@ -3360,6 +3424,7 @@ msgid "Terms and conditions"
 msgstr "Vilkår"
 
 #: ../../../lib/web/src/hooks/use-field-type-labels.ts
+#: src/features/chats/components/link-dialog.tsx
 msgid "Text"
 msgstr "Tekst"
 
@@ -3503,8 +3568,19 @@ msgid "This permanently deletes the game and its chat. This cannot be undone."
 msgstr "Dette slettar spelet og praten permanent. Denne handlinga kan ikkje angrast."
 
 #: src/features/chats/components/thread-panel.tsx
+#: src/features/chats/thread-page.tsx
+#: src/features/chats/thread-page.tsx
 msgid "Thread"
 msgstr "Tråd"
+
+#. placeholder {0}: chat.name
+#: src/features/chats/thread-page.tsx
+msgid "Thread in {0}"
+msgstr ""
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Thread options"
+msgstr ""
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Thursday"
@@ -3581,6 +3657,7 @@ msgid "Type your message"
 msgstr "Skriv meldinga di"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Skriv svaret ditt"
 

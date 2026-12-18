@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-
 // Matrix's emoji verification, which the server runs for the device it holds
 // on each of the user's Matrix accounts: a request from someone or from the
 // user's other clients, the emoji to compare, and how it ended. Read while
@@ -21,6 +20,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
+  extractStatus,
   getErrorMessage,
   toast,
   useQueryWithError,
@@ -31,10 +31,23 @@ import { encryptionApi, type VerificationAction } from '@/api/encryption'
 import { USER_KEY, type ChatWebsocketListener } from '@/lib/websocket-manager'
 import { useWebsocketManager } from '@/hooks/useWebsocketManager'
 import { verificationShown } from '@/features/chats/utils/encryption'
+import { RecoverDialog } from './encryption-section'
+
+// The server's answer to a step it cannot take before the account's
+// recovery key is entered.
+const RECOVERY_NEEDED = 409
 
 const key = ['encryption', 'verifications'] as const
 
-export function VerificationWatcher({ enabled }: { enabled: boolean }) {
+export function VerificationWatcher({
+  enabled,
+  chatFor,
+}: {
+  enabled: boolean
+  // A conversation on the account, through which its recovery key is
+  // entered; none where the user has no conversation on it.
+  chatFor?: (account: string) => string | undefined
+}) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
   const [dismissed, setDismissed] = useState<Set<string>>(new Set())
@@ -96,12 +109,38 @@ export function VerificationWatcher({ enabled }: { enabled: boolean }) {
     }
   }, [verifications, t])
 
+  // A step refused for want of the recovery key: the key is asked for here,
+  // and the step taken again once it is in. It belongs to its verification
+  // alone: one that ends or gives way to another while the key is asked for
+  // drops it, or entering the key later would take the step on a
+  // verification the user never answered.
+  const [recovering, setRecovering] = useState<{
+    flow: string
+    chat: string
+    action: VerificationAction
+  } | null>(null)
+  const recoveringShown =
+    recovering && recovering.flow === shown?.flow ? recovering : null
+  useEffect(() => {
+    if (recovering && !recoveringShown) setRecovering(null)
+  }, [recovering, recoveringShown])
   const act = useMutation({
     mutationFn: (action: VerificationAction) =>
       encryptionApi.act(shown!.account, shown!.flow, action),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
-    onError: (e) =>
-      toast.error(getErrorMessage(e, t`The verification could not go on`)),
+    onError: (e, action) => {
+      const chat = shown ? chatFor?.(shown.account) : undefined
+      if (
+        extractStatus(e) === RECOVERY_NEEDED &&
+        shown &&
+        chat &&
+        action !== 'cancel'
+      ) {
+        setRecovering({ flow: shown.flow, chat, action })
+        return
+      }
+      toast.error(getErrorMessage(e, t`The verification could not go on`))
+    },
   })
 
   if (!shown) return null
@@ -113,91 +152,117 @@ export function VerificationWatcher({ enabled }: { enabled: boolean }) {
   }
 
   return (
-    <ResponsiveDialog open onOpenChange={(open) => !open && close()}>
-      <ResponsiveDialogContent className='sm:max-w-120'>
-        <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>
-            {own ? t`Verify your device` : t`Verify ${who}`}
-          </ResponsiveDialogTitle>
+    <>
+      <ResponsiveDialog open onOpenChange={(open) => !open && close()}>
+        <ResponsiveDialogContent className='sm:max-w-120'>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>
+              {own ? t`Verify your device` : t`Verify ${who}`}
+            </ResponsiveDialogTitle>
+            {shown.phase === 'compare' ? (
+              <ResponsiveDialogDescription>
+                <Trans>
+                  Check that the same emoji appear on the other screen.
+                </Trans>
+              </ResponsiveDialogDescription>
+            ) : shown.phase === 'requested' && !shown.started ? (
+              <ResponsiveDialogDescription>
+                {own ? (
+                  <Trans>
+                    Another of your devices wants to verify this one.
+                  </Trans>
+                ) : (
+                  <Trans>{who} wants to verify you.</Trans>
+                )}
+              </ResponsiveDialogDescription>
+            ) : (
+              <ResponsiveDialogDescription>
+                <Trans>Waiting for the other device...</Trans>
+              </ResponsiveDialogDescription>
+            )}
+          </ResponsiveDialogHeader>
           {shown.phase === 'compare' ? (
-            <ResponsiveDialogDescription>
-              <Trans>Check that the same emoji appear on the other screen.</Trans>
-            </ResponsiveDialogDescription>
-          ) : shown.phase === 'requested' && !shown.started ? (
-            <ResponsiveDialogDescription>
-              {own ? (
-                <Trans>Another of your devices wants to verify this one.</Trans>
-              ) : (
-                <Trans>{who} wants to verify you.</Trans>
-              )}
-            </ResponsiveDialogDescription>
-          ) : (
-            <ResponsiveDialogDescription>
-              <Trans>Waiting for the other device...</Trans>
-            </ResponsiveDialogDescription>
-          )}
-        </ResponsiveDialogHeader>
-        {shown.phase === 'compare' ? (
-          <div className='grid grid-cols-4 gap-3 py-2 text-center text-4xl sm:grid-cols-7'>
-            {(shown.emoji ?? []).map((emoji, index) => (
-              <span key={index} aria-hidden='true'>
-                {emoji}
-              </span>
-            ))}
-          </div>
-        ) : null}
-        <ResponsiveDialogFooter>
-          {shown.phase === 'compare' ? (
-            <>
+            <div className='grid grid-cols-4 gap-3 py-2 text-center text-4xl sm:grid-cols-7'>
+              {(shown.emoji ?? []).map((emoji, index) => (
+                <span key={index} aria-hidden='true'>
+                  {emoji}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          <ResponsiveDialogFooter>
+            {shown.phase === 'compare' ? (
+              <>
+                <Button
+                  variant='outline'
+                  onClick={() => act.mutate('mismatch')}
+                  disabled={act.isPending}
+                  icon={<X className='size-4' />}
+                >
+                  <Trans>They don't match</Trans>
+                </Button>
+                <Button
+                  onClick={() => act.mutate('confirm')}
+                  loading={act.isPending}
+                  icon={<Check className='size-4' />}
+                >
+                  <Trans>They match</Trans>
+                </Button>
+              </>
+            ) : shown.phase === 'requested' && !shown.started ? (
+              <>
+                <Button
+                  variant='outline'
+                  onClick={close}
+                  disabled={act.isPending}
+                >
+                  <Trans>Decline</Trans>
+                </Button>
+                <Button
+                  onClick={() => act.mutate('accept')}
+                  loading={act.isPending}
+                  icon={<Check className='size-4' />}
+                >
+                  <Trans>Accept</Trans>
+                </Button>
+              </>
+            ) : shown.phase === 'ready' ? (
+              <>
+                <Button
+                  variant='outline'
+                  onClick={close}
+                  disabled={act.isPending}
+                >
+                  <Trans>Cancel</Trans>
+                </Button>
+                <Button
+                  onClick={() => act.mutate('start')}
+                  loading={act.isPending}
+                  icon={<Smile className='size-4' />}
+                >
+                  <Trans>Compare emoji</Trans>
+                </Button>
+              </>
+            ) : (
               <Button
                 variant='outline'
-                onClick={() => act.mutate('mismatch')}
+                onClick={close}
                 disabled={act.isPending}
-                icon={<X className='size-4' />}
               >
-                <Trans>They don't match</Trans>
-              </Button>
-              <Button
-                onClick={() => act.mutate('confirm')}
-                loading={act.isPending}
-                icon={<Check className='size-4' />}
-              >
-                <Trans>They match</Trans>
-              </Button>
-            </>
-          ) : shown.phase === 'requested' && !shown.started ? (
-            <>
-              <Button variant='outline' onClick={close} disabled={act.isPending}>
-                <Trans>Decline</Trans>
-              </Button>
-              <Button
-                onClick={() => act.mutate('accept')}
-                loading={act.isPending}
-                icon={<Check className='size-4' />}
-              >
-                <Trans>Accept</Trans>
-              </Button>
-            </>
-          ) : shown.phase === 'ready' ? (
-            <>
-              <Button variant='outline' onClick={close} disabled={act.isPending}>
                 <Trans>Cancel</Trans>
               </Button>
-              <Button
-                onClick={() => act.mutate('start')}
-                loading={act.isPending}
-                icon={<Smile className='size-4' />}
-              >
-                <Trans>Compare emoji</Trans>
-              </Button>
-            </>
-          ) : (
-            <Button variant='outline' onClick={close} disabled={act.isPending}>
-              <Trans>Cancel</Trans>
-            </Button>
-          )}
-        </ResponsiveDialogFooter>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+            )}
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+      {recoveringShown ? (
+        <RecoverDialog
+          chatId={recoveringShown.chat}
+          open
+          onOpenChange={(open) => !open && setRecovering(null)}
+          onDone={() => act.mutate(recoveringShown.action)}
+        />
+      ) : null}
+    </>
   )
 }

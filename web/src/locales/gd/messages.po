@@ -110,6 +110,7 @@ msgstr "Roghainnean {0}"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {Chaidh an # teachdaireachd as ùire a thaghadh, an ìre as motha a ghabhas sìneadh air adhart no sguabadh às aig an aon àm} two {Chaidh na # teachdaireachdan as ùire a thaghadh, an ìre as motha a ghabhas sìneadh air adhart no sguabadh às aig an aon àm} few {Chaidh na # teachdaireachdan as ùire a thaghadh, an ìre as motha a ghabhas sìneadh air adhart no sguabadh às aig an aon àm} other {Chaidh na # teachdaireachdan as ùire a thaghadh, an ìre as motha a ghabhas sìneadh air adhart no sguabadh às aig an aon àm}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {'S urrainn dhut suas ri # faidhle a cheangal ri teachdaireachd} two {'S urrainn dhut suas ri # faidhle a cheangal ri teachdaireachd} few {'S urrainn dhut suas ri # faidhle a cheangal ri teachdaireachd} other {'S urrainn dhut suas ri # faidhle a cheangal ri teachdaireachd}}"
@@ -191,7 +192,7 @@ msgstr "{over, plural, one {Tha an teachdaireachd {count} charactar ro fhada} tw
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} à {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {Chaidh # fhaidhle a leigeil seachad nach eil 'na fhuaim} two {Chaidh # fhaidhle a leigeil seachad nach eil 'nam fuaim} few {Chaidh # faidhlichean a leigeil seachad nach eil 'nam fuaim} other {Chaidh # faidhle a leigeil seachad nach eil 'nam fuaim}}"
 
@@ -319,6 +320,7 @@ msgid "Add item"
 msgstr "Cuir nì ris"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: src/features/chats/components/link-dialog.tsx
 msgid "Add link"
 msgstr "Cuir ceangal ris"
 
@@ -514,6 +516,7 @@ msgstr "Ceangail faidhlichean freagairt"
 msgid "Attachment"
 msgstr "Ceanglachan"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "Tha na ceanglachain ro mhòr airson an luchdadh suas. Thoir air falbh no lùghdaich na faidhlichean agus feuch ris a-rithist."
@@ -623,6 +626,10 @@ msgstr "Gorm"
 msgid "Board"
 msgstr "Bòrd"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bold"
+msgstr ""
+
 #: ../../../lib/web/src/components/post-tags.tsx
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Boost interest"
@@ -635,6 +642,10 @@ msgstr "Dath na crìche"
 #: ../../../lib/web/src/features/accounts/types.ts
 msgid "Browser notifications"
 msgstr "Brathan brabhsair"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bulleted list"
+msgstr ""
 
 #: src/features/chats/index.tsx
 msgctxt "presence"
@@ -667,9 +678,10 @@ msgstr "Chan eil an camara ri fhaighinn"
 #: ../../../lib/web/src/features/accounts/account-add.tsx
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 #: src/features/chats/components/chat-message-list.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
@@ -898,6 +910,14 @@ msgstr "Dùin a' phanail / sguir"
 msgid "Close search"
 msgstr "Dùin an lorg"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code"
+msgstr ""
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code block"
+msgstr ""
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1011,6 +1031,7 @@ msgstr "Chaidh lethbhreac a dhèanamh"
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Copied to clipboard"
 msgstr "Air a chopaigeadh chun a' chliopaboird"
 
@@ -1027,6 +1048,10 @@ msgstr "Air a chopaigeadh chun a' chliopaboird"
 #: src/features/chats/index.tsx
 msgid "Copy"
 msgstr "Dèan lethbhreac"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Copy link"
+msgstr ""
 
 #. placeholder {0}: ambiguous.join(', ')
 #. placeholder {1}: unknown.join(', ')
@@ -1359,6 +1384,7 @@ msgstr "Freagarrach do dhisléicse"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: src/features/chats/components/inline-message-editor.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
@@ -1379,6 +1405,10 @@ msgstr "Deasaich an raon"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Edit field settings"
 msgstr "Deasaich roghainnean an raoin"
+
+#: src/features/chats/components/link-dialog.tsx
+msgid "Edit link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 msgid "Edit option"
@@ -1485,6 +1515,7 @@ msgstr "Cha b' urrainn ball a chur ris"
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to copy"
@@ -1610,6 +1641,7 @@ msgstr "Dh'fhàillig an gluasad"
 msgid "Failed to post comment"
 msgstr "Cha b' urrainn beachd a phostadh"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to react"
 msgstr "Dh'fhàillig an t-ath-bhualadh"
@@ -1690,6 +1722,10 @@ msgstr "Còmhnard"
 #: src/features/chats/components/encryption-section.tsx
 msgid "Forget my decision"
 msgstr "Dìochuimhnich mo cho-dhùnadh"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Formatting"
+msgstr ""
 
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/message-hover-actions.tsx
@@ -1842,6 +1878,10 @@ msgstr "Chaidh an cuireadh a dhiùltadh"
 msgid "It seems like the page you're looking for <0/>does not exist or might have been removed."
 msgstr "Tha coltas nach eil an duilleag a tha thu a' sireadh <0/>ann no gun deach a toirt air falbh."
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Italic"
+msgstr ""
+
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 msgid "Item details"
 msgstr "Mion-fhiosrachadh an nì"
@@ -1929,6 +1969,11 @@ msgstr "Soilleir"
 #: src/features/chats/constants/reactions.ts
 msgid "Like"
 msgstr "Toil"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+#: src/features/chats/components/link-dialog.tsx
+msgid "Link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -2057,6 +2102,7 @@ msgstr "Gnìomhan teachdaireachd"
 msgid "Message copied"
 msgstr "Chaidh lethbhreac dhen teachdaireachd a dhèanamh"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "Cha b' urrainn an teachdaireachd a chur. Dh'fhaoidte gu bheil na ceanglachain ro mhòr no gun do dh'fhàillig an ceangal agad. Feuch faidhlichean nas lugha."
@@ -2066,6 +2112,7 @@ msgid "Message deleted"
 msgstr "Chaidh an teachdaireachd a sguabadh às"
 
 #: src/features/chats/components/message-quote.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message not available"
 msgstr "Chan eil an teachdaireachd ri fhaighinn"
@@ -2427,6 +2474,10 @@ msgctxt "item number"
 msgid "Number"
 msgstr "Àireamh"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Numbered list"
+msgstr ""
+
 #: src/features/chats/components/chat-search-header.tsx
 msgid "Older match"
 msgstr "Maids nas sine"
@@ -2451,6 +2502,10 @@ msgstr "Fosgail na gnìomhan"
 #: src/features/chats/index.tsx
 msgid "Open chat actions"
 msgstr "Fosgail gnìomhan na cabadaich"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Open in new window"
+msgstr ""
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Open menu"
@@ -2647,6 +2702,10 @@ msgstr "Feartan"
 msgid "Push notification"
 msgstr "Brath push"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Quote"
+msgstr ""
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Raised"
 msgstr "Togte"
@@ -2756,6 +2815,7 @@ msgstr "Cuimhneachan"
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Remove"
 msgstr "Thoir air falbh"
@@ -2880,6 +2940,10 @@ msgstr "Leig seachad"
 msgid "Resign game?"
 msgstr "An leig thu seachad an geama?"
 
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr ""
+
 #: src/features/chats/components/encryption-section.tsx
 msgid "Restore"
 msgstr "Aiseag"
@@ -2934,8 +2998,9 @@ msgstr "Disathairne"
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/ui/editable-field-row.tsx
 #: ../../../lib/web/src/components/ui/secret-field.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "Sàbhail"
@@ -3084,10 +3149,6 @@ msgstr "Tagh a' chairt roimhe"
 msgid "Selected: <0>{0}</0>"
 msgstr "Air a thaghadh: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "Cuir"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "Cuir a-rithist"
@@ -3117,7 +3178,6 @@ msgid "Send read receipts"
 msgstr "Cuir cuidhteasan leughaidh"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "Cuir gun chrioptachadh"
@@ -3295,6 +3355,10 @@ msgstr "Sguir dhen chlàradh"
 msgid "Stop watching"
 msgstr "Sguir a' coimhead"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Strikethrough"
+msgstr ""
+
 #: ../../../lib/web/src/features/access/access-list.tsx
 msgid "Subject"
 msgstr "Cleachdaiche no buidheann"
@@ -3360,6 +3424,7 @@ msgid "Terms and conditions"
 msgstr "Teirmichean is cùmhnantan"
 
 #: ../../../lib/web/src/hooks/use-field-type-labels.ts
+#: src/features/chats/components/link-dialog.tsx
 msgid "Text"
 msgstr "Teacsa"
 
@@ -3503,8 +3568,19 @@ msgid "This permanently deletes the game and its chat. This cannot be undone."
 msgstr "Sguabaidh seo às an geama agus an cabadaich aige gu buan. Chan urrainn seo a neo-dhèanamh."
 
 #: src/features/chats/components/thread-panel.tsx
+#: src/features/chats/thread-page.tsx
+#: src/features/chats/thread-page.tsx
 msgid "Thread"
 msgstr "Snàithlean"
+
+#. placeholder {0}: chat.name
+#: src/features/chats/thread-page.tsx
+msgid "Thread in {0}"
+msgstr ""
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Thread options"
+msgstr ""
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Thursday"
@@ -3581,6 +3657,7 @@ msgid "Type your message"
 msgstr "Sgrìobh do theachdaireachd"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "Sgrìobh do fhreagairt"
 

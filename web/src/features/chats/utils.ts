@@ -302,18 +302,6 @@ export function matchRoot<T extends { id: string }>(
   return loaded.find((m) => m.id === thread) ?? roots.get(thread) ?? null
 }
 
-/**
- * The open thread's root as the list now holds it - deleted since the thread
- * was opened, say - else as it was opened.
- */
-export function heldRoot<T extends { id: string }>(
-  open: T | null,
-  loaded: readonly T[]
-): T | null {
-  if (!open) return null
-  return loaded.find((m) => m.id === open.id) ?? open
-}
-
 /** By how much a message is over the limit, said with [formatNumber]'s digits. */
 export function tooLong(
   over: number,

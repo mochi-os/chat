@@ -110,6 +110,7 @@ msgstr "{0}-ის პარამეტრები"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {არჩეულია უახლესი # შეტყობინება — მაქსიმუმი, რაც ერთდროულად შეიძლება გადაიგზავნოს ან წაიშალოს} other {არჩეულია უახლესი # შეტყობინება — მაქსიმუმი, რაც ერთდროულად შეიძლება გადაიგზავნოს ან წაიშალოს}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {ერთ შეტყობინებას შეგიძლიათ დაურთოთ მაქსიმუმ # ფაილი} other {ერთ შეტყობინებას შეგიძლიათ დაურთოთ მაქსიმუმ # ფაილი}}"
@@ -191,7 +192,7 @@ msgstr "{over, plural, one {შეტყობინება ლიმიტს
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{sentLabel} / {totalLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {გამოტოვებულია # ფაილი, რომელიც აუდიო არ არის} other {გამოტოვებულია # ფაილი, რომლებიც აუდიო არ არის}}"
 
@@ -319,6 +320,7 @@ msgid "Add item"
 msgstr "ერთეულის დამატება"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: src/features/chats/components/link-dialog.tsx
 msgid "Add link"
 msgstr "ბმულის დამატება"
 
@@ -514,6 +516,7 @@ msgstr "პასუხის ფაილების მიმაგრებ�
 msgid "Attachment"
 msgstr "დანართი"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "დანართები ზედმეტად დიდია ასატვირთად. წაშალეთ ან შეამცირეთ ფაილები და სცადეთ ხელახლა."
@@ -623,6 +626,10 @@ msgstr "ლურჯი"
 msgid "Board"
 msgstr "დაფა"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bold"
+msgstr ""
+
 #: ../../../lib/web/src/components/post-tags.tsx
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Boost interest"
@@ -635,6 +642,10 @@ msgstr "კონტურის ფერი"
 #: ../../../lib/web/src/features/accounts/types.ts
 msgid "Browser notifications"
 msgstr "ბრაუზერის შეტყობინებები"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bulleted list"
+msgstr ""
 
 #: src/features/chats/index.tsx
 msgctxt "presence"
@@ -667,9 +678,10 @@ msgstr "კამერა მიუწვდომელია"
 #: ../../../lib/web/src/features/accounts/account-add.tsx
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 #: src/features/chats/components/chat-message-list.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
@@ -898,6 +910,14 @@ msgstr "პანელის დახურვა / გაუქმება"
 msgid "Close search"
 msgstr "ძიების დახურვა"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code"
+msgstr ""
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code block"
+msgstr ""
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1011,6 +1031,7 @@ msgstr "დაკოპირდა"
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Copied to clipboard"
 msgstr "ბუფერში დაკოპირდა"
 
@@ -1027,6 +1048,10 @@ msgstr "ბუფერში დაკოპირდა"
 #: src/features/chats/index.tsx
 msgid "Copy"
 msgstr "კოპირება"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Copy link"
+msgstr ""
 
 #. placeholder {0}: ambiguous.join(', ')
 #. placeholder {1}: unknown.join(', ')
@@ -1359,6 +1384,7 @@ msgstr "დისლექსიის თავსებადი"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: src/features/chats/components/inline-message-editor.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
@@ -1379,6 +1405,10 @@ msgstr "ველის რედაქტირება"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Edit field settings"
 msgstr "ველის პარამეტრების რედაქტირება"
+
+#: src/features/chats/components/link-dialog.tsx
+msgid "Edit link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 msgid "Edit option"
@@ -1485,6 +1515,7 @@ msgstr "წევრის დამატება ვერ მოხერხ
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to copy"
@@ -1610,6 +1641,7 @@ msgstr "გადატანა ვერ მოხერხდა"
 msgid "Failed to post comment"
 msgstr "კომენტარის გამოქვეყნება ვერ მოხერხდა"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to react"
 msgstr "რეაქცია ვერ მოხერხდა"
@@ -1690,6 +1722,10 @@ msgstr "ბრტყელი"
 #: src/features/chats/components/encryption-section.tsx
 msgid "Forget my decision"
 msgstr "ჩემი გადაწყვეტილების დავიწყება"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Formatting"
+msgstr ""
 
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/message-hover-actions.tsx
@@ -1842,6 +1878,10 @@ msgstr "მოწვევაზე უარი ეთქვა"
 msgid "It seems like the page you're looking for <0/>does not exist or might have been removed."
 msgstr "როგორც ჩანს, გვერდი, რომელსაც ეძებთ, <0/>არ არსებობს ან წაშლილია."
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Italic"
+msgstr ""
+
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 msgid "Item details"
 msgstr "ელემენტის დეტალები"
@@ -1929,6 +1969,11 @@ msgstr "ღია"
 #: src/features/chats/constants/reactions.ts
 msgid "Like"
 msgstr "მოწონება"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+#: src/features/chats/components/link-dialog.tsx
+msgid "Link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -2057,6 +2102,7 @@ msgstr "შეტყობინების მოქმედებები"
 msgid "Message copied"
 msgstr "შეტყობინება დაკოპირდა"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "შეტყობინების გაგზავნა ვერ მოხერხდა. დანართები შესაძლოა ზედმეტად დიდი იყოს, ან კავშირი გაწყდა. სცადეთ უფრო მცირე ზომის ფაილებით."
@@ -2066,6 +2112,7 @@ msgid "Message deleted"
 msgstr "შეტყობინება წაიშალა"
 
 #: src/features/chats/components/message-quote.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message not available"
 msgstr "შეტყობინება მიუწვდომელია"
@@ -2427,6 +2474,10 @@ msgctxt "item number"
 msgid "Number"
 msgstr "ნომერი"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Numbered list"
+msgstr ""
+
 #: src/features/chats/components/chat-search-header.tsx
 msgid "Older match"
 msgstr "უფრო ძველი დამთხვევა"
@@ -2451,6 +2502,10 @@ msgstr "მოქმედებების გახსნა"
 #: src/features/chats/index.tsx
 msgid "Open chat actions"
 msgstr "ჩატის მოქმედებების გახსნა"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Open in new window"
+msgstr ""
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Open menu"
@@ -2647,6 +2702,10 @@ msgstr "თვისებები"
 msgid "Push notification"
 msgstr "პუშ-შეტყობინება"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Quote"
+msgstr ""
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Raised"
 msgstr "აწეული"
@@ -2756,6 +2815,7 @@ msgstr "შეხსენება"
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Remove"
 msgstr "წაშლა"
@@ -2880,6 +2940,10 @@ msgstr "ჩაბარება"
 msgid "Resign game?"
 msgstr "თამაშის ჩაბარება?"
 
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr ""
+
 #: src/features/chats/components/encryption-section.tsx
 msgid "Restore"
 msgstr "აღდგენა"
@@ -2934,8 +2998,9 @@ msgstr "შაბათი"
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/ui/editable-field-row.tsx
 #: ../../../lib/web/src/components/ui/secret-field.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "შენახვა"
@@ -3084,10 +3149,6 @@ msgstr "აირჩიეთ წინა ბარათი"
 msgid "Selected: <0>{0}</0>"
 msgstr "არჩეული: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "გაგზავნა"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "თავიდან გაგზავნა"
@@ -3117,7 +3178,6 @@ msgid "Send read receipts"
 msgstr "წაკითხვის დასტურის გაგზავნა"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "გაგზავნა დაშიფვრის გარეშე"
@@ -3295,6 +3355,10 @@ msgstr "ჩაწერის შეჩერება"
 msgid "Stop watching"
 msgstr "ყურების შეწყვეტა"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Strikethrough"
+msgstr ""
+
 #: ../../../lib/web/src/features/access/access-list.tsx
 msgid "Subject"
 msgstr "მომხმარებელი ან ჯგუფი"
@@ -3360,6 +3424,7 @@ msgid "Terms and conditions"
 msgstr "წესები და პირობები"
 
 #: ../../../lib/web/src/hooks/use-field-type-labels.ts
+#: src/features/chats/components/link-dialog.tsx
 msgid "Text"
 msgstr "ტექსტი"
 
@@ -3503,8 +3568,19 @@ msgid "This permanently deletes the game and its chat. This cannot be undone."
 msgstr "ეს სამუდამოდ წაშლის თამაშსა და მის ჩატს. ამ მოქმედების გაუქმება შეუძლებელია."
 
 #: src/features/chats/components/thread-panel.tsx
+#: src/features/chats/thread-page.tsx
+#: src/features/chats/thread-page.tsx
 msgid "Thread"
 msgstr "თემა"
+
+#. placeholder {0}: chat.name
+#: src/features/chats/thread-page.tsx
+msgid "Thread in {0}"
+msgstr ""
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Thread options"
+msgstr ""
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Thursday"
@@ -3581,6 +3657,7 @@ msgid "Type your message"
 msgstr "ჩაწერეთ თქვენი შეტყობინება"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "დაწერეთ პასუხი"
 

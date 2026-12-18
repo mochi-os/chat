@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedChatIdRouteImport } from './routes/_authenticated/$chatId'
 import { Route as AuthenticatedShareRouteImport } from './routes/_authenticated/share'
+import { Route as ChatIdThreadMessageIdRouteImport } from './routes/$chatId_.thread.$messageId'
 import { Route as AuthenticatedChatIdSettingsRouteImport } from './routes/_authenticated/$chatId_.settings'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -34,6 +35,11 @@ const AuthenticatedShareRoute = AuthenticatedShareRouteImport.update({
   path: '/share',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ChatIdThreadMessageIdRoute = ChatIdThreadMessageIdRouteImport.update({
+  id: '/$chatId_/thread/$messageId',
+  path: '/$chatId/thread/$messageId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedChatIdSettingsRoute =
   AuthenticatedChatIdSettingsRouteImport.update({
     id: '/$chatId_/settings',
@@ -45,12 +51,14 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/$chatId': typeof AuthenticatedChatIdRoute
   '/share': typeof AuthenticatedShareRoute
+  '/$chatId/thread/$messageId': typeof ChatIdThreadMessageIdRoute
   '/$chatId/settings': typeof AuthenticatedChatIdSettingsRoute
 }
 export interface FileRoutesByTo {
   '/$chatId': typeof AuthenticatedChatIdRoute
   '/share': typeof AuthenticatedShareRoute
   '/': typeof AuthenticatedIndexRoute
+  '/$chatId/thread/$messageId': typeof ChatIdThreadMessageIdRoute
   '/$chatId/settings': typeof AuthenticatedChatIdSettingsRoute
 }
 export interface FileRoutesById {
@@ -59,24 +67,37 @@ export interface FileRoutesById {
   '/_authenticated/$chatId': typeof AuthenticatedChatIdRoute
   '/_authenticated/share': typeof AuthenticatedShareRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/$chatId_/thread/$messageId': typeof ChatIdThreadMessageIdRoute
   '/_authenticated/$chatId_/settings': typeof AuthenticatedChatIdSettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$chatId' | '/share' | '/$chatId/settings'
+  fullPaths:
+    | '/'
+    | '/$chatId'
+    | '/share'
+    | '/$chatId/thread/$messageId'
+    | '/$chatId/settings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/$chatId' | '/share' | '/' | '/$chatId/settings'
+  to:
+    | '/$chatId'
+    | '/share'
+    | '/'
+    | '/$chatId/thread/$messageId'
+    | '/$chatId/settings'
   id:
     | '__root__'
     | '/_authenticated'
     | '/_authenticated/$chatId'
     | '/_authenticated/share'
     | '/_authenticated/'
+    | '/$chatId_/thread/$messageId'
     | '/_authenticated/$chatId_/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  ChatIdThreadMessageIdRoute: typeof ChatIdThreadMessageIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -109,6 +130,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShareRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/$chatId_/thread/$messageId': {
+      id: '/$chatId_/thread/$messageId'
+      path: '/$chatId/thread/$messageId'
+      fullPath: '/$chatId/thread/$messageId'
+      preLoaderRoute: typeof ChatIdThreadMessageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/$chatId_/settings': {
       id: '/_authenticated/$chatId_/settings'
       path: '/$chatId/settings'
@@ -138,6 +166,7 @@ const AuthenticatedRouteRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  ChatIdThreadMessageIdRoute: ChatIdThreadMessageIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

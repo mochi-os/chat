@@ -110,6 +110,7 @@ msgstr "{0} సెట్టింగ్‌లు"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {సరికొత్త # సందేశాలు ఎంపికయ్యాయి, ఒకేసారి ఫార్వర్డ్ చేయగల లేదా తొలగించగల గరిష్ఠ సంఖ్య} other {సరికొత్త # సందేశాలు ఎంపికయ్యాయి, ఒకేసారి ఫార్వర్డ్ చేయగల లేదా తొలగించగల గరిష్ఠ సంఖ్య}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {ఒక సందేశానికి గరిష్ఠంగా # ఫైళ్లను జతచేయవచ్చు} other {ఒక సందేశానికి గరిష్ఠంగా # ఫైళ్లను జతచేయవచ్చు}}"
@@ -191,7 +192,7 @@ msgstr "{over, plural, one {సందేశం {count} అక్షరం ఎక
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel}లో {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {ఆడియో కాని # ఫైల్ దాటవేయబడింది} other {ఆడియో కాని # ఫైళ్లు దాటవేయబడ్డాయి}}"
 
@@ -319,6 +320,7 @@ msgid "Add item"
 msgstr "ఐటెమ్‌ను జోడించండి"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: src/features/chats/components/link-dialog.tsx
 msgid "Add link"
 msgstr "లింక్‌ను జోడించండి"
 
@@ -514,6 +516,7 @@ msgstr "ప్రత్యుత్తర ఫైల్‌లను జతచే�
 msgid "Attachment"
 msgstr "అటాచ్‌మెంట్"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "అటాచ్‌మెంట్‌లు అప్‌లోడ్ చేయడానికి చాలా పెద్దగా ఉన్నాయి. ఫైళ్లను తీసివేయండి లేదా చిన్నవి చేసి మళ్లీ ప్రయత్నించండి."
@@ -623,6 +626,10 @@ msgstr "నీలం"
 msgid "Board"
 msgstr "బోర్డు"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bold"
+msgstr ""
+
 #: ../../../lib/web/src/components/post-tags.tsx
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Boost interest"
@@ -635,6 +642,10 @@ msgstr "అంచు రంగు"
 #: ../../../lib/web/src/features/accounts/types.ts
 msgid "Browser notifications"
 msgstr "బ్రౌజర్ నోటిఫికేషన్‌లు"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bulleted list"
+msgstr ""
 
 #: src/features/chats/index.tsx
 msgctxt "presence"
@@ -667,9 +678,10 @@ msgstr "కెమెరా అందుబాటులో లేదు"
 #: ../../../lib/web/src/features/accounts/account-add.tsx
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 #: src/features/chats/components/chat-message-list.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
@@ -898,6 +910,14 @@ msgstr "ప్యానెల్ మూసివేయి / రద్దు చ�
 msgid "Close search"
 msgstr "శోధనను మూసివేయండి"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code"
+msgstr ""
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code block"
+msgstr ""
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1011,6 +1031,7 @@ msgstr "కాపీ అయింది"
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Copied to clipboard"
 msgstr "క్లిప్‌బోర్డ్‌కి కాపీ చేయబడింది"
 
@@ -1027,6 +1048,10 @@ msgstr "క్లిప్‌బోర్డ్‌కి కాపీ చేయ�
 #: src/features/chats/index.tsx
 msgid "Copy"
 msgstr "కాపీ చేయండి"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Copy link"
+msgstr ""
 
 #. placeholder {0}: ambiguous.join(', ')
 #. placeholder {1}: unknown.join(', ')
@@ -1359,6 +1384,7 @@ msgstr "డిస్లెక్సియా-అనుకూలం"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: src/features/chats/components/inline-message-editor.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
@@ -1379,6 +1405,10 @@ msgstr "ఫీల్డ్‌ను సవరించండి"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Edit field settings"
 msgstr "ఫీల్డ్ సెట్టింగ్‌లను సవరించండి"
+
+#: src/features/chats/components/link-dialog.tsx
+msgid "Edit link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 msgid "Edit option"
@@ -1485,6 +1515,7 @@ msgstr "సభ్యుని జోడించడంలో విఫలమై�
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to copy"
@@ -1610,6 +1641,7 @@ msgstr "తరలించడంలో విఫలమైంది"
 msgid "Failed to post comment"
 msgstr "వ్యాఖ్యను పోస్ట్ చేయడంలో విఫలమైంది"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to react"
 msgstr "స్పందించడంలో విఫలమైంది"
@@ -1690,6 +1722,10 @@ msgstr "చదునైనది"
 #: src/features/chats/components/encryption-section.tsx
 msgid "Forget my decision"
 msgstr "నా నిర్ణయాన్ని మర్చిపోండి"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Formatting"
+msgstr ""
 
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/message-hover-actions.tsx
@@ -1842,6 +1878,10 @@ msgstr "ఆహ్వానం తిరస్కరించబడింది"
 msgid "It seems like the page you're looking for <0/>does not exist or might have been removed."
 msgstr "మీరు వెతుకుతున్న పేజీ <0/>లేదు లేదా తీసివేయబడి ఉండవచ్చు."
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Italic"
+msgstr ""
+
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 msgid "Item details"
 msgstr "అంశం వివరాలు"
@@ -1929,6 +1969,11 @@ msgstr "లైట్"
 #: src/features/chats/constants/reactions.ts
 msgid "Like"
 msgstr "ఇష్టం"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+#: src/features/chats/components/link-dialog.tsx
+msgid "Link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -2057,6 +2102,7 @@ msgstr "సందేశ చర్యలు"
 msgid "Message copied"
 msgstr "సందేశం కాపీ అయింది"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "సందేశాన్ని పంపడం సాధ్యం కాలేదు. అటాచ్‌మెంట్‌లు చాలా పెద్దగా ఉండవచ్చు లేదా మీ కనెక్షన్ విఫలమై ఉండవచ్చు. చిన్న ఫైళ్లతో ప్రయత్నించండి."
@@ -2066,6 +2112,7 @@ msgid "Message deleted"
 msgstr "సందేశం తొలగించబడింది"
 
 #: src/features/chats/components/message-quote.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message not available"
 msgstr "సందేశం అందుబాటులో లేదు"
@@ -2427,6 +2474,10 @@ msgctxt "item number"
 msgid "Number"
 msgstr "సంఖ్య"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Numbered list"
+msgstr ""
+
 #: src/features/chats/components/chat-search-header.tsx
 msgid "Older match"
 msgstr "పాత సరిపోలిక"
@@ -2451,6 +2502,10 @@ msgstr "చర్యలను తెరవండి"
 #: src/features/chats/index.tsx
 msgid "Open chat actions"
 msgstr "చాట్ చర్యలను ఓపెన్ చేయండి"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Open in new window"
+msgstr ""
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Open menu"
@@ -2647,6 +2702,10 @@ msgstr "లక్షణాలు"
 msgid "Push notification"
 msgstr "పుష్ నోటిఫికేషన్"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Quote"
+msgstr ""
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Raised"
 msgstr "ఎత్తైనది"
@@ -2756,6 +2815,7 @@ msgstr "రిమైండర్"
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Remove"
 msgstr "తొలగించండి"
@@ -2880,6 +2940,10 @@ msgstr "రిజైన్"
 msgid "Resign game?"
 msgstr "గేమ్‌ను రిజైన్ చేయాలా?"
 
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr ""
+
 #: src/features/chats/components/encryption-section.tsx
 msgid "Restore"
 msgstr "పునరుద్ధరించండి"
@@ -2934,8 +2998,9 @@ msgstr "శనివారం"
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/ui/editable-field-row.tsx
 #: ../../../lib/web/src/components/ui/secret-field.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "సేవ్ చేయండి"
@@ -3084,10 +3149,6 @@ msgstr "మునుపటి కార్డును ఎంచుకోండ�
 msgid "Selected: <0>{0}</0>"
 msgstr "ఎంచుకోబడింది: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "పంపండి"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "మళ్ళీ పంపండి"
@@ -3117,7 +3178,6 @@ msgid "Send read receipts"
 msgstr "చదివిన రసీదులను పంపండి"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "ఎన్‌క్రిప్షన్ లేకుండా పంపండి"
@@ -3295,6 +3355,10 @@ msgstr "రికార్డింగ్ ఆపండి"
 msgid "Stop watching"
 msgstr "చూడటం ఆపండి"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Strikethrough"
+msgstr ""
+
 #: ../../../lib/web/src/features/access/access-list.tsx
 msgid "Subject"
 msgstr "వినియోగదారు లేదా సమూహం"
@@ -3360,6 +3424,7 @@ msgid "Terms and conditions"
 msgstr "నియమాలు మరియు షరతులు"
 
 #: ../../../lib/web/src/hooks/use-field-type-labels.ts
+#: src/features/chats/components/link-dialog.tsx
 msgid "Text"
 msgstr "టెక్స్ట్"
 
@@ -3503,8 +3568,19 @@ msgid "This permanently deletes the game and its chat. This cannot be undone."
 msgstr "ఇది గేమ్‌ను మరియు దాని చాట్‌ను శాశ్వతంగా తొలగిస్తుంది. ఈ చర్యను తిరిగి మార్చలేరు."
 
 #: src/features/chats/components/thread-panel.tsx
+#: src/features/chats/thread-page.tsx
+#: src/features/chats/thread-page.tsx
 msgid "Thread"
 msgstr "థ్రెడ్"
+
+#. placeholder {0}: chat.name
+#: src/features/chats/thread-page.tsx
+msgid "Thread in {0}"
+msgstr ""
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Thread options"
+msgstr ""
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Thursday"
@@ -3581,6 +3657,7 @@ msgid "Type your message"
 msgstr "మీ సందేశాన్ని టైప్ చేయండి"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "మీ ప్రత్యుత్తరాన్ని టైప్ చేయండి"
 

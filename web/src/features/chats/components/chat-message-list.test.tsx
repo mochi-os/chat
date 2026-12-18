@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import {
   QueryClient,
   QueryClientProvider,
   type InfiniteData,
   type UseInfiniteQueryResult,
 } from '@tanstack/react-query'
+import { i18n } from '@lingui/core'
+import { I18nProvider } from '@lingui/react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ChatMessage, GetMessagesResponse } from '@/api/types/chats'
@@ -31,7 +31,10 @@ const query = {
   hasNextPage: false,
   isFetchingNextPage: false,
   fetchNextPage: () => Promise.resolve(),
-} as unknown as UseInfiniteQueryResult<InfiniteData<GetMessagesResponse>, unknown>
+} as unknown as UseInfiniteQueryResult<
+  InfiniteData<GetMessagesResponse>,
+  unknown
+>
 
 describe('ChatMessageList', () => {
   it('shows an encrypted message the server read, and one whose keys have not come as encrypted', () => {
@@ -100,7 +103,10 @@ describe('ChatMessageList', () => {
           <ChatMessageList
             chatId='c1'
             messagesQuery={query}
-            chatMessages={[at('m1', 'Before the loss', 1700000000), at('m2', 'After the loss', 1700000020)]}
+            chatMessages={[
+              at('m1', 'Before the loss', 1700000000),
+              at('m2', 'After the loss', 1700000020),
+            ]}
             gaps={[
               { member: 'bob', name: 'Bob', created: 1700000010 },
               { member: 'gone', name: '', created: 1700000030 },
@@ -331,7 +337,9 @@ describe('Editing a message', () => {
         </I18nProvider>
       </QueryClientProvider>
     )
-    const box = screen.getByDisplayValue('4a').closest('.rounded-xl')
+    const field = screen.getByRole('textbox', { name: 'Edit' })
+    expect(field.textContent).toBe('4a')
+    const box = field.closest('.rounded-xl')
     expect(box?.className.split(' ')).toContain('ml-auto')
     // THE POINT: nothing between the box and the list tints the whole row.
     const column = document.getElementById('chat-message-m1')
@@ -344,5 +352,83 @@ describe('Editing a message', () => {
       element: box,
       options: { block: 'nearest' },
     })
+  })
+})
+
+// A thread docking beside the timeline narrows it, and its messages wrap
+// taller without anything scrolling.
+describe('Timeline width', () => {
+  function observed() {
+    const resized: (() => void)[] = []
+    const original = global.ResizeObserver
+    global.ResizeObserver = class {
+      constructor(callback: () => void) {
+        resized.push(callback)
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+    onTestFinished(() => {
+      global.ResizeObserver = original
+    })
+    render(
+      <I18nProvider i18n={i18n}>
+        <ChatMessageList
+          chatId='c1'
+          messagesQuery={query}
+          chatMessages={[message('m1', 'One'), message('m2', 'Two')]}
+          isLoadingMessages={false}
+          messagesError={null}
+          currentUserIdentity='me'
+          isGroupChat={false}
+        />
+      </I18nProvider>
+    )
+    const list = screen.getByText('One').closest('.overflow-y-auto')
+    if (!(list instanceof HTMLElement)) throw new Error('no timeline')
+    let width = 800
+    let top = 0
+    Object.defineProperties(list, {
+      clientWidth: { configurable: true, get: () => width },
+      clientHeight: { configurable: true, value: 300 },
+      scrollHeight: { configurable: true, value: 1000 },
+      scrollTop: {
+        configurable: true,
+        get: () => top,
+        set: (value: number) => {
+          top = value
+        },
+      },
+    })
+    return {
+      list,
+      // The timeline narrowing, as the observer reports it.
+      narrow: () => {
+        width = 500
+        resized.forEach((callback) => callback())
+      },
+      scrollTo: (value: number) => {
+        top = value
+        fireEvent.scroll(list)
+      },
+    }
+  }
+
+  it('keeps a reader at the bottom there when it narrows', () => {
+    const { list, narrow, scrollTo } = observed()
+    scrollTo(700)
+    // The messages wrapped taller and nothing scrolled.
+    Object.defineProperty(list, 'scrollHeight', { value: 1200 })
+    narrow()
+    expect(list.scrollTop).toBe(1200 - 300)
+  })
+
+  it('leaves a reader higher up where they are', () => {
+    const { list, narrow, scrollTo } = observed()
+    scrollTo(100)
+    Object.defineProperty(list, 'scrollHeight', { value: 1200 })
+    narrow()
+    expect(list.scrollTop).toBe(100)
   })
 })

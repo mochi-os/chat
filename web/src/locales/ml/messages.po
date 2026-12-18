@@ -110,6 +110,7 @@ msgstr "{0} ക്രമീകരണങ്ങൾ"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {ഏറ്റവും പുതിയ # സന്ദേശങ്ങൾ തിരഞ്ഞെടുത്തു, ഒരേസമയം കൈമാറാനോ ഇല്ലാതാക്കാനോ കഴിയുന്ന പരമാവധി} other {ഏറ്റവും പുതിയ # സന്ദേശങ്ങൾ തിരഞ്ഞെടുത്തു, ഒരേസമയം കൈമാറാനോ ഇല്ലാതാക്കാനോ കഴിയുന്ന പരമാവധി}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {ഒരു സന്ദേശത്തിൽ പരമാവധി # ഫയലുകൾ ചേർക്കാം} other {ഒരു സന്ദേശത്തിൽ പരമാവധി # ഫയലുകൾ ചേർക്കാം}}"
@@ -191,7 +192,7 @@ msgstr "{over, plural, one {സന്ദേശം {count} പ്രതീകം 
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel}-ൽ {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {ഓഡിയോ അല്ലാത്ത # ഫയൽ ഒഴിവാക്കി} other {ഓഡിയോ അല്ലാത്ത # ഫയലുകൾ ഒഴിവാക്കി}}"
 
@@ -319,6 +320,7 @@ msgid "Add item"
 msgstr "ഇനം ചേർക്കുക"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: src/features/chats/components/link-dialog.tsx
 msgid "Add link"
 msgstr "ലിങ്ക് ചേർക്കുക"
 
@@ -514,6 +516,7 @@ msgstr "മറുപടി ഫയലുകൾ അറ്റാച്ച് ചെ
 msgid "Attachment"
 msgstr "അറ്റാച്ച്‌മെന്റ്"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "അറ്റാച്ച്മെന്റുകൾ അപ്‌ലോഡ് ചെയ്യാനാവാത്തത്ര വലുതാണ്. ഫയലുകൾ നീക്കം ചെയ്യുകയോ ചെറുതാക്കുകയോ ചെയ്ത് വീണ്ടും ശ്രമിക്കുക."
@@ -623,6 +626,10 @@ msgstr "നീല"
 msgid "Board"
 msgstr "ബോർഡ്"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bold"
+msgstr ""
+
 #: ../../../lib/web/src/components/post-tags.tsx
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Boost interest"
@@ -635,6 +642,10 @@ msgstr "ബോർഡർ നിറം"
 #: ../../../lib/web/src/features/accounts/types.ts
 msgid "Browser notifications"
 msgstr "ബ്രൗസർ അറിയിപ്പുകൾ"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bulleted list"
+msgstr ""
 
 #: src/features/chats/index.tsx
 msgctxt "presence"
@@ -667,9 +678,10 @@ msgstr "ക്യാമറ ലഭ്യമല്ല"
 #: ../../../lib/web/src/features/accounts/account-add.tsx
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 #: src/features/chats/components/chat-message-list.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
@@ -898,6 +910,14 @@ msgstr "പാനൽ അടയ്ക്കുക / റദ്ദാക്കു�
 msgid "Close search"
 msgstr "തിരയൽ അടയ്ക്കുക"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code"
+msgstr ""
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code block"
+msgstr ""
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1011,6 +1031,7 @@ msgstr "പകർത്തി"
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Copied to clipboard"
 msgstr "ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത്തി"
 
@@ -1027,6 +1048,10 @@ msgstr "ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത�
 #: src/features/chats/index.tsx
 msgid "Copy"
 msgstr "പകർത്തുക"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Copy link"
+msgstr ""
 
 #. placeholder {0}: ambiguous.join(', ')
 #. placeholder {1}: unknown.join(', ')
@@ -1359,6 +1384,7 @@ msgstr "ഡിസ്ലെക്സിയ-സൗഹൃദം"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: src/features/chats/components/inline-message-editor.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
@@ -1379,6 +1405,10 @@ msgstr "ഫീൽഡ് എഡിറ്റ് ചെയ്യുക"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Edit field settings"
 msgstr "ഫീൽഡ് ക്രമീകരണങ്ങൾ എഡിറ്റ് ചെയ്യുക"
+
+#: src/features/chats/components/link-dialog.tsx
+msgid "Edit link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 msgid "Edit option"
@@ -1485,6 +1515,7 @@ msgstr "അംഗത്തെ ചേർക്കുന്നതിൽ പരാ�
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to copy"
@@ -1610,6 +1641,7 @@ msgstr "നീക്കാനായില്ല"
 msgid "Failed to post comment"
 msgstr "അഭിപ്രായം പോസ്റ്റുചെയ്യുന്നതിൽ പരാജയപ്പെട്ടു"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to react"
 msgstr "പ്രതികരിക്കാനായില്ല"
@@ -1690,6 +1722,10 @@ msgstr "പരന്നത്"
 #: src/features/chats/components/encryption-section.tsx
 msgid "Forget my decision"
 msgstr "എന്റെ തീരുമാനം മറക്കുക"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Formatting"
+msgstr ""
 
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/message-hover-actions.tsx
@@ -1842,6 +1878,10 @@ msgstr "ക്ഷണം നിരസിച്ചു"
 msgid "It seems like the page you're looking for <0/>does not exist or might have been removed."
 msgstr "നിങ്ങൾ തിരയുന്ന പേജ് <0/>നിലവിലില്ല അല്ലെങ്കിൽ നീക്കംചെയ്തിരിക്കാം."
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Italic"
+msgstr ""
+
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 msgid "Item details"
 msgstr "ഇനം വിശദാംശങ്ങൾ"
@@ -1929,6 +1969,11 @@ msgstr "ലൈറ്റ്"
 #: src/features/chats/constants/reactions.ts
 msgid "Like"
 msgstr "ഇഷ്ടം"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+#: src/features/chats/components/link-dialog.tsx
+msgid "Link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -2057,6 +2102,7 @@ msgstr "സന്ദേശ പ്രവർത്തനങ്ങൾ"
 msgid "Message copied"
 msgstr "സന്ദേശം പകർത്തി"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "സന്ദേശം അയയ്ക്കാൻ കഴിഞ്ഞില്ല. അറ്റാച്ച്മെന്റുകൾ വളരെ വലുതായിരിക്കാം, അല്ലെങ്കിൽ നിങ്ങളുടെ കണക്ഷൻ പരാജയപ്പെട്ടിരിക്കാം. ചെറിയ ഫയലുകൾ ശ്രമിക്കുക."
@@ -2066,6 +2112,7 @@ msgid "Message deleted"
 msgstr "സന്ദേശം ഇല്ലാതാക്കി"
 
 #: src/features/chats/components/message-quote.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message not available"
 msgstr "സന്ദേശം ലഭ്യമല്ല"
@@ -2427,6 +2474,10 @@ msgctxt "item number"
 msgid "Number"
 msgstr "നമ്പർ"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Numbered list"
+msgstr ""
+
 #: src/features/chats/components/chat-search-header.tsx
 msgid "Older match"
 msgstr "പഴയ ഫലം"
@@ -2451,6 +2502,10 @@ msgstr "പ്രവർത്തനങ്ങൾ തുറക്കുക"
 #: src/features/chats/index.tsx
 msgid "Open chat actions"
 msgstr "ചാറ്റ് പ്രവർത്തനങ്ങൾ തുറക്കുക"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Open in new window"
+msgstr ""
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Open menu"
@@ -2647,6 +2702,10 @@ msgstr "സവിശേഷതകൾ"
 msgid "Push notification"
 msgstr "പുഷ് അറിയിപ്പ്"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Quote"
+msgstr ""
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Raised"
 msgstr "ഉയർന്നത്"
@@ -2756,6 +2815,7 @@ msgstr "ഓർമ്മപ്പെടുത്തൽ"
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Remove"
 msgstr "നീക്കം ചെയ്യുക"
@@ -2880,6 +2940,10 @@ msgstr "പിന്മാറുക"
 msgid "Resign game?"
 msgstr "ഗെയിമിൽ നിന്ന് പിന്മാറണോ?"
 
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr ""
+
 #: src/features/chats/components/encryption-section.tsx
 msgid "Restore"
 msgstr "പുനഃസ്ഥാപിക്കുക"
@@ -2934,8 +2998,9 @@ msgstr "ശനിയാഴ്ച"
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/ui/editable-field-row.tsx
 #: ../../../lib/web/src/components/ui/secret-field.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "സേവ് ചെയ്യുക"
@@ -3084,10 +3149,6 @@ msgstr "മുൻ കാർഡ് തിരഞ്ഞെടുക്കുക"
 msgid "Selected: <0>{0}</0>"
 msgstr "തിരഞ്ഞെടുത്തത്: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "അയയ്ക്കുക"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "വീണ്ടും അയയ്ക്കുക"
@@ -3117,7 +3178,6 @@ msgid "Send read receipts"
 msgstr "വായിച്ചതിന്റെ രസീതുകൾ അയയ്ക്കുക"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "എൻക്രിപ്ഷനില്ലാതെ അയയ്ക്കുക"
@@ -3295,6 +3355,10 @@ msgstr "റെക്കോർഡിംഗ് നിർത്തുക"
 msgid "Stop watching"
 msgstr "നിരീക്ഷണം നിർത്തുക"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Strikethrough"
+msgstr ""
+
 #: ../../../lib/web/src/features/access/access-list.tsx
 msgid "Subject"
 msgstr "ഉപയോക്താവ് അല്ലെങ്കിൽ ഗ്രൂപ്പ്"
@@ -3360,6 +3424,7 @@ msgid "Terms and conditions"
 msgstr "നിബന്ധനകളും വ്യവസ്ഥകളും"
 
 #: ../../../lib/web/src/hooks/use-field-type-labels.ts
+#: src/features/chats/components/link-dialog.tsx
 msgid "Text"
 msgstr "ടെക്സ്റ്റ്"
 
@@ -3503,8 +3568,19 @@ msgid "This permanently deletes the game and its chat. This cannot be undone."
 msgstr "ഇത് ഗെയിമും അതിന്റെ ചാറ്റും ശാശ്വതമായി ഇല്ലാതാക്കും. ഈ പ്രവർത്തി പഴയപടിയാക്കാൻ കഴിയില്ല."
 
 #: src/features/chats/components/thread-panel.tsx
+#: src/features/chats/thread-page.tsx
+#: src/features/chats/thread-page.tsx
 msgid "Thread"
 msgstr "ത്രെഡ്"
+
+#. placeholder {0}: chat.name
+#: src/features/chats/thread-page.tsx
+msgid "Thread in {0}"
+msgstr ""
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Thread options"
+msgstr ""
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Thursday"
@@ -3581,6 +3657,7 @@ msgid "Type your message"
 msgstr "നിങ്ങളുടെ സന്ദേശം ടൈപ്പ് ചെയ്യുക"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "നിങ്ങളുടെ മറുപടി ടൈപ്പ് ചെയ്യുക"
 

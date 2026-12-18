@@ -62,7 +62,13 @@ describe('handleWebsocketEvent', () => {
       )?.pages[0].messages[0]
     handleWebsocketEvent(
       'c1',
-      { event: 'reaction', message: 'm1', reactions: { love: 1 }, member: 'bob', reaction: 'love' },
+      {
+        event: 'reaction',
+        message: 'm1',
+        reactions: { love: 1 },
+        member: 'bob',
+        reaction: 'love',
+      },
       client,
       'me'
     )
@@ -70,7 +76,13 @@ describe('handleWebsocketEvent', () => {
     // Removed on another of the viewer's devices.
     handleWebsocketEvent(
       'c1',
-      { event: 'reaction', message: 'm1', reactions: { love: 1 }, member: 'me', reaction: null },
+      {
+        event: 'reaction',
+        message: 'm1',
+        reactions: { love: 1 },
+        member: 'me',
+        reaction: null,
+      },
       client,
       'me'
     )
@@ -78,7 +90,13 @@ describe('handleWebsocketEvent', () => {
     expect(held()?.reaction).toBeNull()
     handleWebsocketEvent(
       'c1',
-      { event: 'reaction', message: 'm1', reactions: { love: 2 }, member: 'me', reaction: 'love' },
+      {
+        event: 'reaction',
+        message: 'm1',
+        reactions: { love: 2 },
+        member: 'me',
+        reaction: 'love',
+      },
       client,
       'me'
     )
@@ -137,14 +155,29 @@ describe('handleWebsocketEvent', () => {
     const client = seeded()
     appendMessageToCache(
       'c1',
-      { id: 'm2', member: 'them', name: 'Them', body: '', created: 2, attachments: [], encrypted: 1 },
+      {
+        id: 'm2',
+        member: 'them',
+        name: 'Them',
+        body: '',
+        created: 2,
+        attachments: [],
+        encrypted: 1,
+      },
       client,
       'Unknown',
       'me'
     )
     appendMessageToCache(
       'c1',
-      { id: 'm3', member: 'them', name: 'Them', body: 'plain', created: 3, attachments: [] },
+      {
+        id: 'm3',
+        member: 'them',
+        name: 'Them',
+        body: 'plain',
+        created: 3,
+        attachments: [],
+      },
       client,
       'Unknown',
       'me'
@@ -161,7 +194,15 @@ describe('handleWebsocketEvent', () => {
     const client = seeded()
     appendMessageToCache(
       'c1',
-      { id: 'm2', member: 'them', name: 'Them', body: 'beware', created: 2, attachments: [], warning: 'mismatched' },
+      {
+        id: 'm2',
+        member: 'them',
+        name: 'Them',
+        body: 'beware',
+        created: 2,
+        attachments: [],
+        warning: 'mismatched',
+      },
       client,
       'Unknown',
       'me'
@@ -173,7 +214,13 @@ describe('handleWebsocketEvent', () => {
     expect(held()?.warning).toBe('mismatched')
     handleWebsocketEvent(
       'c1',
-      { event: 'edit', message: 'm2', body: 'beware, edited', edited: 5, warning: '' },
+      {
+        event: 'edit',
+        message: 'm2',
+        body: 'beware, edited',
+        edited: 5,
+        warning: '',
+      },
       client,
       'me'
     )
@@ -227,7 +274,7 @@ describe('signals and threads (phase 22)', () => {
   const pages = (client: QueryClient, key: readonly unknown[]) =>
     client.getQueryData<{ pages: GetMessagesResponse[] }>(key)?.pages ?? []
 
-  it('moves a member\'s receipt forward and never back', () => {
+  it("moves a member's receipt forward and never back", () => {
     const client = seeded()
     handleWebsocketEvent(
       'c1',
@@ -251,7 +298,12 @@ describe('signals and threads (phase 22)', () => {
     const frame = { event: 'gap', member: 'bob', name: 'Bob', created: 7 }
     handleWebsocketEvent('c1', frame, client, 'me')
     handleWebsocketEvent('c1', frame, client, 'me')
-    handleWebsocketEvent('c1', { event: 'gap', member: 'bob', created: 0 }, client, 'me')
+    handleWebsocketEvent(
+      'c1',
+      { event: 'gap', member: 'bob', created: 0 },
+      client,
+      'me'
+    )
     expect(pages(client, chatKeys.messages('c1'))[0].gaps).toEqual([
       { member: 'bob', name: 'Bob', created: 7 },
     ])
@@ -287,7 +339,13 @@ describe('signals and threads (phase 22)', () => {
     const start = Date.now()
     handleWebsocketEvent(
       'c2',
-      { event: 'typing', member: '@dave:example.org', name: 'Dave', typing: true, held: 30 },
+      {
+        event: 'typing',
+        member: '@dave:example.org',
+        name: 'Dave',
+        typing: true,
+        held: 30,
+      },
       client,
       'me'
     )
@@ -295,7 +353,12 @@ describe('signals and threads (phase 22)', () => {
     expect(typingNames('c2', start + 31000)).toEqual([])
     handleWebsocketEvent(
       'c2',
-      { event: 'typing', member: '@dave:example.org', name: 'Dave', typing: false },
+      {
+        event: 'typing',
+        member: '@dave:example.org',
+        name: 'Dave',
+        typing: false,
+      },
       client,
       'me'
     )
@@ -305,7 +368,12 @@ describe('signals and threads (phase 22)', () => {
   it('lets a Mochi typing event lapse with the server window', () => {
     const client = seeded()
     const start = Date.now()
-    handleWebsocketEvent('c3', { event: 'typing', member: 'bob', name: 'Bob' }, client, 'me')
+    handleWebsocketEvent(
+      'c3',
+      { event: 'typing', member: 'bob', name: 'Bob' },
+      client,
+      'me'
+    )
     expect(typingNames('c3', start + 5000)).toEqual(['Bob'])
     expect(typingNames('c3', start + 9000)).toEqual([])
   })
@@ -318,7 +386,14 @@ describe('signals and threads (phase 22)', () => {
     })
     appendMessageToCache(
       'c1',
-      { id: 'r1', member: 'bob', name: 'Bob', body: 'in thread', created: 3, thread: 'm1' },
+      {
+        id: 'r1',
+        member: 'bob',
+        name: 'Bob',
+        body: 'in thread',
+        created: 3,
+        thread: 'm1',
+      },
       client,
       'Unknown',
       'me'
@@ -330,6 +405,82 @@ describe('signals and threads (phase 22)', () => {
     expect(
       pages(client, chatKeys.thread('c1', 'm1'))[0].messages.map((m) => m.id)
     ).toEqual(['r1'])
+  })
+
+  // A thread open beside the conversation, holding one reply.
+  const openThread = () => {
+    const client = seeded()
+    client.setQueryData(chatKeys.thread('c1', 'm1'), {
+      pages: [{ messages: [{ ...message('r1'), thread: 'm1' }] }],
+      pageParams: [undefined],
+    })
+    return client
+  }
+
+  it('sets a reaction on a thread reply in place, reading no thread again', () => {
+    // THE POINT: a reaction anywhere in the chat reloaded every open thread.
+    const client = openThread()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    handleWebsocketEvent(
+      'c1',
+      {
+        event: 'reaction',
+        message: 'r1',
+        reactions: { love: 2 },
+        reaction: 'love',
+        member: 'me',
+      },
+      client,
+      'me'
+    )
+    const reply = pages(client, chatKeys.thread('c1', 'm1'))[0].messages[0]
+    expect(reply.reactions).toEqual({ love: 2 })
+    expect(reply.reaction).toBe('love')
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it("keeps the viewer's own reaction on a thread reply when another member reacts", () => {
+    const client = openThread()
+    handleWebsocketEvent(
+      'c1',
+      {
+        event: 'reaction',
+        message: 'r1',
+        reactions: { like: 2 },
+        member: 'bob',
+      },
+      client,
+      'me'
+    )
+    const reply = pages(client, chatKeys.thread('c1', 'm1'))[0].messages[0]
+    expect(reply.reactions).toEqual({ like: 2 })
+    expect(reply.reaction).toBe('like')
+  })
+
+  it('leaves an open thread alone on a reaction to a message outside it', () => {
+    const client = openThread()
+    const before = client.getQueryData(chatKeys.thread('c1', 'm1'))
+    handleWebsocketEvent(
+      'c1',
+      { event: 'reaction', message: 'm1', reactions: { like: 3 } },
+      client,
+      'me'
+    )
+    expect(client.getQueryData(chatKeys.thread('c1', 'm1'))).toBe(before)
+  })
+
+  it('sets an edit on a thread reply in place, reading no thread again', () => {
+    const client = openThread()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    handleWebsocketEvent(
+      'c1',
+      { event: 'edit', message: 'r1', body: 'changed', edited: 9 },
+      client,
+      'me'
+    )
+    const reply = pages(client, chatKeys.thread('c1', 'm1'))[0].messages[0]
+    expect(reply.body).toBe('changed')
+    expect(invalidate).not.toHaveBeenCalled()
   })
 
   // A root seeded with its thread's replies, as the server sends them.
@@ -499,7 +650,15 @@ describe('signals and threads (phase 22)', () => {
     const send = () =>
       appendMessageToCache(
         'c1',
-        { id: 'r0', member: 'bob', name: 'Bob', body: 'r0', created: 2, thread: 'm1', root: thread },
+        {
+          id: 'r0',
+          member: 'bob',
+          name: 'Bob',
+          body: 'r0',
+          created: 2,
+          thread: 'm1',
+          root: thread,
+        },
         client,
         'Unknown',
         'me'
@@ -520,7 +679,12 @@ describe('signals and threads (phase 22)', () => {
     const invalidate = vi.spyOn(client, 'invalidateQueries')
     handleWebsocketEvent(
       'c1',
-      { event: 'delete', message: 'r1', thread: 'm1', root: summary(client, 4, 'r3', 'r4', 'r5') },
+      {
+        event: 'delete',
+        message: 'r1',
+        thread: 'm1',
+        root: summary(client, 4, 'r3', 'r4', 'r5'),
+      },
       client,
       'me'
     )
@@ -586,7 +750,41 @@ describe('signals and threads (phase 22)', () => {
     expect(root(client).replies).toBe(1)
     expect(root(client).latest).toBe(4)
     expect(root(client).deleted).toBeUndefined()
-    expect(invalidate).not.toHaveBeenCalled()
+    expect(invalidate).not.toHaveBeenCalledWith({
+      queryKey: ['chats', 'c1', 'messages'],
+    })
+  })
+
+  it('marks a deleted reply in an open thread, without reading the thread again', () => {
+    const client = threaded()
+    // The thread panel's own query, holding both replies.
+    client.setQueryData(chatKeys.thread('c1', 'm1'), {
+      pages: [
+        {
+          messages: [
+            { ...message('r1'), body: 'first', thread: 'm1' },
+            { ...message('r2'), body: 'second', thread: 'm1' },
+          ],
+          more: false,
+          cursor: null,
+        },
+      ],
+      pageParams: [undefined],
+    })
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    handleWebsocketEvent(
+      'c1',
+      { event: 'delete', message: 'r2', thread: 'm1' },
+      client,
+      'me'
+    )
+    const [first, second] = pages(client, chatKeys.thread('c1', 'm1'))[0]
+      .messages
+    expect(first.deleted).toBeUndefined()
+    expect(second).toMatchObject({ deleted: true, body: '' })
+    expect(invalidate).not.toHaveBeenCalledWith({
+      queryKey: ['chats', 'c1', 'thread'],
+    })
   })
 })
 
@@ -596,20 +794,33 @@ describe('a thread open in its panel', () => {
   const open = () => {
     const client = seeded()
     client.setQueryData(chatKeys.thread('c1', 'm1'), {
-      pages: [{ messages: [{ ...message('r1'), thread: 'm1' }], more: false, cursor: null }],
+      pages: [
+        {
+          messages: [{ ...message('r1'), thread: 'm1' }],
+          more: false,
+          cursor: null,
+        },
+      ],
       pageParams: [undefined],
     })
     return client
   }
   const reply = (client: QueryClient) =>
-    client.getQueryData<{ pages: GetMessagesResponse[] }>(chatKeys.thread('c1', 'm1'))?.pages[0]
-      .messages[0]
+    client.getQueryData<{ pages: GetMessagesResponse[] }>(
+      chatKeys.thread('c1', 'm1')
+    )?.pages[0].messages[0]
 
   it('takes an edit of a reply', () => {
     const client = open()
     handleWebsocketEvent(
       'c1',
-      { event: 'edit', message: 'r1', body: 'changed', edited: 5, thread: 'm1' },
+      {
+        event: 'edit',
+        message: 'r1',
+        body: 'changed',
+        edited: 5,
+        thread: 'm1',
+      },
       client,
       'me'
     )
@@ -619,7 +830,12 @@ describe('a thread open in its panel', () => {
 
   it('takes a deletion of a reply', () => {
     const client = open()
-    handleWebsocketEvent('c1', { event: 'delete', message: 'r1', thread: 'm1' }, client, 'me')
+    handleWebsocketEvent(
+      'c1',
+      { event: 'delete', message: 'r1', thread: 'm1' },
+      client,
+      'me'
+    )
     expect(reply(client)?.deleted).toBe(true)
     expect(reply(client)?.body).toBe('')
   })

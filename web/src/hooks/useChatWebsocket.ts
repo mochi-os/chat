@@ -219,6 +219,17 @@ const patchMessageReactionFromWebsocket = (
       return found ? { ...current, pages } : current
     }
   )
+  // The reaction may be on a reply in a thread the client holds: the frame
+  // carries the counts, so each thread takes them in place rather than being
+  // read again, which made an open thread reload on any reaction anywhere in
+  // the chat.
+  patchThreadMessages(queryClient, chatId, (message) =>
+    message.id !== messageId
+      ? message
+      : mine
+        ? { ...message, reactions: reactionCounts, reaction }
+        : { ...message, reactions: reactionCounts }
+  )
 }
 
 // How many of a thread's replies its root's bubble shows: the newest, as the
@@ -229,7 +240,9 @@ const THREAD_SHOWN = 3
 const capped = (message: ChatMessage) =>
   (message.replies ?? 0) > (message.answers?.length ?? 0)
 
-type ThreadSummary = Required<Pick<ChatMessage, 'replies' | 'latest' | 'answers'>>
+type ThreadSummary = Required<
+  Pick<ChatMessage, 'replies' | 'latest' | 'answers'>
+>
 
 // A root's thread as it stands after a reply or a delete, from a frame of a
 // chat app that sends it: the root takes it as it is, so a frame sent twice,
@@ -531,7 +544,10 @@ const addThreadReply = (
       const [newest, ...rest] = current.pages
       return {
         ...current,
-        pages: [{ ...newest, messages: [...newest.messages, message] }, ...rest],
+        pages: [
+          { ...newest, messages: [...newest.messages, message] },
+          ...rest,
+        ],
       }
     }
   )
@@ -580,6 +596,43 @@ const addThreadReply = (
   }
 }
 
+// A deleted reply is marked so in every thread the client holds, as the main
+// timeline marks it, rather than reading the thread again: the delete frame
+// already carries all there is to know, and the root's thread summary it
+// brings is set on the timeline by markMessageDeletedFromWebsocket.
+const markThreadReplyDeleted = (
+  chatId: string,
+  payload: NormalizedChatWebsocketMessagePayload,
+  queryClient: QueryClient
+) => {
+  const messageId =
+    typeof payload.message === 'string' ? payload.message : undefined
+  if (!messageId) return
+  queryClient.setQueriesData<InfiniteData<GetMessagesResponse>>(
+    { queryKey: chatKeys.threads(chatId) },
+    (current) => {
+      if (!current?.pages) return current
+      let found = false
+      const pages = current.pages.map((page) => ({
+        ...page,
+        messages: page.messages.map((message): ChatMessage => {
+          if (message.id !== messageId) return message
+          found = true
+          return {
+            ...message,
+            deleted: true,
+            body: '',
+            attachments: [],
+            reactions: {},
+            reaction: null,
+          }
+        }),
+      }))
+      return found ? { ...current, pages } : current
+    }
+  )
+}
+
 export const handleWebsocketEvent = (
   chatId: string,
   payload: NormalizedChatWebsocketMessagePayload,
@@ -603,6 +656,7 @@ export const handleWebsocketEvent = (
         return 'reaction'
       case 'delete':
         markMessageDeletedFromWebsocket(chatId, payload, queryClient)
+        markThreadReplyDeleted(chatId, payload, queryClient)
         return 'event'
       case 'edit':
         patchMessageEditFromWebsocket(chatId, payload, queryClient)
@@ -719,11 +773,7 @@ export const appendMessageToCache = (
 
   if (typeof payload.member === 'string') typingClear(chatId, payload.member)
 
-  const incoming = createMessageFromPayload(
-    chatId,
-    payload,
-    unknownSenderLabel
-  )
+  const incoming = createMessageFromPayload(chatId, payload, unknownSenderLabel)
   if (incoming.thread) {
     addThreadReply(chatId, incoming, queryClient, threadSummary(payload.root))
     return

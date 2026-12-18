@@ -110,6 +110,7 @@ msgstr "{0} அமைப்புகள்"
 msgid "{BULK_MESSAGES_MAX, plural, one {Selected the newest # message, the most that can be forwarded or deleted at once} other {Selected the newest # messages, the most that can be forwarded or deleted at once}}"
 msgstr "{BULK_MESSAGES_MAX, plural, one {சமீபத்திய # செய்திகள் தேர்ந்தெடுக்கப்பட்டன, ஒரே நேரத்தில் அனுப்பவோ நீக்கவோ கூடிய அதிகபட்சம்} other {சமீபத்திய # செய்திகள் தேர்ந்தெடுக்கப்பட்டன, ஒரே நேரத்தில் அனுப்பவோ நீக்கவோ கூடிய அதிகபட்சம்}}"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "{CAPTIONS_MAX, plural, one {You can attach at most # file to a message} other {You can attach at most # files to a message}}"
 msgstr "{CAPTIONS_MAX, plural, one {ஒரு செய்தியில் அதிகபட்சம் # கோப்புகளை இணைக்கலாம்} other {ஒரு செய்தியில் அதிகபட்சம் # கோப்புகளை இணைக்கலாம்}}"
@@ -191,7 +192,7 @@ msgstr "{over, plural, one {செய்தி {count} எழுத்து அ
 msgid "{sentLabel} of {totalLabel}"
 msgstr "{totalLabel}இல் {sentLabel}"
 
-#: src/features/chats/index.tsx
+#: src/features/chats/hooks/use-pending-attachments.ts
 msgid "{skippedCount, plural, one {Skipped # file that is not audio} other {Skipped # files that are not audio}}"
 msgstr "{skippedCount, plural, one {ஒலி அல்லாத # கோப்பு தவிர்க்கப்பட்டது} other {ஒலி அல்லாத # கோப்புகள் தவிர்க்கப்பட்டன}}"
 
@@ -319,6 +320,7 @@ msgid "Add item"
 msgstr "உருப்படி சேர்"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: src/features/chats/components/link-dialog.tsx
 msgid "Add link"
 msgstr "இணைப்பு சேர்"
 
@@ -514,6 +516,7 @@ msgstr "பதிலளிப்பு கோப்புகளை இணை"
 msgid "Attachment"
 msgstr "இணைப்பு"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Attachments are too large to upload. Remove or shrink files and try again."
 msgstr "இணைப்புகள் பதிவேற்ற முடியாத அளவுக்கு மிகப் பெரியவை. கோப்புகளை அகற்றவும் அல்லது சுருக்கவும், பின்னர் மீண்டும் முயற்சிக்கவும்."
@@ -623,6 +626,10 @@ msgstr "நீலம்"
 msgid "Board"
 msgstr "பலகை"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bold"
+msgstr ""
+
 #: ../../../lib/web/src/components/post-tags.tsx
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Boost interest"
@@ -635,6 +642,10 @@ msgstr "எல்லை நிறம்"
 #: ../../../lib/web/src/features/accounts/types.ts
 msgid "Browser notifications"
 msgstr "உலாவி அறிவிப்புகள்"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Bulleted list"
+msgstr ""
 
 #: src/features/chats/index.tsx
 msgctxt "presence"
@@ -667,9 +678,10 @@ msgstr "கேமரா கிடைக்கவில்லை"
 #: ../../../lib/web/src/features/accounts/account-add.tsx
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 #: src/features/chats/components/chat-message-list.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
 #: src/features/chats/components/forward-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/new-chat.tsx
 #: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/verification-watcher.tsx
@@ -898,6 +910,14 @@ msgstr "பலகத்தை மூடு / ரத்து"
 msgid "Close search"
 msgstr "தேடலை மூடு"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code"
+msgstr ""
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Code block"
+msgstr ""
+
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/comment-tree-layout.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -1011,6 +1031,7 @@ msgstr "நகலெடுக்கப்பட்டது"
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Copied to clipboard"
 msgstr "கிளிப்போர்டுக்கு நகலெடுக்கப்பட்டது"
 
@@ -1027,6 +1048,10 @@ msgstr "கிளிப்போர்டுக்கு நகலெடுக�
 #: src/features/chats/index.tsx
 msgid "Copy"
 msgstr "நகலெடு"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Copy link"
+msgstr ""
 
 #. placeholder {0}: ambiguous.join(', ')
 #. placeholder {1}: unknown.join(', ')
@@ -1359,6 +1384,7 @@ msgstr "டிஸ்லெக்சியாவுக்கு உகந்த�
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: src/features/chats/components/inline-message-editor.tsx
 #: src/features/chats/components/message-hover-actions.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Edit"
@@ -1379,6 +1405,10 @@ msgstr "புலத்தைத் திருத்து"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Edit field settings"
 msgstr "புல அமைப்புகளைத் திருத்து"
+
+#: src/features/chats/components/link-dialog.tsx
+msgid "Edit link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 msgid "Edit option"
@@ -1485,6 +1515,7 @@ msgstr "உறுப்பினரைச் சேர்க்க முடி�
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to copy"
@@ -1610,6 +1641,7 @@ msgstr "நகர்த்த முடியவில்லை"
 msgid "Failed to post comment"
 msgstr "கருத்தைப் பதிவிட முடியவில்லை"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Failed to react"
 msgstr "எதிர்வினையாற்ற முடியவில்லை"
@@ -1690,6 +1722,10 @@ msgstr "தட்டையானது"
 #: src/features/chats/components/encryption-section.tsx
 msgid "Forget my decision"
 msgstr "என் முடிவை மறந்துவிடு"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Formatting"
+msgstr ""
 
 #: src/features/chats/components/forward-dialog.tsx
 #: src/features/chats/components/message-hover-actions.tsx
@@ -1842,6 +1878,10 @@ msgstr "அழைப்பு மறுக்கப்பட்டது"
 msgid "It seems like the page you're looking for <0/>does not exist or might have been removed."
 msgstr "நீங்கள் தேடும் பக்கம் <0/>இல்லை அல்லது அகற்றப்பட்டிருக்கலாம்."
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Italic"
+msgstr ""
+
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 msgid "Item details"
 msgstr "உருப்படி விவரங்கள்"
@@ -1929,6 +1969,11 @@ msgstr "லைட்"
 #: src/features/chats/constants/reactions.ts
 msgid "Like"
 msgstr "லைக்"
+
+#: src/features/chats/components/formatting-toolbar.tsx
+#: src/features/chats/components/link-dialog.tsx
+msgid "Link"
+msgstr ""
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -2057,6 +2102,7 @@ msgstr "செய்தி செயல்கள்"
 msgid "Message copied"
 msgstr "செய்தி நகலெடுக்கப்பட்டது"
 
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message could not be sent. Attachments may be too large, or your connection failed. Try smaller files."
 msgstr "செய்தியை அனுப்ப முடியவில்லை. இணைப்புகள் மிகப் பெரியதாக இருக்கலாம் அல்லது உங்கள் இணைய இணைப்பு தோல்வியடைந்திருக்கலாம். சிறிய கோப்புகளை முயற்சிக்கவும்."
@@ -2066,6 +2112,7 @@ msgid "Message deleted"
 msgstr "செய்தி நீக்கப்பட்டது"
 
 #: src/features/chats/components/message-quote.tsx
+#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/index.tsx
 msgid "Message not available"
 msgstr "செய்தி கிடைக்கவில்லை"
@@ -2427,6 +2474,10 @@ msgctxt "item number"
 msgid "Number"
 msgstr "எண்"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Numbered list"
+msgstr ""
+
 #: src/features/chats/components/chat-search-header.tsx
 msgid "Older match"
 msgstr "பழைய பொருத்தம்"
@@ -2451,6 +2502,10 @@ msgstr "செயல்களைத் திற"
 #: src/features/chats/index.tsx
 msgid "Open chat actions"
 msgstr "அரட்டை செயல்களைத் திறக்கவும்"
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Open in new window"
+msgstr ""
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Open menu"
@@ -2647,6 +2702,10 @@ msgstr "பண்புகள்"
 msgid "Push notification"
 msgstr "புஷ் அறிவிப்பு"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Quote"
+msgstr ""
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Raised"
 msgstr "உயர்த்தப்பட்டது"
@@ -2756,6 +2815,7 @@ msgstr "நினைவூட்டல்"
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/routes/_authenticated/$chatId_.settings.tsx
 msgid "Remove"
 msgstr "அகற்று"
@@ -2880,6 +2940,10 @@ msgstr "விலகு"
 msgid "Resign game?"
 msgstr "விளையாட்டிலிருந்து விலகவா?"
 
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr ""
+
 #: src/features/chats/components/encryption-section.tsx
 msgid "Restore"
 msgstr "மீட்டெடு"
@@ -2934,8 +2998,9 @@ msgstr "சனிக்கிழமை"
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/ui/editable-field-row.tsx
 #: ../../../lib/web/src/components/ui/secret-field.tsx
-#: src/features/chats/components/chat-message-list.tsx
 #: src/features/chats/components/chat-settings-dialog.tsx
+#: src/features/chats/components/inline-message-editor.tsx
+#: src/features/chats/components/link-dialog.tsx
 #: src/features/chats/components/thread-panel.tsx
 msgid "Save"
 msgstr "சேமி"
@@ -3084,10 +3149,6 @@ msgstr "முந்தைய அட்டையை தேர்ந்தெட�
 msgid "Selected: <0>{0}</0>"
 msgstr "தேர்ந்தெடுக்கப்பட்டது: <0>{0}</0>"
 
-#: src/features/chats/components/thread-panel.tsx
-msgid "Send"
-msgstr "அனுப்பு"
-
 #: ../../../lib/web/src/features/accounts/account-verify.tsx
 msgid "Send again"
 msgstr "மீண்டும் அனுப்பு"
@@ -3117,7 +3178,6 @@ msgid "Send read receipts"
 msgstr "படித்த அறிவிப்புகளை அனுப்பு"
 
 #: src/features/chats/components/chat-input.tsx
-#: src/features/chats/components/thread-panel.tsx
 #: src/features/chats/components/unsent-message.tsx
 msgid "Send unencrypted"
 msgstr "மறையாக்கம் இல்லாமல் அனுப்பு"
@@ -3295,6 +3355,10 @@ msgstr "பதிவை நிறுத்தவும்"
 msgid "Stop watching"
 msgstr "பார்ப்பதை நிறுத்து"
 
+#: src/features/chats/components/formatting-toolbar.tsx
+msgid "Strikethrough"
+msgstr ""
+
 #: ../../../lib/web/src/features/access/access-list.tsx
 msgid "Subject"
 msgstr "பயனர் அல்லது குழு"
@@ -3360,6 +3424,7 @@ msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
 
 #: ../../../lib/web/src/hooks/use-field-type-labels.ts
+#: src/features/chats/components/link-dialog.tsx
 msgid "Text"
 msgstr "உரை"
 
@@ -3503,8 +3568,19 @@ msgid "This permanently deletes the game and its chat. This cannot be undone."
 msgstr "இது விளையாட்டையும் அதன் அரட்டையையும் நிரந்தரமாக நீக்கும். இந்தச் செயலை மாற்ற முடியாது."
 
 #: src/features/chats/components/thread-panel.tsx
+#: src/features/chats/thread-page.tsx
+#: src/features/chats/thread-page.tsx
 msgid "Thread"
 msgstr "இழை"
+
+#. placeholder {0}: chat.name
+#: src/features/chats/thread-page.tsx
+msgid "Thread in {0}"
+msgstr ""
+
+#: src/features/chats/components/thread-panel.tsx
+msgid "Thread options"
+msgstr ""
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Thursday"
@@ -3581,6 +3657,7 @@ msgid "Type your message"
 msgstr "உங்கள் செய்தியை தட்டச்சு செய்"
 
 #: src/features/chats/components/chat-input.tsx
+#: src/features/chats/components/thread-panel.tsx
 msgid "Type your reply"
 msgstr "உங்கள் பதிலை உள்ளிடுங்கள்"
 

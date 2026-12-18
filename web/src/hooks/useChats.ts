@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
+import { useCallback, useEffect, useRef } from 'react'
 import {
   useMutation,
   useQueryClient,
@@ -44,12 +45,11 @@ import {
   type DeleteMessagesResponse,
   type ForwardMessagesResponse,
 } from '@/api/chats'
-import { useCallback, useEffect, useRef } from 'react'
 import type { ChatMessage } from '@/api/types/chats'
 import { refusesAlone } from '@/features/chats/utils'
-import { applyMessageEditLWW } from '@/features/chats/utils/message-edit-lww'
 import { USER_KEY, type ChatWebsocketListener } from '@/lib/websocket-manager'
 import { useWebsocketManager } from '@/hooks/useWebsocketManager'
+import { applyMessageEditLWW } from '@/features/chats/utils/message-edit-lww'
 
 export const chatKeys = {
   all: () => ['chats'] as const,
@@ -57,6 +57,8 @@ export const chatKeys = {
   messages: (chatId: string) => ['chats', chatId, 'messages'] as const,
   thread: (chatId: string, root: string) =>
     ['chats', chatId, 'thread', root] as const,
+  // Every thread of a conversation, whichever is open.
+  threads: (chatId: string) => ['chats', chatId, 'thread'] as const,
   presence: (chatId: string) => ['chats', chatId, 'presence'] as const,
   newChat: () => ['chats', 'new'] as const,
   preferences: () => ['chats', 'preferences'] as const,
@@ -198,6 +200,7 @@ export const useInfiniteMessagesQuery = (
   chatId?: string,
   options?: {
     enabled?: boolean
+    pageSize?: number
   }
 ) =>
   useInfiniteQueryWithError<
@@ -206,6 +209,9 @@ export const useInfiniteMessagesQuery = (
     InfiniteData<GetMessagesResponse>,
     ReturnType<typeof chatKeys.messages>,
     MessagesPageParam
+    // The page size only controls how many rows each request brings back.
+    // The websocket updates one timeline cache for the chat.
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps
   >({
     queryKey: chatKeys.messages(chatId ?? 'unknown'),
     enabled: Boolean(chatId) && (options?.enabled ?? true),
@@ -216,7 +222,7 @@ export const useInfiniteMessagesQuery = (
       }
       return chatsApi.messages(chatId, {
         cursor: pageParam,
-        limit: DEFAULT_PAGE_SIZE,
+        limit: options?.pageSize ?? DEFAULT_PAGE_SIZE,
       })
     },
     getNextPageParam: (lastPage, _allPages, _lastPageParam, allPageParams) =>

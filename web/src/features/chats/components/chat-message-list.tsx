@@ -29,12 +29,11 @@ import {
   TooltipTrigger,
   cn,
   Skeleton,
-  MentionTextarea,
   BubbleGroup,
   useFormat,
   addressByAuthor,
 } from '@mochi/web'
-import { Check, ChevronsDown, MessageCircle } from 'lucide-react'
+import { ChevronsDown, MessageCircle } from 'lucide-react'
 import type { ChatMessage } from '@/api/chats'
 import type {
   ChatGap,
@@ -44,19 +43,17 @@ import type {
 import { messageAsset } from '../addresses'
 import type { ReactionId } from '../constants/reactions'
 import { formatCountBadge } from '../utils'
-import {
-  collapseEarlierHistory,
-  isEarlierHistory,
-} from '../utils/encryption'
+import { collapseEarlierHistory, isEarlierHistory } from '../utils/encryption'
 import { isMessage, timeline, type TimelineItem } from '../utils/gaps'
 import { receiptState, seenBy } from '../utils/receipts'
+import { checkIsAtBottom, pinToBottom } from '../utils/scroll'
+import { InlineMessageEditor } from './inline-message-editor'
 import {
   MessageBubble,
   type BubbleActions,
   type BubbleOffers,
 } from './message-bubble'
 
-const BOTTOM_THRESHOLD_PX = 80
 const MESSAGE_ENTER_MS = 200
 function groupMessagesBySender(items: TimelineItem[]) {
   const groups: (ChatMessage[] | ChatGap)[] = []
@@ -100,14 +97,6 @@ function GapLine({ name }: { name: string }) {
       )}
     </p>
   )
-}
-
-function checkIsAtBottom(el: HTMLDivElement) {
-  return el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_THRESHOLD_PX
-}
-
-function pinToBottom(el: HTMLDivElement) {
-  el.scrollTop = el.scrollHeight - el.clientHeight
 }
 
 interface ChatMessageListProps {
@@ -155,7 +144,7 @@ interface ChatMessageListProps {
   setEditingBody?: (val: string) => void
   isEditingSaving?: boolean
   isEditSaveDisabled?: boolean
-  onSaveEdit?: (e: React.FormEvent) => void
+  onSaveEdit?: (e?: React.FormEvent) => void
   onCancelEdit?: () => void
   /** Reports whether the list is pinned to the newest message. The page uses
    * it to decide whether an arriving message has actually been read. */
@@ -236,28 +225,6 @@ export function ChatMessageList({
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
-  const inlineTextareaRef = useRef<HTMLTextAreaElement>(null)
-  const inlineEditorRef = useRef<HTMLDivElement>(null)
-
-  // Auto-resize inline editor textarea
-  useEffect(() => {
-    const el = inlineTextareaRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
-  }, [editingBody])
-
-  // Focus inline editor on start edit. The editor is taller than the bubble
-  // it replaces, so it is scrolled until its buttons show too.
-  useEffect(() => {
-    if (editingMessageId && inlineTextareaRef.current) {
-      inlineTextareaRef.current.focus()
-      const len = inlineTextareaRef.current.value.length
-      inlineTextareaRef.current.setSelectionRange(len, len)
-      inlineEditorRef.current?.scrollIntoView({ block: 'nearest' })
-    }
-  }, [editingMessageId])
-
   const prevScrollHeightRef = useRef<number>(0)
   const isLoadingMoreRef = useRef(false)
   const skipNextAutoScrollRef = useRef(false)
@@ -350,6 +317,27 @@ export function ChatMessageList({
     if (atBottom) {
       setNewMessageCount(0)
     }
+  }, [])
+
+  // The timeline narrows when a thread docks beside it, or the window or the
+  // sidebar changes width, and its messages wrap taller. Nothing scrolls, so
+  // a reader at the bottom would find the newest messages pushed out of view;
+  // keep them pinned. A callback ref, as the list mounts only once it has
+  // messages to show.
+  const widthObserver = useRef<ResizeObserver | null>(null)
+  const attachScrollContainer = useCallback((el: HTMLDivElement | null) => {
+    scrollContainerRef.current = el
+    widthObserver.current?.disconnect()
+    widthObserver.current = null
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let width = el.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      if (isAtBottomRef.current) pinToBottom(el)
+    })
+    observer.observe(el)
+    widthObserver.current = observer
   }, [])
 
   const scrollToBottom = useCallback(() => {
@@ -547,7 +535,7 @@ export function ChatMessageList({
   return (
     <div className='relative flex min-h-0 flex-1 flex-col'>
       <div
-        ref={scrollContainerRef}
+        ref={attachScrollContainer}
         onScroll={handleScroll}
         onClick={() => !isSelecting && setActiveMessageId(null)}
         className='flex w-full flex-1 flex-col justify-start gap-4 overflow-y-auto px-4 py-2 pb-4'
@@ -689,57 +677,17 @@ export function ChatMessageList({
                                   ))}
 
                                 {editingMessageId === message.id ? (
-                                  <div
-                                    ref={inlineEditorRef}
-                                    className={cn(
-                                      'border-border bg-card flex w-full max-w-[500px] flex-col gap-2 rounded-xl border p-3 shadow-sm',
-                                      isSent ? 'ml-auto' : 'mr-auto'
-                                    )}
-                                  >
-                                    <MentionTextarea
-                                      ref={inlineTextareaRef}
-                                      value={editingBody ?? ''}
-                                      // No @ autocomplete on edit until backend accepts mention ids.
-                                      people={[]}
-                                      onValueChange={(val) =>
-                                        setEditingBody?.(val)
-                                      }
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter' && !e.shiftKey) {
-                                          e.preventDefault()
-                                          onSaveEdit?.(e)
-                                        } else if (e.key === 'Escape') {
-                                          e.preventDefault()
-                                          onCancelEdit?.()
-                                        }
-                                      }}
-                                      className='max-h-40 min-h-[40px] w-full resize-none overflow-y-auto rounded-none border-0 bg-transparent px-0 py-1 text-sm leading-5 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none'
-                                    />
-                                    <div className='text-muted-foreground/60 mt-1 flex items-center justify-end px-0.5 text-[10px]'>
-                                      <div className='flex items-center gap-2 text-xs'>
-                                        <Button
-                                          type='button'
-                                          variant='ghost'
-                                          size='sm'
-                                          onClick={onCancelEdit}
-                                          className='text-muted-foreground hover:text-foreground h-7 px-2.5'
-                                        >
-                                          <Trans>Cancel</Trans>
-                                        </Button>
-                                        <Button
-                                          type='button'
-                                          size='sm'
-                                          disabled={isEditSaveDisabled}
-                                          loading={isEditingSaving}
-                                          icon={<Check className='size-3' />}
-                                          onClick={onSaveEdit}
-                                          className='bg-primary hover:bg-primary/80 text-primary-foreground h-7 px-2.5 font-medium transition-colors'
-                                        >
-                                          <Trans>Save</Trans>
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  </div>
+                                  <InlineMessageEditor
+                                    value={editingBody ?? ''}
+                                    onValueChange={(val) =>
+                                      setEditingBody?.(val)
+                                    }
+                                    onSave={() => onSaveEdit?.()}
+                                    onCancel={() => onCancelEdit?.()}
+                                    isSent={isSent}
+                                    saveDisabled={Boolean(isEditSaveDisabled)}
+                                    saving={Boolean(isEditingSaving)}
+                                  />
                                 ) : (
                                   <MessageBubble
                                     message={message}

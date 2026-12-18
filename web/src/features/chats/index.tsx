@@ -35,6 +35,7 @@ import {
   classifyUnresolvedMentions,
   naturalCompare,
   useUploadProgress,
+  useScreenSize,
 } from '@mochi/web'
 import {
   Check,
@@ -105,22 +106,20 @@ import {
 import { useChatLink } from './hooks/use-chat-link'
 import { useChatMessageSearch } from './hooks/use-chat-message-search'
 import { useChatRead } from './hooks/use-chat-read'
+import {
+  attachmentCaptions,
+  usePendingAttachments,
+} from './hooks/use-pending-attachments'
 import { useSearchThread } from './hooks/use-search-thread'
 import { useSendFailure } from './hooks/use-send-failure'
-import { encodePeaks, recordedPeaks } from './utils/audio-peaks'
 import {
   type PendingAttachment,
-  createPendingAttachment,
-  createPendingAudioAttachment,
-  createPendingVoiceNote,
   editRefusal,
-  probeAudioDuration,
   refusesEncryption,
   revokePendingAttachmentPreview,
   sendRefusal,
   resolveChatView,
   restoresInto,
-  heldRoot,
   tooLong,
 } from './utils'
 import {
@@ -129,6 +128,7 @@ import {
 } from './utils/composer-draft'
 import { shouldDiscardMessageEdit } from './utils/message-edit-session'
 import { type ReplyTarget, messageToReplyTarget } from './utils/reply'
+import { liveThreadRoot } from './utils/thread-root'
 import { useTyping } from './utils/typing'
 
 // A message as it leaves the composer: what goes again if its send fails.
@@ -156,6 +156,11 @@ interface Unsent extends Outgoing {
 // How often typing is told while the user writes; the server's window is
 // twice it, so the indicator holds between ticks.
 const TYPING_INTERVAL = 4000
+
+// The window width from which an open thread docks beside the conversation
+// rather than sliding over it: Tailwind's xl. At lg the sidebar and a 28rem
+// thread leave the conversation about 320 px or less.
+const THREAD_DOCK_WIDTH = 1280
 
 export function Chats() {
   const { t } = useLingui()
@@ -188,9 +193,15 @@ export function Chats() {
     null
   )
 
-  const [pendingAttachments, setPendingAttachments] = useState<
-    PendingAttachment[]
-  >([])
+  const {
+    pendingAttachments,
+    setPendingAttachments,
+    onAttachmentSelection: handleAttachmentSelection,
+    onAudioAttachmentSelection: handleAudioAttachmentSelection,
+    onAddVoiceNote: handleAddVoiceNote,
+    onRemoveAttachment: handleRemoveAttachment,
+    onReorderAttachments: handleReorderAttachments,
+  } = usePendingAttachments()
   const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null)
   const [selectedMentions, setSelectedMentions] = useState<
     { id: string; name: string }[]
@@ -328,7 +339,13 @@ export function Chats() {
     return () => {
       cancelled = true
     }
-  }, [draftChatKey, selectedChatId, clearSelection, setChatDraftPresent])
+  }, [
+    draftChatKey,
+    selectedChatId,
+    clearSelection,
+    setChatDraftPresent,
+    setPendingAttachments,
+  ])
 
   // Debounced draft persist — only after hydration for this chat
   useEffect(() => {
@@ -490,16 +507,14 @@ export function Chats() {
   // on another network otherwise shows the account it is had through.
   const directPresence = Boolean(
     selectedChat &&
-      (!selectedChat.account || chatLinked(selectedChat)) &&
-      chatActive(selectedChat) &&
-      isDirectChat
+    (!selectedChat.account || chatLinked(selectedChat)) &&
+    chatActive(selectedChat) &&
+    isDirectChat
   )
   const presenceQuery = useChatPresenceQuery(selectedChat?.id, directPresence)
   const presence = presenceQuery.data
   const standing = useMemo(() => {
-    const address = selectedChat?.address
-      ? t`As ${selectedChat.address}`
-      : null
+    const address = selectedChat?.address ? t`As ${selectedChat.address}` : null
     if (!directPresence || !presence?.status) return address
     const label =
       presence.status === 'online'
@@ -509,11 +524,10 @@ export function Chats() {
           : presence.status === 'busy'
             ? t({ message: 'Busy', context: 'presence' })
             : null
-    if (label) return presence.message ? `${label} · ${presence.message}` : label
+    if (label)
+      return presence.message ? `${label} · ${presence.message}` : label
     if (selectedChat?.account) return address
-    return presence.seen
-      ? t`Last seen ${formatTimestamp(presence.seen)}`
-      : null
+    return presence.seen ? t`Last seen ${formatTimestamp(presence.seen)}` : null
   }, [
     selectedChat?.address,
     selectedChat?.account,
@@ -546,11 +560,33 @@ export function Chats() {
   }, [newMessage, selectedChat, draftHydratedChatId, draftChatKey])
   const typingNames = useTyping(selectedChat?.id)
 
-  // The message whose thread is open.
-  const [threadRoot, setThreadRoot] = useState<ChatMessage | null>(null)
-  useEffect(() => {
-    setThreadRoot(null)
-  }, [selectedChat?.id])
+  // The thread open in each chat, as its root message when it was opened.
+  // Switching chats leaves it behind and coming back reopens it; a thread
+  // kept open across the switch would sit beside another chat's timeline.
+  // In memory only, so a reload starts with none open.
+  const [openThreads, setOpenThreads] = useState<Record<string, ChatMessage>>(
+    {}
+  )
+  const openThread = (message: ChatMessage) => {
+    if (!selectedChat) return
+    const chat = selectedChat.id
+    setOpenThreads((prev) => ({ ...prev, [chat]: message }))
+  }
+  // Stable, as ThreadPanel is memoised: docked, the conversation's own
+  // message box re-renders this page on every key, and the open thread must
+  // not redraw with it.
+  const threadChat = selectedChat?.id
+  const closeThread = useCallback(() => {
+    if (!threadChat) return
+    setOpenThreads((prev) => {
+      const { [threadChat]: _, ...rest } = prev
+      return rest
+    })
+  }, [threadChat])
+  // Docked beside the conversation from xl up. Below that the sidebar and a
+  // docked thread leave the conversation too narrow, and it slides over.
+  const { width } = useScreenSize()
+  const threadDocked = width >= THREAD_DOCK_WIDTH
 
   // Messages, by the address's chat as the detail is. Marking them read stays
   // on the list-resolved chat above, so the watermark moves only for a chat
@@ -564,6 +600,12 @@ export function Chats() {
   const chatGaps = useMemo(
     () => messagesQuery.data?.pages.flatMap((p) => p.gaps ?? []) ?? [],
     [messagesQuery.data?.pages]
+  )
+
+  const threadOpened = selectedChat ? openThreads[selectedChat.id] : undefined
+  const threadRoot = useMemo(
+    () => liveThreadRoot(threadOpened, chatMessages),
+    [threadOpened, chatMessages]
   )
 
   // Read on opening, and as messages arrive while pinned to the newest one,
@@ -634,14 +676,11 @@ export function Chats() {
     chatInputRef.current?.focusInput()
   }, [])
 
-  const handleStartEdit = useCallback(
-    (message: ChatMessage) => {
-      setEditingMessage(message)
-      setEditingBody(message.body ?? '')
-      setReplyTo(null)
-    },
-    []
-  )
+  const handleStartEdit = useCallback((message: ChatMessage) => {
+    setEditingMessage(message)
+    setEditingBody(message.body ?? '')
+    setReplyTo(null)
+  }, [])
 
   const handleCancelEdit = useCallback(() => {
     setEditingMessage(null)
@@ -765,6 +804,10 @@ export function Chats() {
       )
       setDeleteTargetIds(null)
       clearSelection()
+      // The deleted message may be a reply in the open thread.
+      void queryClient.invalidateQueries({
+        queryKey: chatKeys.threads(selectedChat.id),
+      })
     } catch {
       // toastAction already showed error
     }
@@ -774,6 +817,11 @@ export function Chats() {
     if (ids.length === 0) return
     setForwardTargetIds(ids)
   }, [])
+  // The thread's own forward and delete, stable for the memoised panel.
+  const forwardThreadReply = useCallback(
+    (message: ChatMessage) => requestForward([message.id]),
+    [requestForward]
+  )
 
   const handleScrollToMessage = useCallback(
     async (messageId: string) => {
@@ -808,17 +856,24 @@ export function Chats() {
       ? messageSearch.activeMatchId
       : null
 
-  const openThread = useCallback(
-    (root: ChatMessage) =>
-      setThreadRoot((open) => (open?.id === root.id ? open : root)),
-    []
+  // Stable, so the search's effect runs only when what it reads changes.
+  const openMatchThread = useCallback(
+    (root: ChatMessage) => {
+      if (!threadChat) return
+      setOpenThreads((prev) =>
+        prev[threadChat]?.id === root.id
+          ? prev
+          : { ...prev, [threadChat]: root }
+      )
+    },
+    [threadChat]
   )
   useSearchThread({
     match: messageSearch.activeMatchId,
     thread: threadMatch,
     loaded: chatMessages,
     roots: messageSearch.roots,
-    open: openThread,
+    open: openMatchThread,
   })
 
   const activeScrollTargetId =
@@ -882,7 +937,12 @@ export function Chats() {
   const [unsent, setUnsent] = useState<Unsent[]>([])
   const unsentKey = useRef(0)
   // The composer as it stands, for a send that fails after it was cleared.
-  const composer = useRef({ chatId: '', newMessage, pendingAttachments, replyTo })
+  const composer = useRef({
+    chatId: '',
+    newMessage,
+    pendingAttachments,
+    replyTo,
+  })
   composer.current = {
     chatId: selectedChat?.id ?? '',
     newMessage,
@@ -955,16 +1015,19 @@ export function Chats() {
   // member deletes it.
   const alone = Boolean(
     selectedChat &&
-      chatActive(selectedChat) &&
-      !selectedChat.account &&
-      chatMemberRoster.length > 0 &&
-      chatMemberRoster.every((member) => member.id === currentUserIdentity)
+    chatActive(selectedChat) &&
+    !selectedChat.account &&
+    chatMemberRoster.length > 0 &&
+    chatMemberRoster.every((member) => member.id === currentUserIdentity)
   )
   const handleDeleteAlone = async () => {
     if (!selectedChat) return
     try {
       await toastAction(
-        leaveChatMutation.mutateAsync({ chatId: selectedChat.id, delete: true }),
+        leaveChatMutation.mutateAsync({
+          chatId: selectedChat.id,
+          delete: true,
+        }),
         {
           loading: t`Deleting chat...`,
           success: t`Chat deleted`,
@@ -1006,86 +1069,6 @@ export function Chats() {
     setWebsocketStatus(status, retries)
   }, [status, retries, setWebsocketStatus])
 
-  const handleAttachmentSelection = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const files = Array.from(e.target.files || [])
-    if (files.length === 0) return
-
-    const newAttachments = files.map(createPendingAttachment)
-    setPendingAttachments((prev) => [...prev, ...newAttachments])
-  }
-
-  const handleAudioAttachmentSelection = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const files = Array.from(e.target.files || [])
-    if (files.length === 0) return
-
-    const audioFiles = files.filter(
-      (file) =>
-        file.type.startsWith('audio/') ||
-        /\.(mp3|m4a|aac|ogg|opus|wav|webm|flac)$/i.test(file.name)
-    )
-    const skippedCount = files.length - audioFiles.length
-    if (skippedCount > 0) {
-      toast.warning(
-        plural(skippedCount, {
-          one: 'Skipped # file that is not audio',
-          other: 'Skipped # files that are not audio',
-        })
-      )
-    }
-    if (audioFiles.length === 0) return
-
-    const newAttachments = audioFiles.map((file) =>
-      createPendingAudioAttachment(file)
-    )
-    setPendingAttachments((prev) => [...prev, ...newAttachments])
-
-    // Fill in real durations once metadata is readable so the caption the
-    // recipient sees is not "audio:0".
-    for (const attachment of newAttachments) {
-      if (!attachment.previewUrl) continue
-      void probeAudioDuration(attachment.previewUrl).then((secs) => {
-        if (secs <= 0) return
-        setPendingAttachments((prev) =>
-          prev.map((a) =>
-            a.id === attachment.id ? { ...a, duration: secs } : a
-          )
-        )
-      })
-    }
-  }
-
-  const handleRemoveAttachment = (id: string) => {
-    setPendingAttachments((prev) => {
-      const attachment = prev.find((a) => a.id === id)
-      if (attachment) {
-        revokePendingAttachmentPreview(attachment)
-      }
-      return prev.filter((a) => a.id !== id)
-    })
-  }
-
-  const handleReorderAttachments = (fromIndex: number, toIndex: number) => {
-    setPendingAttachments((prev) => {
-      if (
-        fromIndex === toIndex ||
-        fromIndex < 0 ||
-        toIndex < 0 ||
-        fromIndex >= prev.length ||
-        toIndex >= prev.length
-      ) {
-        return prev
-      }
-      const next = [...prev]
-      const [item] = next.splice(fromIndex, 1)
-      next.splice(toIndex, 0, item)
-      return next
-    })
-  }
-
   // A message goes as the send starts: its text, files, reply target and
   // mentions leave the composer, so whatever is typed meanwhile is the next
   // message. A send that fails puts them back while the composer is still
@@ -1099,22 +1082,7 @@ export function Chats() {
       attachments: outgoing.attachments.map((a) => a.file),
       mentions: outgoing.mentionIds,
       unencrypted: outgoing.unencrypted,
-      captions: outgoing.attachments.some((a) => a.playable)
-        ? outgoing.attachments.map((a) => {
-            // A recorded note's waveform goes with it, so no receiver
-            // fetches or decodes the note to draw one.
-            if (a.playable === 'voice') {
-              const seconds = Math.round(a.duration ?? 0)
-              return a.peaks
-                ? `voice:${seconds}:${encodePeaks(a.peaks)}`
-                : `voice:${seconds}`
-            }
-            if (a.playable === 'audio') {
-              return `audio:${Math.round(a.duration ?? 0)}`
-            }
-            return ''
-          })
-        : undefined,
+      captions: attachmentCaptions(outgoing.attachments),
     }
     // Attachments ride a multipart upload — track its byte progress. Sizes
     // come off the same array the FormData is built from, voice notes
@@ -1374,386 +1342,388 @@ export function Chats() {
 
   return (
     <>
-      <div className='flex h-full flex-col overflow-hidden'>
-        {messageSearch.isSearchOpen ? (
-          <ChatSearchHeader
-            query={messageSearch.query}
-            onQueryChange={messageSearch.setQuery}
-            activeIndex={messageSearch.activeIndex}
-            totalMatches={messageSearch.matches.length}
-            isSearching={messageSearch.isSearching}
-            searchError={messageSearch.searchError}
-            onNewer={messageSearch.goNewer}
-            onOlder={messageSearch.goOlder}
-            onClose={messageSearch.closeSearch}
-          />
-        ) : (
-          <PageHeader
-            title={selectedChat.name}
-            icon={
-              selectedChat.members === 2 &&
-              selectedChat.other &&
-              !selectedChat.account ? (
-                <EntityAvatar
-                  src={personAssetUrl(selectedChat.other, 'avatar')}
-                  styleUrl={personAssetUrl(selectedChat.other, 'style')}
-                  name={selectedChat.name}
-                  size='xl'
-                />
-              ) : (
-                <EntityAvatar size='xl' icon={Users} />
-              )
-            }
-            description={subtitle || standing || undefined}
-            menuAction={
-              <div className='flex items-center gap-1'>
-                {chatActive(selectedChat) ? (
-                  <IconButton
-                    variant='ghost'
-                    label={t`Search messages`}
-                    onClick={messageSearch.openSearch}
-                  >
-                    <Search className='size-5' />
-                  </IconButton>
-                ) : null}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <IconButton variant='ghost' label={t`Open chat actions`}>
-                      <MoreHorizontal className='size-5' />
-                    </IconButton>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align='end' className='w-56'>
-                    {selectedChat.status === 'invited' ? (
-                      <DropdownMenuItem onClick={handleDecline}>
-                        <X className='me-2 size-4' />{' '}
-                        <Trans>Decline invitation</Trans>
-                      </DropdownMenuItem>
-                    ) : !chatActive(selectedChat) ? (
-                      <DropdownMenuItem onClick={handleDeleteChat}>
-                        <Trash2 className='me-2 size-4' />{' '}
-                        <Trans>Delete chat</Trans>
-                      </DropdownMenuItem>
-                    ) : (
-                      <>
-                        <DropdownMenuItem
-                          onClick={() => setShowLeaveDialog(true)}
-                        >
-                          <LogOut className='me-2 size-4' />{' '}
-                          <Trans>Leave chat</Trans>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() =>
-                            void navigate({
-                              to: '/$chatId/settings',
-                              params: { chatId: selectedChat.id },
-                            })
-                          }
-                        >
-                          <Settings className='me-2 size-4' />{' '}
-                          <Trans>Chat settings</Trans>
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            }
-          />
-        )}
-
-        <Main className='flex min-h-0 flex-1 flex-col overflow-hidden'>
-          {chatsQuery.error ? (
-            <GeneralError
-              error={chatsQuery.error}
-              minimal
-              mode='inline'
-              reset={chatsQuery.refetch}
-              className='pb-4'
+      {/* A row, so a docked thread takes its width from the conversation. */}
+      <div className='flex h-full overflow-hidden'>
+        <div className='flex h-full min-w-0 flex-1 flex-col overflow-hidden'>
+          {messageSearch.isSearchOpen ? (
+            <ChatSearchHeader
+              query={messageSearch.query}
+              onQueryChange={messageSearch.setQuery}
+              activeIndex={messageSearch.activeIndex}
+              totalMatches={messageSearch.matches.length}
+              isSearching={messageSearch.isSearching}
+              searchError={messageSearch.searchError}
+              onNewer={messageSearch.goNewer}
+              onOlder={messageSearch.goOlder}
+              onClose={messageSearch.closeSearch}
             />
-          ) : null}
-          <ChatMessageList
-            onAtBottomChange={setAtBottom}
-            chatId={selectedChat?.id}
-            messagesQuery={messagesQuery}
-            chatMessages={chatMessages}
-            isLoadingMessages={messagesQuery.isLoading}
-            messagesError={messagesQuery.error}
-            currentUserIdentity={currentUserIdentity}
-            isGroupChat={(chatDetail?.chat.members?.length ?? 0) > 2}
-            searchActive={messageSearch.isSearchOpen}
-            searchQuery={messageSearch.debouncedQuery}
-            matchedMessageIds={messageSearch.matchedMessageIds}
-            activeMatchId={timelineMatchId}
-            scrollToMessageId={activeScrollTargetId}
-            scrollToMessageEnabled={scrollToMessageEnabled}
-            highlightMessageId={
-              messageSearch.isSearchOpen ? timelineMatchId : highlightMessageId
-            }
-            onEnsureMatchVisible={(id) => {
-              void ensureMatchVisible(id)
-            }}
-            onScrollToMessageComplete={(id) => {
-              if (!messageSearch.isSearchOpen) {
-                setScrollToMessageId((current) =>
-                  current === id ? null : current
+          ) : (
+            <PageHeader
+              title={selectedChat.name}
+              icon={
+                selectedChat.members === 2 &&
+                selectedChat.other &&
+                !selectedChat.account ? (
+                  <EntityAvatar
+                    src={personAssetUrl(selectedChat.other, 'avatar')}
+                    styleUrl={personAssetUrl(selectedChat.other, 'style')}
+                    name={selectedChat.name}
+                    size='xl'
+                  />
+                ) : (
+                  <EntityAvatar size='xl' icon={Users} />
                 )
               }
-            }}
-            onReply={chatActive(selectedChat) ? handleReply : undefined}
-            onThread={
-              chatActive(selectedChat) &&
-              (!selectedChat.account || selectedChat.network === 'matrix')
-                ? setThreadRoot
-                : undefined
-            }
-            receipts={
-              selectedChat.account && !chatLinked(selectedChat)
-                ? undefined
-                : (messagesQuery.data?.pages[0]?.receipts ?? [])
-            }
-            gaps={chatGaps}
-            onReact={chatActive(selectedChat) ? handleReact : undefined}
-            onScrollToMessage={handleScrollToMessage}
-            onForward={
-              chatActive(selectedChat)
-                ? (m) => requestForward([m.id])
-                : undefined
-            }
-            onDelete={
-              chatActive(selectedChat)
-                ? (m) => requestDelete([m.id])
-                : undefined
-            }
-            isSelecting={isSelecting}
-            selectedIds={selectedIds}
-            onToggleSelect={toggleMessageSelection}
-            onSelectMessage={(message) => selectOne(message.id)}
-            onSelectAll={(ids) => {
-              // Forward and delete take at most BULK_MESSAGES_MAX ids, and
-              // "select loaded" grows with how far the user has scrolled.
-              if (ids.length > BULK_MESSAGES_MAX) {
-                toast.info(
-                  plural(BULK_MESSAGES_MAX, {
-                    one: 'Selected the newest # message, the most that can be forwarded or deleted at once',
-                    other:
-                      'Selected the newest # messages, the most that can be forwarded or deleted at once',
-                  })
-                )
-              }
-              selectAllMessages(ids.slice(-BULK_MESSAGES_MAX))
-            }}
-            onClearSelection={clearSelection}
-            editingMessageId={editingMessage?.id}
-            editingBody={editingBody}
-            setEditingBody={setEditingBody}
-            isEditingSaving={isEditingSaving}
-            isEditSaveDisabled={isEditSaveDisabled}
-            onSaveEdit={handleSaveEdit}
-            onCancelEdit={handleCancelEdit}
-            onStartEdit={chatActive(selectedChat) ? handleStartEdit : undefined}
-          />
-
-          {isSelecting ? (
-            <div className='border-t px-4 py-3'>
-              <div className='flex items-center justify-between gap-2'>
-                <span className='text-muted-foreground text-sm'>
-                  {plural(selectedIds.size, {
-                    one: '# selected',
-                    other: '# selected',
-                  })}
-                </span>
+              description={subtitle || standing || undefined}
+              menuAction={
                 <div className='flex items-center gap-1'>
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    onClick={() => void handleCopySelected()}
-                  >
-                    <Copy className='me-1.5 size-4' />
-                    <Trans>Copy</Trans>
-                  </Button>
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    onClick={() => requestForward([...selectedIds])}
-                  >
-                    <Forward className='me-1.5 size-4' />
-                    <Trans>Forward</Trans>
-                  </Button>
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    onClick={() => requestDelete([...selectedIds])}
-                  >
-                    <Trash2 className='me-1.5 size-4' />
-                    <Trans>Delete</Trans>
-                  </Button>
-                  <Button variant='outline' size='sm' onClick={clearSelection}>
-                    <Trans>Cancel</Trans>
-                  </Button>
+                  {chatActive(selectedChat) ? (
+                    <IconButton
+                      variant='ghost'
+                      label={t`Search messages`}
+                      onClick={messageSearch.openSearch}
+                    >
+                      <Search className='size-5' />
+                    </IconButton>
+                  ) : null}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <IconButton variant='ghost' label={t`Open chat actions`}>
+                        <MoreHorizontal className='size-5' />
+                      </IconButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align='end' className='w-56'>
+                      {selectedChat.status === 'invited' ? (
+                        <DropdownMenuItem onClick={handleDecline}>
+                          <X className='me-2 size-4' />{' '}
+                          <Trans>Decline invitation</Trans>
+                        </DropdownMenuItem>
+                      ) : !chatActive(selectedChat) ? (
+                        <DropdownMenuItem onClick={handleDeleteChat}>
+                          <Trash2 className='me-2 size-4' />{' '}
+                          <Trans>Delete chat</Trans>
+                        </DropdownMenuItem>
+                      ) : (
+                        <>
+                          <DropdownMenuItem
+                            onClick={() => setShowLeaveDialog(true)}
+                          >
+                            <LogOut className='me-2 size-4' />{' '}
+                            <Trans>Leave chat</Trans>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              void navigate({
+                                to: '/$chatId/settings',
+                                params: { chatId: selectedChat.id },
+                              })
+                            }
+                          >
+                            <Settings className='me-2 size-4' />{' '}
+                            <Trans>Chat settings</Trans>
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              }
+            />
+          )}
+
+          <Main className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+            {chatsQuery.error ? (
+              <GeneralError
+                error={chatsQuery.error}
+                minimal
+                mode='inline'
+                reset={chatsQuery.refetch}
+                className='pb-4'
+              />
+            ) : null}
+            <ChatMessageList
+              onAtBottomChange={setAtBottom}
+              chatId={selectedChat?.id}
+              messagesQuery={messagesQuery}
+              chatMessages={chatMessages}
+              isLoadingMessages={messagesQuery.isLoading}
+              messagesError={messagesQuery.error}
+              currentUserIdentity={currentUserIdentity}
+              isGroupChat={(chatDetail?.chat.members?.length ?? 0) > 2}
+              searchActive={messageSearch.isSearchOpen}
+              searchQuery={messageSearch.debouncedQuery}
+              matchedMessageIds={messageSearch.matchedMessageIds}
+              activeMatchId={timelineMatchId}
+              scrollToMessageId={activeScrollTargetId}
+              scrollToMessageEnabled={scrollToMessageEnabled}
+              highlightMessageId={
+                messageSearch.isSearchOpen
+                  ? timelineMatchId
+                  : highlightMessageId
+              }
+              onEnsureMatchVisible={(id) => {
+                void ensureMatchVisible(id)
+              }}
+              onScrollToMessageComplete={(id) => {
+                if (!messageSearch.isSearchOpen) {
+                  setScrollToMessageId((current) =>
+                    current === id ? null : current
+                  )
+                }
+              }}
+              onReply={chatActive(selectedChat) ? handleReply : undefined}
+              onThread={
+                chatActive(selectedChat) &&
+                (!selectedChat.account || selectedChat.network === 'matrix')
+                  ? openThread
+                  : undefined
+              }
+              receipts={
+                selectedChat.account && !chatLinked(selectedChat)
+                  ? undefined
+                  : (messagesQuery.data?.pages[0]?.receipts ?? [])
+              }
+              gaps={chatGaps}
+              onReact={chatActive(selectedChat) ? handleReact : undefined}
+              onScrollToMessage={handleScrollToMessage}
+              onForward={
+                chatActive(selectedChat)
+                  ? (m) => requestForward([m.id])
+                  : undefined
+              }
+              onDelete={
+                chatActive(selectedChat)
+                  ? (m) => requestDelete([m.id])
+                  : undefined
+              }
+              isSelecting={isSelecting}
+              selectedIds={selectedIds}
+              onToggleSelect={toggleMessageSelection}
+              onSelectMessage={(message) => selectOne(message.id)}
+              onSelectAll={(ids) => {
+                // Forward and delete take at most BULK_MESSAGES_MAX ids, and
+                // "select loaded" grows with how far the user has scrolled.
+                if (ids.length > BULK_MESSAGES_MAX) {
+                  toast.info(
+                    plural(BULK_MESSAGES_MAX, {
+                      one: 'Selected the newest # message, the most that can be forwarded or deleted at once',
+                      other:
+                        'Selected the newest # messages, the most that can be forwarded or deleted at once',
+                    })
+                  )
+                }
+                selectAllMessages(ids.slice(-BULK_MESSAGES_MAX))
+              }}
+              onClearSelection={clearSelection}
+              editingMessageId={editingMessage?.id}
+              editingBody={editingBody}
+              setEditingBody={setEditingBody}
+              isEditingSaving={isEditingSaving}
+              isEditSaveDisabled={isEditSaveDisabled}
+              onSaveEdit={handleSaveEdit}
+              onCancelEdit={handleCancelEdit}
+              onStartEdit={
+                chatActive(selectedChat) ? handleStartEdit : undefined
+              }
+            />
+
+            {isSelecting ? (
+              <div className='border-t px-4 py-3'>
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='text-muted-foreground text-sm'>
+                    {plural(selectedIds.size, {
+                      one: '# selected',
+                      other: '# selected',
+                    })}
+                  </span>
+                  <div className='flex items-center gap-1'>
+                    <Button
+                      variant='ghost'
+                      size='sm'
+                      onClick={() => void handleCopySelected()}
+                    >
+                      <Copy className='me-1.5 size-4' />
+                      <Trans>Copy</Trans>
+                    </Button>
+                    <Button
+                      variant='ghost'
+                      size='sm'
+                      onClick={() => requestForward([...selectedIds])}
+                    >
+                      <Forward className='me-1.5 size-4' />
+                      <Trans>Forward</Trans>
+                    </Button>
+                    <Button
+                      variant='ghost'
+                      size='sm'
+                      onClick={() => requestDelete([...selectedIds])}
+                    >
+                      <Trash2 className='me-1.5 size-4' />
+                      <Trans>Delete</Trans>
+                    </Button>
+                    <Button
+                      variant='outline'
+                      size='sm'
+                      onClick={clearSelection}
+                    >
+                      <Trans>Cancel</Trans>
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ) : selectedChat.status === 'invited' ? (
-            <div className='bg-muted/50 border-t p-4'>
-              <div className='flex flex-wrap items-center justify-between gap-2'>
-                <p className='text-muted-foreground text-sm'>
-                  <Trans>You are invited to this conversation</Trans>
-                </p>
-                <div className='flex items-center gap-2'>
+            ) : selectedChat.status === 'invited' ? (
+              <div className='bg-muted/50 border-t p-4'>
+                <div className='flex flex-wrap items-center justify-between gap-2'>
+                  <p className='text-muted-foreground text-sm'>
+                    <Trans>You are invited to this conversation</Trans>
+                  </p>
+                  <div className='flex items-center gap-2'>
+                    <Button
+                      variant='outline'
+                      size='sm'
+                      onClick={() => void handleDecline()}
+                      loading={declineMutation.isPending}
+                      icon={<X className='me-2 size-4' />}
+                    >
+                      <Trans>Decline</Trans>
+                    </Button>
+                    <Button
+                      size='sm'
+                      onClick={() => void handleAccept()}
+                      loading={acceptMutation.isPending}
+                      icon={<Check className='me-2 size-4' />}
+                    >
+                      <Trans>Accept</Trans>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ) : alone ? (
+              // Everyone else has gone: a message would reach nobody, and the
+              // server refuses one (#696).
+              <div className='bg-muted/50 border-t p-4'>
+                <div className='flex items-center justify-between'>
+                  <p className='text-muted-foreground text-sm'>
+                    <Trans>Everyone else has left this chat</Trans>
+                  </p>
                   <Button
                     variant='outline'
                     size='sm'
-                    onClick={() => void handleDecline()}
-                    loading={declineMutation.isPending}
-                    icon={<X className='me-2 size-4' />}
+                    onClick={() => void handleDeleteAlone()}
+                    loading={leaveChatMutation.isPending}
+                    icon={<Trash2 className='me-2 size-4' />}
                   >
-                    <Trans>Decline</Trans>
-                  </Button>
-                  <Button
-                    size='sm'
-                    onClick={() => void handleAccept()}
-                    loading={acceptMutation.isPending}
-                    icon={<Check className='me-2 size-4' />}
-                  >
-                    <Trans>Accept</Trans>
+                    <Trans>Delete chat</Trans>
                   </Button>
                 </div>
               </div>
-            </div>
-          ) : alone ? (
-            // Everyone else has gone: a message would reach nobody, and the
-            // server refuses one (#696).
-            <div className='bg-muted/50 border-t p-4'>
-              <div className='flex items-center justify-between'>
-                <p className='text-muted-foreground text-sm'>
-                  <Trans>Everyone else has left this chat</Trans>
-                </p>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  onClick={() => void handleDeleteAlone()}
-                  loading={leaveChatMutation.isPending}
-                  icon={<Trash2 className='me-2 size-4' />}
-                >
-                  <Trans>Delete chat</Trans>
-                </Button>
+            ) : !chatActive(selectedChat) ? (
+              <div className='bg-muted/50 border-t p-4'>
+                <div className='flex items-center justify-between'>
+                  <p className='text-muted-foreground text-sm'>
+                    {selectedChat.status === 'removed' ? (
+                      <Trans>You were removed from this chat</Trans>
+                    ) : (
+                      <Trans>You left this chat</Trans>
+                    )}
+                  </p>
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    onClick={handleDeleteChat}
+                    loading={deleteChatMutation.isPending}
+                    icon={<Trash2 className='me-2 size-4' />}
+                  >
+                    <Trans>Delete chat</Trans>
+                  </Button>
+                </div>
               </div>
-            </div>
-          ) : !chatActive(selectedChat) ? (
-            <div className='bg-muted/50 border-t p-4'>
-              <div className='flex items-center justify-between'>
-                <p className='text-muted-foreground text-sm'>
-                  {selectedChat.status === 'removed' ? (
-                    <Trans>You were removed from this chat</Trans>
-                  ) : (
-                    <Trans>You left this chat</Trans>
-                  )}
-                </p>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  onClick={handleDeleteChat}
-                  loading={deleteChatMutation.isPending}
-                  icon={<Trash2 className='me-2 size-4' />}
-                >
-                  <Trans>Delete chat</Trans>
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-            {relayed ? (
-              <p className='text-muted-foreground flex items-center gap-2 px-4 pb-1 text-xs'>
-                <LockOpen className='size-3.5 shrink-0' />
-                <Trans>Messages in this chat reach Matrix unencrypted.</Trans>
-              </p>
-            ) : null}
-            {typingNames.length > 0 ? (
-              <p
-                className='text-muted-foreground px-4 pb-1 text-xs'
-                aria-live='polite'
-              >
-                {/* One person by name; more as a list, whose count chooses
-                    the verb's form in the languages that have one for it. */}
-                {plural(typingNames.length, {
-                  1: `${typingNames[0]} is typing...`,
-                  // plural-ok: one names everyone typing, chosen for the verb's form
-                  one: `${formatList(typingNames)} are typing...`,
-                  other: `${formatList(typingNames)} are typing...`,
-                })}
-              </p>
-            ) : null}
-            {unsent
-              .filter((message) => message.chatId === selectedChat.id)
-              .map((message) => (
-                <UnsentMessage
-                  key={message.key}
-                  body={message.body}
-                  files={message.attachments.length}
-                  error={message.error}
-                  retryDisabled={sendMessageMutation.isPending}
-                  onRetry={() => retryUnsent(message)}
+            ) : (
+              <>
+                {relayed ? (
+                  <p className='text-muted-foreground flex items-center gap-2 px-4 pb-1 text-xs'>
+                    <LockOpen className='size-3.5 shrink-0' />
+                    <Trans>
+                      Messages in this chat reach Matrix unencrypted.
+                    </Trans>
+                  </p>
+                ) : null}
+                {typingNames.length > 0 ? (
+                  <p
+                    className='text-muted-foreground px-4 pb-1 text-xs'
+                    aria-live='polite'
+                  >
+                    {/* One person by name; more as a list, whose count chooses
+                        the verb's form in the languages that have one for it. */}
+                    {plural(typingNames.length, {
+                      1: `${typingNames[0]} is typing...`,
+                      // plural-ok: one names everyone typing, chosen for the verb's form
+                      one: `${formatList(typingNames)} are typing...`,
+                      other: `${formatList(typingNames)} are typing...`,
+                    })}
+                  </p>
+                ) : null}
+                {unsent
+                  .filter((message) => message.chatId === selectedChat.id)
+                  .map((message) => (
+                    <UnsentMessage
+                      key={message.key}
+                      body={message.body}
+                      files={message.attachments.length}
+                      error={message.error}
+                      retryDisabled={sendMessageMutation.isPending}
+                      onRetry={() => retryUnsent(message)}
+                      onSendUnencrypted={
+                        message.encryption
+                          ? () => retryUnsent(message, true)
+                          : undefined
+                      }
+                      onCopy={() => void copyUnsent(message)}
+                      onDiscard={() => discardUnsent(message)}
+                    />
+                  ))}
+                <ChatInput
+                  key={selectedChat.id}
+                  ref={chatInputRef}
+                  newMessage={newMessage}
+                  setNewMessage={sendFailure.typed(setNewMessage)}
+                  people={mentionPeople}
+                  selectedMentions={selectedMentions}
+                  onMentionsChange={setSelectedMentions}
+                  onSendMessage={handleSendMessage}
+                  isSending={sendMessageMutation.isPending}
+                  sendProgress={sendProgress}
+                  isSendDisabled={isSendDisabled}
+                  pendingAttachments={pendingAttachments}
+                  onRemoveAttachment={handleRemoveAttachment}
+                  onReorderAttachments={handleReorderAttachments}
+                  onAttachmentSelection={handleAttachmentSelection}
+                  onAudioAttachmentSelection={handleAudioAttachmentSelection}
+                  onAddVoiceNote={handleAddVoiceNote}
+                  replyTo={replyTo}
+                  onClearReply={() => setReplyTo(null)}
+                  sendMessageErrorMessage={sendAttachmentErrorMessage}
                   onSendUnencrypted={
-                    message.encryption
-                      ? () => retryUnsent(message, true)
-                      : undefined
+                    sendRefusedEncryption ? () => sendComposed(true) : undefined
                   }
-                  onCopy={() => void copyUnsent(message)}
-                  onDiscard={() => discardUnsent(message)}
                 />
-              ))}
-            <ChatInput
-              key={selectedChat.id}
-              ref={chatInputRef}
-              newMessage={newMessage}
-              setNewMessage={sendFailure.typed(setNewMessage)}
-              people={mentionPeople}
-              selectedMentions={selectedMentions}
-              onMentionsChange={setSelectedMentions}
-              onSendMessage={handleSendMessage}
-              isSending={sendMessageMutation.isPending}
-              sendProgress={sendProgress}
-              isSendDisabled={isSendDisabled}
-              pendingAttachments={pendingAttachments}
-              onRemoveAttachment={handleRemoveAttachment}
-              onReorderAttachments={handleReorderAttachments}
-              onAttachmentSelection={handleAttachmentSelection}
-              onAudioAttachmentSelection={handleAudioAttachmentSelection}
-              onAddVoiceNote={(file, durationSecs) => {
-                const note = createPendingVoiceNote(file, durationSecs)
-                setPendingAttachments((prev) => [...prev, note])
-                // The note's waveform, computed here from the user's own
-                // recording, travels with it in its caption.
-                void recordedPeaks(file).then((peaks) => {
-                  if (!peaks) return
-                  setPendingAttachments((prev) =>
-                    prev.map((pending) =>
-                      pending.id === note.id ? { ...pending, peaks } : pending
-                    )
-                  )
-                })
-              }}
-              replyTo={replyTo}
-              onClearReply={() => setReplyTo(null)}
-              sendMessageErrorMessage={sendAttachmentErrorMessage}
-              onSendUnencrypted={
-                sendRefusedEncryption ? () => sendComposed(true) : undefined
-              }
-            />
-            </>
-          )}
-        </Main>
-      </div>
+              </>
+            )}
+          </Main>
+        </div>
 
-      {selectedChat ? (
-        <ThreadPanel
-          chatId={selectedChat.id}
-          root={heldRoot(threadRoot, chatMessages)}
-          currentUserIdentity={currentUserIdentity}
-          canWrite={chatActive(selectedChat)}
-          onClose={() => setThreadRoot(null)}
-        />
-      ) : null}
+        {selectedChat ? (
+          <ThreadPanel
+            chatId={selectedChat.id}
+            root={threadRoot}
+            currentUserIdentity={currentUserIdentity}
+            canWrite={chatActive(selectedChat)}
+            onClose={closeThread}
+            docked={threadDocked}
+            onForward={forwardThreadReply}
+          />
+        ) : null}
+      </div>
 
       <ConfirmDialog
         open={showLeaveDialog}

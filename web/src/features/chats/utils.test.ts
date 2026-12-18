@@ -6,7 +6,6 @@ import { describe, it, expect } from 'vitest'
 import {
   editRefusal,
   formatCountBadge,
-  heldRoot,
   keptMentions,
   matchRoot,
   matrixAddress,
@@ -160,15 +159,6 @@ describe('matchRoot', () => {
     expect(matchRoot('', loaded, roots)).toBeNull()
     expect(matchRoot(undefined, loaded, roots)).toBeNull()
     expect(matchRoot('m3', loaded, roots)).toBeNull()
-  })
-})
-
-describe('heldRoot', () => {
-  it('is the open thread\'s root as the list now holds it, deleted since included', () => {
-    const opened = { id: 'm1', deleted: false }
-    expect(heldRoot(opened, [{ id: 'm1', deleted: true }])?.deleted).toBe(true)
-    expect(heldRoot(opened, [])).toBe(opened)
-    expect(heldRoot(null, [opened])).toBeNull()
   })
 })
 

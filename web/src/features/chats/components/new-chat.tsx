@@ -43,19 +43,18 @@ import {
 } from '@/context/sidebar-context'
 import { useNewChatFriendsQuery, useCreateChatMutation } from '@/hooks/useChats'
 import { personAsset } from '../addresses'
-import { proposed } from '../hooks/use-chat-link'
 import {
   CHAT_NAME_FORBIDDEN,
   CHAT_NAME_FORMAT,
   CHAT_NAME_MAX_LENGTH,
   CREATE_NON_FRIENDS_MAX,
 } from '../constants/limits'
+import { proposed } from '../hooks/use-chat-link'
 
 // The networks a linked account is on, by the names they go by: brand and
 // protocol names, the same in every language.
 const NETWORK_NAMES: Partial<Record<ChatNetwork, string>> = {
   xmpp: 'XMPP',
-  // eslint-disable-next-line lingui/no-unlocalized-strings -- a network's name
   matrix: 'Matrix',
   // eslint-disable-next-line lingui/no-unlocalized-strings -- a network's name
   mastodon: 'Mastodon',
@@ -86,6 +85,7 @@ export function unset(offered: string[], accounts: ChatAccount[]): string[] {
 // friends, so a friend request is the way in. It names the one person picked
 // who is not a friend - a friend may always be chatted with - and no one
 // where several were, as the refusal does not say which.
+// eslint-disable-next-line react-refresh/only-export-components
 export function refusal(
   error: unknown,
   strangers: string[]
@@ -95,6 +95,7 @@ export function refusal(
 }
 
 // The person's page in People, where a friend request is one tap.
+// eslint-disable-next-line react-refresh/only-export-components
 export function friendRequest(person: string): string {
   return `/people/${encodeURIComponent(person)}`
 }
@@ -298,7 +299,9 @@ export function NewChat() {
     // Every member's server drops a name with an invisible format character
     // (CHAT_NAME_FORMAT), so it is refused here, where the creator sees why.
     if (CHAT_NAME_FORMAT.test(trimmedChatName)) {
-      toast.error(t`The chat name cannot contain invisible formatting characters`)
+      toast.error(
+        t`The chat name cannot contain invisible formatting characters`
+      )
       return
     }
 
