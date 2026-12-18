@@ -37,6 +37,7 @@ import {
   useUploadProgress,
   useScreenSize,
 } from '@mochi/web'
+import { stripFormatting } from '@mochi/web/lib/text-format'
 import {
   Check,
   Copy,
@@ -74,6 +75,7 @@ import { useChatWebsocket } from '@/hooks/useChatWebsocket'
 import {
   chatKeys,
   useInfiniteMessagesQuery,
+  useThreadMessagesQuery,
   useChatsQuery,
   useSendMessageMutation,
   useChatDetailQuery,
@@ -103,6 +105,7 @@ import {
   MESSAGE_MAX_LENGTH,
   messageLength,
 } from './constants/limits'
+import { copiedFormats, editable } from './editor/markdown'
 import { useChatLink } from './hooks/use-chat-link'
 import { useChatMessageSearch } from './hooks/use-chat-message-search'
 import { useChatRead } from './hooks/use-chat-read'
@@ -120,6 +123,7 @@ import {
   sendRefusal,
   resolveChatView,
   restoresInto,
+  shownText,
   tooLong,
 } from './utils'
 import {
@@ -603,9 +607,13 @@ export function Chats() {
   )
 
   const threadOpened = selectedChat ? openThreads[selectedChat.id] : undefined
+  // The open thread's replies, which the panel reads through the same query:
+  // its first page carries the root.
+  const threadQuery = useThreadMessagesQuery(selectedChat?.id, threadOpened?.id)
+  const threadCarried = threadQuery.data?.pages[0]?.root
   const threadRoot = useMemo(
-    () => liveThreadRoot(threadOpened, chatMessages),
-    [threadOpened, chatMessages]
+    () => liveThreadRoot(threadOpened, chatMessages, threadCarried),
+    [threadOpened, chatMessages, threadCarried]
   )
 
   // Read on opening, and as messages arrive while pinned to the newest one,
@@ -678,7 +686,7 @@ export function Chats() {
 
   const handleStartEdit = useCallback((message: ChatMessage) => {
     setEditingMessage(message)
-    setEditingBody(message.body ?? '')
+    setEditingBody(editable(message))
     setReplyTo(null)
   }, [])
 
@@ -688,16 +696,19 @@ export function Chats() {
     setIsEditingSaving(false)
   }, [])
 
+  // The text the edit started from, read once per message rather than on
+  // every render: a long plain message is escaped to open in the editor.
+  const editingStart = useMemo(
+    () => (editingMessage ? editable(editingMessage) : ''),
+    [editingMessage]
+  )
+
   const handleSaveEdit = async (e?: React.FormEvent) => {
     e?.preventDefault()
     if (!editingMessage || isEditingSaving || !selectedChat) return
 
     const body = editingBody.trim()
-    const refusal = editRefusal(
-      editingBody,
-      editingMessage.body,
-      MESSAGE_MAX_LENGTH
-    )
+    const refusal = editRefusal(editingBody, editingStart, MESSAGE_MAX_LENGTH)
     if (refusal === 'unchanged') {
       handleCancelEdit()
       return
@@ -759,14 +770,18 @@ export function Chats() {
   )
 
   const handleCopySelected = useCallback(async () => {
-    const bodies = chatMessages
-      .filter((m) => selectedIds.has(m.id) && m.body?.trim())
-      .map((m) => m.body!.trim())
+    const selected = chatMessages.filter(
+      (m) => selectedIds.has(m.id) && shownText(m).trim()
+    )
+    const bodies = selected.map((m) => shownText(m).trim())
     if (bodies.length === 0) {
       toast.error(t`Nothing to copy`)
       return
     }
-    const ok = await shellClipboardWrite(bodies.join('\n\n'))
+    const ok = await shellClipboardWrite(
+      bodies.join('\n\n'),
+      copiedFormats(selected)
+    )
     if (ok) toast.success(t`Copied`)
     else toast.error(t`Failed to copy`)
   }, [chatMessages, selectedIds, t])
@@ -1143,7 +1158,10 @@ export function Chats() {
   }
 
   const copyUnsent = async (message: Unsent) => {
-    const ok = await shellClipboardWrite(message.body.trim())
+    const ok = await shellClipboardWrite(
+      stripFormatting(message.body).trim(),
+      copiedFormats([{ body: message.body, formatted: 1 }])
+    )
     if (ok) toast.success(t`Copied`)
     else toast.error(t`Failed to copy`)
   }
@@ -1264,8 +1282,7 @@ export function Chats() {
   const isEditSaveDisabled =
     editingMessage !== null &&
     (isEditingSaving ||
-      editRefusal(editingBody, editingMessage.body, MESSAGE_MAX_LENGTH) !==
-        null)
+      editRefusal(editingBody, editingStart, MESSAGE_MAX_LENGTH) !== null)
 
   const isSendDisabled = !canSendMessage
 

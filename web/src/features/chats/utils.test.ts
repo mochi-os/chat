@@ -16,6 +16,7 @@ import {
   resolveChatView,
   restoresInto,
   sendRefusal,
+  shownText,
   tooLong,
   xmppAddress,
 } from './utils'
@@ -47,6 +48,20 @@ describe('mentions with ] or a backslash in the name', () => {
 
   it('reads a token from before the escapes as it did', () => {
     expect(mentionText('@[Sub] look here')).toBe('@Sub look here')
+  })
+})
+
+describe('shownText', () => {
+  it('copies a formatted message as it is shown, without markers or escapes', () => {
+    expect(shownText({ body: '**Bold** \\*star\\*', formatted: 1 })).toBe(
+      'Bold *star*'
+    )
+  })
+
+  it('copies a plain message as it was typed', () => {
+    expect(shownText({ body: '**not bold**', formatted: 0 })).toBe('**not bold**')
+    expect(shownText({ body: '**not bold**' })).toBe('**not bold**')
+    expect(shownText({})).toBe('')
   })
 })
 

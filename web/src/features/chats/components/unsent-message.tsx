@@ -9,6 +9,7 @@
 
 import { Trans } from '@lingui/react/macro'
 import { Button, useFormat } from '@mochi/web'
+import { stripFormatting } from '@mochi/web/lib/text-format'
 import {
   AlertCircle,
   Copy,
@@ -40,7 +41,8 @@ export function UnsentMessage({
   onDiscard,
 }: UnsentMessageProps) {
   const { formatNumber } = useFormat()
-  const text = body.trim()
+  // The composer's text, shown as the message would be, without its markers.
+  const text = stripFormatting(body).trim()
   return (
     <div className='flex flex-col items-end gap-1 px-4 pb-2'>
       <div className='border-destructive/30 bg-destructive/10 max-w-[min(32rem,85%)] rounded-lg border px-3 py-2 text-sm'>

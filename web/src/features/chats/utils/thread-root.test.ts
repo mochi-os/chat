@@ -23,6 +23,23 @@ describe('liveThreadRoot', () => {
     expect(liveThreadRoot(opened, [])).toBe(opened)
   })
 
+  it("shows the thread page's root where the timeline does not hold it", () => {
+    const carried = { ...opened, body: 'After', edited: 2 } as ChatMessage
+    expect(liveThreadRoot(opened, [], carried)).toBe(carried)
+  })
+
+  it("prefers the timeline's copy to the thread page's", () => {
+    const timeline = { ...opened, body: 'Timeline' } as ChatMessage
+    const carried = { ...opened, body: 'Page' } as ChatMessage
+    expect(liveThreadRoot(opened, [timeline], carried)).toBe(timeline)
+  })
+
+  it("ignores a thread page's root that is another message", () => {
+    const other = { ...opened, id: 'r2' } as ChatMessage
+    expect(liveThreadRoot(opened, [], other)).toBe(opened)
+    expect(liveThreadRoot(opened, [], null)).toBe(opened)
+  })
+
   it('is no root while no thread is open', () => {
     expect(liveThreadRoot(undefined, [opened])).toBeNull()
   })

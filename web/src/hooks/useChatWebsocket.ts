@@ -137,6 +137,7 @@ const createMessageFromPayload = (
     // bubble until the decrypted frame's refetch.
     encrypted: typeof payload.encrypted === 'number' ? payload.encrypted : 0,
     warning: parseWarning(payload.warning) ?? '',
+    formatted: payload.formatted === 1 ? 1 : 0,
   }
 }
 
@@ -374,10 +375,16 @@ const patchMessageEditFromWebsocket = (
   const body = typeof payload.body === 'string' ? payload.body : undefined
   const edited = typeof payload.edited === 'number' ? payload.edited : undefined
   const warning = parseWarning(payload.warning)
+  // From a server that says; one older keeps the message as it was.
+  const formatted =
+    payload.formatted === 1 || payload.formatted === 0
+      ? payload.formatted
+      : undefined
 
   if (!messageId || body === undefined || edited === undefined) {
     return
   }
+  const next = { body, edited, warning, formatted }
 
   queryClient.setQueryData<InfiniteData<GetMessagesResponse>>(
     chatKeys.messages(chatId),
@@ -390,7 +397,7 @@ const patchMessageEditFromWebsocket = (
         messages: page.messages.map((message) => {
           if (message.id === messageId) {
             found = true
-            return applyMessageEditLWW(message, { body, edited, warning })
+            return applyMessageEditLWW(message, next)
           }
           // A reply in its root's bubble.
           if (message.answers?.some((answer) => answer.id === messageId)) {
@@ -399,7 +406,7 @@ const patchMessageEditFromWebsocket = (
               ...message,
               answers: message.answers.map((answer) =>
                 answer.id === messageId
-                  ? applyMessageEditLWW(answer, { body, edited, warning })
+                  ? applyMessageEditLWW(answer, next)
                   : answer
               ),
             }
@@ -414,7 +421,7 @@ const patchMessageEditFromWebsocket = (
   // A thread open in its panel holds the message apart from the timeline.
   patchThreadMessages(queryClient, chatId, (message) =>
     message.id === messageId
-      ? applyMessageEditLWW(message, { body, edited, warning })
+      ? applyMessageEditLWW(message, next)
       : message
   )
 }
@@ -596,10 +603,11 @@ const addThreadReply = (
   }
 }
 
-// A deleted reply is marked so in every thread the client holds, as the main
-// timeline marks it, rather than reading the thread again: the delete frame
-// already carries all there is to know, and the root's thread summary it
-// brings is set on the timeline by markMessageDeletedFromWebsocket.
+// A deleted message is marked so in every thread the client holds, a reply
+// or the thread's root, as the main timeline marks it, rather than reading
+// the thread again: the delete frame already carries all there is to know,
+// and the root's thread summary it brings is set on the timeline by
+// markMessageDeletedFromWebsocket.
 const markThreadReplyDeleted = (
   chatId: string,
   payload: NormalizedChatWebsocketMessagePayload,
@@ -608,28 +616,17 @@ const markThreadReplyDeleted = (
   const messageId =
     typeof payload.message === 'string' ? payload.message : undefined
   if (!messageId) return
-  queryClient.setQueriesData<InfiniteData<GetMessagesResponse>>(
-    { queryKey: chatKeys.threads(chatId) },
-    (current) => {
-      if (!current?.pages) return current
-      let found = false
-      const pages = current.pages.map((page) => ({
-        ...page,
-        messages: page.messages.map((message): ChatMessage => {
-          if (message.id !== messageId) return message
-          found = true
-          return {
-            ...message,
-            deleted: true,
-            body: '',
-            attachments: [],
-            reactions: {},
-            reaction: null,
-          }
-        }),
-      }))
-      return found ? { ...current, pages } : current
-    }
+  patchThreadMessages(queryClient, chatId, (message) =>
+    message.id === messageId
+      ? {
+          ...message,
+          deleted: true,
+          body: '',
+          attachments: [],
+          reactions: {},
+          reaction: null,
+        }
+      : message
   )
 }
 
@@ -665,9 +662,13 @@ export const handleWebsocketEvent = (
         patchMessageQuoteFromWebsocket(chatId, payload, queryClient)
         return 'event'
       case 'decrypted':
-        // A message whose keys came: its text and files are read again.
+        // A message whose keys came: its text and files are read again, in
+        // the timeline and in any thread holding it or under it.
         void queryClient.invalidateQueries({
           queryKey: chatKeys.messages(chatId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: chatKeys.threads(chatId),
         })
         return 'event'
       case 'typing':
@@ -737,6 +738,10 @@ export const handleWebsocketEvent = (
 // receipts and gaps the newest page carries.
 const CHANGES = new Set(['delete', 'edit', 'quote', 'reaction', 'receipt', 'gap'])
 
+// Those that change what a thread's page holds, its root or replies: a
+// thread carries no receipts or gaps.
+const THREAD_CHANGES = new Set(['delete', 'edit', 'quote', 'reaction'])
+
 export const appendMessageToCache = (
   chatId: string,
   payload: NormalizedChatWebsocketMessagePayload,
@@ -748,17 +753,27 @@ export const appendMessageToCache = (
     return
   }
 
-  // A read of the page under way answers from before this frame, and would
-  // undo it on landing: one that changes the messages starts the read again.
-  const reading =
-    queryClient.isFetching({ queryKey: chatKeys.messages(chatId) }) > 0
+  // A read of a page under way answers from before this frame, and would
+  // undo it on landing: one that changes the messages starts the read again,
+  // the timeline's, or a thread's, whose first page holds its root, for a
+  // frame that changes a thread: a new message only where it is a reply.
   const event = typeof payload.event === 'string' ? payload.event : ''
-  if (reading && (!event || CHANGES.has(event))) {
-    queueMicrotask(() => {
-      void queryClient.invalidateQueries({
-        queryKey: chatKeys.messages(chatId),
+  const reread = [
+    {
+      queryKey: chatKeys.messages(chatId),
+      changes: !event || CHANGES.has(event),
+    },
+    {
+      queryKey: chatKeys.threads(chatId),
+      changes: event ? THREAD_CHANGES.has(event) : Boolean(payload.thread),
+    },
+  ]
+  for (const { queryKey, changes } of reread) {
+    if (changes && queryClient.isFetching({ queryKey }) > 0) {
+      queueMicrotask(() => {
+        void queryClient.invalidateQueries({ queryKey })
       })
-    })
+    }
   }
 
   const eventKind = handleWebsocketEvent(

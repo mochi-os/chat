@@ -7,6 +7,7 @@ import type { Editor } from '@tiptap/core'
 import { Slice } from '@tiptap/pm/model'
 import { EditorContent } from '@tiptap/react'
 import { describe, expect, it, vi } from 'vitest'
+import { MARKDOWN_TYPE } from './markdown'
 import {
   useMessageEditor,
   type MessageEditorOptions,
@@ -137,6 +138,26 @@ describe('useMessageEditor', () => {
       })
       return handled
     }
+
+    it('pastes a copied message as it was, its literal markers literal', () => {
+      const { editor, onValueChange } = setup('')
+      const markdown = '**Done** \\*star\\*'
+      const event = {
+        clipboardData: {
+          types: ['text/plain', MARKDOWN_TYPE],
+          getData: (type: string) =>
+            type === MARKDOWN_TYPE
+              ? markdown
+              : type === 'text/plain'
+                ? 'Done *star*'
+                : '',
+        },
+      } as unknown as ClipboardEvent
+      act(() => {
+        editor.view.props.handlePaste?.(editor.view, event, Slice.empty)
+      })
+      expect(onValueChange).toHaveBeenLastCalledWith(markdown)
+    })
 
     it('joins text pasted mid-line to that line', () => {
       const { editor, onValueChange } = setup('foobar')

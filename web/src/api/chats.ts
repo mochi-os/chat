@@ -117,6 +117,8 @@ export const chatsApi = {
     if (payload.attachments && payload.attachments.length > 0) {
       const formData = new FormData()
       formData.append('body', payload.body)
+      // Written in the composer, whose text is in the formatting.
+      formData.append('formatted', 'true')
       if (payload.reply) {
         formData.append('reply', payload.reply)
       }
@@ -148,7 +150,7 @@ export const chatsApi = {
     return client
       .post<SendMessageResponse | { data: SendMessageResponse }>(
         endpoints.chat.send(chatId),
-        payload
+        { ...payload, formatted: true }
       )
       .then((res) => sayUnsent(unwrapData<SendMessageResponse>(res)))
   },
@@ -165,6 +167,9 @@ export const chatsApi = {
           chat: chatId,
           message: messageId,
           body,
+          // Edited in the composer, which writes the formatting; a message
+          // written plain is loaded into it escaped (editable).
+          formatted: true,
         }
       )
       .then((res) => unwrapData<EditMessageResponse>(res)),

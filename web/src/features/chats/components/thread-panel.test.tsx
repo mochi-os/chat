@@ -555,7 +555,7 @@ describe('ThreadView on its own page', () => {
       </QueryClientProvider>
     )
 
-  it('shows the replies with a note in place of a root it could not find', () => {
+  it('shows the replies with a note in place of a root it could not find, and no reply box', () => {
     calls.replies = [
       {
         id: 'a1',
@@ -570,7 +570,8 @@ describe('ThreadView on its own page', () => {
     page(null)
     expect(screen.getByText('Message not available')).toBeInTheDocument()
     expect(screen.getByText('A reply')).toBeInTheDocument()
-    expect(screen.getByLabelText('Reply in thread')).toBeInTheDocument()
+    // The server takes no reply under a message the conversation lacks.
+    expect(screen.queryByLabelText('Reply in thread')).toBeNull()
   })
 
   it('shows the root once found', () => {
@@ -578,6 +579,7 @@ describe('ThreadView on its own page', () => {
     page(root)
     expect(screen.getByText('Root')).toBeInTheDocument()
     expect(screen.queryByText('Message not available')).toBeNull()
+    expect(screen.getByLabelText('Reply in thread')).toBeInTheDocument()
   })
 })
 

@@ -67,6 +67,7 @@ import {
   MESSAGE_MAX_LENGTH,
   messageLength,
 } from '../constants/limits'
+import { editable } from '../editor/markdown'
 import { useMessageEditor } from '../editor/use-message-editor'
 import {
   attachmentCaptions,
@@ -307,8 +308,10 @@ export function ThreadView({
     }
   }, [rootId, newest, loaded, currentUserIdentity])
 
-  // No reply goes under a deleted message, though its thread stays to read.
-  const writable = canWrite && !root?.deleted
+  // No reply goes under a deleted message, though its thread stays to read,
+  // nor under one the conversation does not hold (null): the server refuses
+  // both.
+  const writable = canWrite && root !== null && !root?.deleted
 
   // The user's own messages in the thread are edited and deleted as on the
   // timeline, through the same mutations, which keep the thread's cache as
@@ -333,7 +336,7 @@ export function ThreadView({
   actions.current = {
     onStartEdit: (message) => {
       setEditing(message)
-      setEdited(message.body ?? '')
+      setEdited(editable(message))
     },
     onDelete: (message) => setDeleting(message),
     onForward,
@@ -374,8 +377,12 @@ export function ThreadView({
   )
   // Judged as the timeline's editor judges: the text the message already has
   // is no edit, and saving it closes the editor.
+  const editingStart = useMemo(
+    () => (editing ? editable(editing) : ''),
+    [editing]
+  )
   const editRefused = editing
-    ? editRefusal(edited, editing.body, MESSAGE_MAX_LENGTH)
+    ? editRefusal(edited, editingStart, MESSAGE_MAX_LENGTH)
     : 'empty'
   const save = () => {
     if (!editing || edit.isPending) return

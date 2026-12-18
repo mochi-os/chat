@@ -30,12 +30,19 @@ import { chatActive, type Chat } from '@/api/types/chats'
 import { useSidebarContext } from '@/context/sidebar-context'
 import { getDraft, setDraft } from '@/hooks/useChatStorage'
 import { useChatsQuery } from '@/hooks/useChats'
+import { joinedMarkdown } from './editor/markdown'
 import { chatIsDirect, chatMatchesSearch } from './utils/chat-filter'
 
-/** A chat's draft with what was shared after it, a blank line between. */
+/**
+ * A chat's draft with what was shared after it, a blank line between. The
+ * draft is the composer's formatting, and what was shared is plain text: it
+ * goes in as typed, so a `*` or `- ` in a page's title stays one.
+ */
 export function sharedDraft(draft: string | null, message: string): string {
-  const kept = (draft ?? '').trimEnd()
-  return kept ? `${kept}\n\n${message}` : message
+  return joinedMarkdown([
+    { body: draft ?? '', formatted: true },
+    { body: message, formatted: false },
+  ])
 }
 
 function ChatAvatar({ chat }: { chat: Chat }) {

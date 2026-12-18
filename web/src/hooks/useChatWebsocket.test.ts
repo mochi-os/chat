@@ -149,6 +149,10 @@ describe('handleWebsocketEvent', () => {
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: chatKeys.messages('c1'),
     })
+    // A thread's root or replies may be the message, sealed until now.
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: chatKeys.threads('c1'),
+    })
   })
 
   it('shows a new message whose keys have not come as encrypted, not as an empty bubble', () => {
@@ -483,6 +487,82 @@ describe('signals and threads (phase 22)', () => {
     expect(invalidate).not.toHaveBeenCalled()
   })
 
+  it('takes whether an edit is formatted from its frame, and keeps it where the frame does not say', () => {
+    const client = seeded()
+    const held = () => pages(client, chatKeys.messages('c1'))[0].messages[0]
+    const edit = (edited: number, formatted?: number) =>
+      handleWebsocketEvent(
+        'c1',
+        {
+          event: 'edit',
+          message: 'm1',
+          body: `**v${edited}**`,
+          edited,
+          ...(formatted === undefined ? {} : { formatted }),
+        },
+        client,
+        'me'
+      )
+    edit(2, 1)
+    expect(held().formatted).toBe(1)
+    edit(3)
+    expect(held().formatted).toBe(1)
+    edit(4, 0)
+    expect(held().formatted).toBe(0)
+    expect(held().body).toBe('**v4**')
+  })
+
+  it("keeps a new message's formatting from its frame, and plain where it says none", () => {
+    const client = seeded()
+    for (const [id, formatted] of [['f1', 1], ['f2', undefined]] as const) {
+      appendMessageToCache(
+        'c1',
+        { id, member: 'them', name: 'Them', body: '*x*', created: 2, attachments: [], formatted },
+        client,
+        'Unknown',
+        'me'
+      )
+    }
+    const held = pages(client, chatKeys.messages('c1'))[0].messages
+    expect(held.find((m) => m.id === 'f1')?.formatted).toBe(1)
+    expect(held.find((m) => m.id === 'f2')?.formatted).toBe(0)
+  })
+
+  // The thread on its own page holds its root on its first page, which the
+  // timeline it came from may not hold.
+  it('changes the root a thread holds as it changes its replies', () => {
+    const client = new QueryClient()
+    client.setQueryData(chatKeys.thread('c1', 'm1'), {
+      pages: [
+        {
+          messages: [{ ...message('r1'), thread: 'm1' }],
+          root: { ...message('m1'), formatted: 0 },
+        },
+      ],
+      pageParams: [undefined],
+    })
+    const root = () => pages(client, chatKeys.thread('c1', 'm1'))[0].root
+    handleWebsocketEvent(
+      'c1',
+      { event: 'edit', message: 'm1', body: '**edited**', edited: 9, formatted: 1 },
+      client,
+      'me'
+    )
+    expect(root()?.body).toBe('**edited**')
+    expect(root()?.formatted).toBe(1)
+    handleWebsocketEvent(
+      'c1',
+      { event: 'delete', message: 'm1' },
+      client,
+      'me'
+    )
+    expect(root()?.deleted).toBe(true)
+    expect(root()?.body).toBe('')
+    expect(
+      pages(client, chatKeys.thread('c1', 'm1'))[0].messages[0].deleted
+    ).toBeFalsy()
+  })
+
   // A root seeded with its thread's replies, as the server sends them.
   const threaded = () => {
     const client = new QueryClient()
@@ -711,6 +791,49 @@ describe('signals and threads (phase 22)', () => {
     await Promise.resolve()
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: chatKeys.messages('c1'),
+    })
+  })
+
+  it("starts a thread's read under way again when a frame changes its messages", async () => {
+    // A thread's first page carries its root: an edit landing during the
+    // read would be undone by the answer from before it.
+    const client = seeded()
+    vi.spyOn(client, 'isFetching').mockImplementation((filters) =>
+      filters?.queryKey?.[2] === 'thread' ? 1 : 0
+    )
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    appendMessageToCache(
+      'c1',
+      { event: 'edit', message: 'm1', body: 'changed', edited: 9 },
+      client,
+      'Unknown',
+      'me'
+    )
+    await Promise.resolve()
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: chatKeys.threads('c1'),
+    })
+    expect(invalidate).not.toHaveBeenCalledWith({
+      queryKey: chatKeys.messages('c1'),
+    })
+  })
+
+  it("leaves a thread's read under way alone for a frame no thread holds", async () => {
+    const client = seeded()
+    vi.spyOn(client, 'isFetching').mockImplementation((filters) =>
+      filters?.queryKey?.[2] === 'thread' ? 1 : 0
+    )
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    appendMessageToCache(
+      'c1',
+      { event: 'receipt', member: 'bob', delivered: 9, displayed: 9 },
+      client,
+      'Unknown',
+      'me'
+    )
+    await Promise.resolve()
+    expect(invalidate).not.toHaveBeenCalledWith({
+      queryKey: chatKeys.threads('c1'),
     })
   })
 

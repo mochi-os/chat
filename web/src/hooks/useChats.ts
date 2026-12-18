@@ -65,9 +65,9 @@ export const chatKeys = {
 }
 
 // A thread's replies are held apart from the timeline, each open thread in a
-// query of its own (chatKeys.thread): a change to a message reaches whichever
-// of the chat's threads holds it, as well as the timeline. change answers the
-// message as it is, or as it now is.
+// query of its own (chatKeys.thread), with its root on its first page: a
+// change to a message reaches whichever of the chat's threads holds it, as
+// well as the timeline. change answers the message as it is, or as it now is.
 export const patchThreadMessages = (
   queryClient: QueryClient,
   chatId: string,
@@ -78,13 +78,15 @@ export const patchThreadMessages = (
     (current) => {
       if (!current?.pages) return current
       let found = false
+      const changed = (message: ChatMessage) => {
+        const next = change(message)
+        if (next !== message) found = true
+        return next
+      }
       const pages = current.pages.map((page) => ({
         ...page,
-        messages: page.messages.map((message) => {
-          const next = change(message)
-          if (next !== message) found = true
-          return next
-        }),
+        messages: page.messages.map(changed),
+        ...(page.root ? { root: changed(page.root) } : {}),
       }))
       return found ? { ...current, pages } : current
     }
@@ -200,7 +202,6 @@ export const useInfiniteMessagesQuery = (
   chatId?: string,
   options?: {
     enabled?: boolean
-    pageSize?: number
   }
 ) =>
   useInfiniteQueryWithError<
@@ -209,9 +210,6 @@ export const useInfiniteMessagesQuery = (
     InfiniteData<GetMessagesResponse>,
     ReturnType<typeof chatKeys.messages>,
     MessagesPageParam
-    // The page size only controls how many rows each request brings back.
-    // The websocket updates one timeline cache for the chat.
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
   >({
     queryKey: chatKeys.messages(chatId ?? 'unknown'),
     enabled: Boolean(chatId) && (options?.enabled ?? true),
@@ -222,7 +220,7 @@ export const useInfiniteMessagesQuery = (
       }
       return chatsApi.messages(chatId, {
         cursor: pageParam,
-        limit: options?.pageSize ?? DEFAULT_PAGE_SIZE,
+        limit: DEFAULT_PAGE_SIZE,
       })
     },
     getNextPageParam: (lastPage, _allPages, _lastPageParam, allPageParams) =>
@@ -397,6 +395,7 @@ export const useEditMessageMutation = (
                   ? applyMessageEditLWW(message, {
                       body: variables.body,
                       edited: data.edited,
+                      formatted: 1,
                     })
                   : message
               ),
@@ -409,6 +408,7 @@ export const useEditMessageMutation = (
           ? applyMessageEditLWW(message, {
               body: variables.body,
               edited: data.edited,
+              formatted: 1,
             })
           : message
       )

@@ -49,7 +49,11 @@ export function MessageQuote({ quoted, isSent, onClick }: MessageQuoteProps) {
           <Trans>This message was deleted</Trans>
         </div>
       ) : body.trim() ? (
-        <ReplyQuoteContent body={body} className={secondaryTextClass} />
+        <ReplyQuoteContent
+          body={body}
+          formatted={Boolean(quoted?.formatted)}
+          className={secondaryTextClass}
+        />
       ) : hasAttachmentOnly ? (
         <div className={cn('text-sm', secondaryTextClass)}>
           <Trans>Attachment</Trans>

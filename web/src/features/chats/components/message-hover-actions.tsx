@@ -26,6 +26,8 @@ import {
   Pencil,
 } from 'lucide-react'
 import type { ChatMessage } from '@/api/chats'
+import { copiedFormats } from '../editor/markdown'
+import { shownText } from '../utils'
 
 interface MessageHoverActionsProps {
   message: ChatMessage
@@ -55,12 +57,13 @@ export function MessageHoverActions({
 }: MessageHoverActionsProps) {
   const { t } = useLingui()
   const replyingRef = useRef(false)
-  const copyValue = message.body?.trim() ?? ''
+  // The text as it is shown: a formatted message without its markers.
+  const copyValue = shownText(message).trim()
   const canCopy = copyValue.length > 0
 
   const handleCopy = async () => {
     if (!canCopy) return
-    const ok = await shellClipboardWrite(copyValue)
+    const ok = await shellClipboardWrite(copyValue, copiedFormats([message]))
     if (ok) {
       toast.success(t`Message copied`)
     } else {

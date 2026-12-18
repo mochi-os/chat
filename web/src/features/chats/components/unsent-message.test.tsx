@@ -28,6 +28,11 @@ describe('UnsentMessage', () => {
     return actions
   }
 
+  it('shows the text as it would be sent, without its markers', () => {
+    mount('**Bold** and \\*literal\\*')
+    expect(screen.getByText('Bold and *literal*')).toBeTruthy()
+  })
+
   it('offers Send unencrypted only for a message refused for want of encryption', () => {
     mount('Plain')
     expect(screen.queryByRole('button', { name: 'Send unencrypted' })).toBeNull()

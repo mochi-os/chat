@@ -76,3 +76,29 @@ describe('chatsApi.sendMessage', () => {
     expect((post.mock.calls[2][1] as FormData).get('unencrypted')).toBeNull()
   })
 })
+
+// The composer writes the formatting, so every message and edit it sends
+// says so: the server keeps text that does not as plain.
+describe('chatsApi formatting', () => {
+  beforeEach(() => {
+    post.mockReset()
+    post.mockResolvedValue({ data: { id: 'm1', edited: 2, unsent: [] } })
+  })
+
+  it('says a message is formatted, with files or without', async () => {
+    const file = new File(['x'], 'x.png', { type: 'image/png' })
+    await chatsApi.sendMessage('c1', { body: '**Hi**', attachments: [file] })
+    expect((post.mock.calls[0][1] as FormData).get('formatted')).toBe('true')
+    await chatsApi.sendMessage('c1', { body: '**Hi**' })
+    expect(post.mock.calls[1][1]).toMatchObject({ formatted: true })
+  })
+
+  it('says an edit is formatted', async () => {
+    await chatsApi.editMessage('c1', 'm1', '**Hi**')
+    expect(post.mock.calls[0][1]).toMatchObject({
+      message: 'm1',
+      body: '**Hi**',
+      formatted: true,
+    })
+  })
+})

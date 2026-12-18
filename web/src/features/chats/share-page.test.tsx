@@ -12,6 +12,8 @@ import { I18nProvider } from '@lingui/react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDraft, setDraft } from '@/hooks/useChatStorage'
+import { stripFormatting } from '@mochi/web/lib/text-format'
+import { markdownToDoc } from './editor/markdown'
 import { SharePage, sharedDraft } from './share-page'
 import { resolveComposerDraftRestore } from './utils/composer-draft'
 
@@ -270,5 +272,15 @@ describe('sharedDraft', () => {
     expect(sharedDraft(null, message)).toBe(message)
     expect(sharedDraft(' \n', message)).toBe(message)
     expect(sharedDraft('Hello\n', message)).toBe(`Hello\n\n${message}`)
+  })
+
+  it('puts in what was shared as typed, not as formatting', () => {
+    expect(sharedDraft(null, '*Sale* on\n- now')).toBe('\\*Sale\\* on\n\\- now')
+  })
+
+  it('keeps a marker left open in the draft from pairing with what was shared', () => {
+    const draft = sharedDraft('Look *at', 'this* page')
+    expect(JSON.stringify(markdownToDoc(draft))).not.toContain('"marks"')
+    expect(stripFormatting(draft)).toBe('Look *at\n\nthis* page')
   })
 })

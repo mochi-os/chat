@@ -21,12 +21,14 @@ def direct_chats(account):
 	return [r["id"] for r in mochi.db.rows("select id from chats where account=?", account) or []]
 
 def direct_message(row, me, read):
-	"""A message as the functions answer it: whether it is the user's own
-	and whether the user has read it; and files, the address each of its
-	files went with on the account's network, where it went there with any."""
+	"""A message as the functions answer it: its text as plain text where it
+	was written formatted, as the network's own clients show no formatting;
+	whether it is the user's own and whether the user has read it; and files,
+	the address each of its files went with on the account's network, where
+	it went there with any."""
 	mine = row["member"] == me
 	files = [{"url": link["url"]} for link in mochi.db.rows("select url from links where message=? order by rowid", row["id"]) or []]
-	return {"id": row["id"], "chat": row["chat"], "member": row["member"], "name": row["name"], "body": row["body"],
+	return {"id": row["id"], "chat": row["chat"], "member": row["member"], "name": row["name"], "body": message_outward(row["body"], row.get("formatted")),
 		"created": row["created"], "edited": row.get("edited", 0) or 0, "remote": row.get("remote", "") or "",
 		"mine": mine, "read": mine or row["created"] <= read, "files": files}
 
@@ -146,7 +148,9 @@ def function_direct_edit(context, account, message, body):
 	row = direct_owned(account, message) if identity and direct_account(account) else None
 	if not row:
 		return {"error": mochi.app.label("errors.message_not_found")}
-	result, failure = message_edit(row["chat"], message, identity["id"], body)
+	# The client edits the plain text it was shown (direct_message), and its
+	# new version is plain text.
+	result, failure = message_edit(row["chat"], message, identity["id"], body, False)
 	if failure:
 		return {"error": mochi.app.label(failure[1])}
 	return direct_message(mochi.db.row("select * from messages where id=?", message), identity["id"], 0)

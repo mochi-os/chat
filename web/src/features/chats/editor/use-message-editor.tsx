@@ -12,7 +12,7 @@ import { Slice } from '@tiptap/pm/model'
 import { useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import type { SuggestionProps } from '@tiptap/suggestion'
-import { docToMarkdown, markdownToDoc } from './markdown'
+import { docToMarkdown, MARKDOWN_TYPE, markdownToDoc } from './markdown'
 import { MentionMenu } from './mention-menu'
 
 /*
@@ -233,14 +233,20 @@ export function useMessageEditor(options: MessageEditorOptions): {
           'aria-multiline': 'true',
           role: 'textbox',
         },
-        // Plain text that carries markers (a copied message body) pastes as
+        // A copied message carries its Markdown, which pastes as it was;
+        // plain text from elsewhere that carries markers pastes as
         // formatting. A paste with HTML is left to Tiptap, which keeps the
         // formats this editor has and drops the rest.
         handlePaste: (view, event) => {
           const data = event.clipboardData
-          if (!data || data.types.includes('text/html')) return false
-          const text = data.getData('text/plain')
-          if (!/[*_~`[>]|^\s*(?:[-+]|\d+[.)])\s/m.test(text)) return false
+          if (!data) return false
+          const carried = data.types.includes(MARKDOWN_TYPE)
+            ? data.getData(MARKDOWN_TYPE)
+            : ''
+          if (!carried && data.types.includes('text/html')) return false
+          const text = carried || data.getData('text/plain')
+          if (!carried && !/[*_~`[>]|^\s*(?:[-+]|\d+[.)])\s/m.test(text))
+            return false
           const editor = editorRef.current
           // Code keeps what was pasted as it was, markers and lines and all.
           if (

@@ -13,16 +13,25 @@ import { highlightSearchText } from '../utils/highlight-search-text'
 
 interface MessageTextProps {
   body: string
+  // Written in the composer's formatting; text written plain is shown as
+  // typed, its markers included.
+  formatted: boolean
   isSent: boolean
   /** A search to highlight in the text, and whether it is the current hit. */
   highlight?: { query: string; active: boolean } | null
 }
 
 /**
- * A message body with its formatting, its @[Name] mentions as pills, and
- * any search hit highlighted. Mentions stay text inside code.
+ * A message body with its formatting where it has some, its @[Name]
+ * mentions as pills, and any search hit highlighted. Mentions stay text
+ * inside code.
  */
-export function MessageText({ body, isSent, highlight }: MessageTextProps) {
+export function MessageText({
+  body,
+  formatted,
+  isSent,
+  highlight,
+}: MessageTextProps) {
   const renderText = (text: string, { code }: FormattedTextRenderOptions) => {
     const mark = (part: string): ReactNode =>
       highlight
@@ -48,5 +57,6 @@ export function MessageText({ body, isSent, highlight }: MessageTextProps) {
     )
   }
 
+  if (!formatted) return <>{renderText(body, { code: false })}</>
   return <FormattedText text={body} inverted={isSent} renderText={renderText} />
 }

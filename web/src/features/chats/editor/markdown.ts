@@ -22,8 +22,11 @@ import { mentionParts } from '../utils'
  * markdownToDoc reads with the same parser the message list renders with, so
  * whatever the list shows bold opens bold in the editor. docToMarkdown writes
  * the fewest markers it can, then checks its own output with that parser; if
- * the parser would read the line differently (a typed `*`, say), the line is
- * written again with its literal characters escaped.
+ * the parser would read a line differently (a typed `*`, say), the line is
+ * written again with its literal characters escaped. The parser reads every
+ * line from one quote, list or code block to the next as one paragraph, so a
+ * marker on one line can pair with one on another: those lines are checked
+ * together too.
  */
 
 type MarkName = 'bold' | 'italic' | 'strike' | 'code' | 'link'
@@ -47,7 +50,8 @@ interface Segment {
 // is innermost: Tiptap's code mark excludes every other mark anyway.
 const ORDER: MarkName[] = ['link', 'bold', 'italic', 'strike', 'code']
 
-const WORD = /[\p{L}\p{N}]/u
+// A word character as lib/web's text-format.ts reads one.
+const WORD = /[\p{L}\p{Nd}]/u
 
 // ---------------------------------------------------------------------------
 // Markdown to document
@@ -56,6 +60,72 @@ const WORD = /[\p{L}\p{N}]/u
 export function markdownToDoc(markdown: string): JSONContent {
   const content = blocksToNodes(parseFormattedText(markdown))
   return { type: 'doc', content: content.length ? content : [paragraph([])] }
+}
+
+/**
+ * A body written as plain text, before the composer or by a client without
+ * it, in the composer's Markdown: its characters as they were typed, each
+ * one the formatting would read as a marker escaped, so editing it changes
+ * nothing it said.
+ */
+export function plainToMarkdown(text: string): string {
+  return docToMarkdown({
+    type: 'doc',
+    content: splitLines(textNodes(text, {})),
+  })
+}
+
+/**
+ * The clipboard type a copied message carries its Markdown under, beside the
+ * text as shown: a paste into the composer reads it back as it was.
+ */
+export const MARKDOWN_TYPE = 'application/x-mochi-markdown'
+
+/**
+ * Bodies, each in the composer's Markdown or plain, a blank line between,
+ * written as one document: the parser reads them as one paragraph, so
+ * written apart a marker left open in one would pair with one in the next.
+ */
+export function joinedMarkdown(
+  parts: { body: string; formatted: boolean }[]
+): string {
+  const content: JSONContent[] = []
+  for (const { body, formatted } of parts) {
+    if (!body.trim()) continue
+    if (content.length) content.push(paragraph([]))
+    content.push(
+      ...(formatted
+        ? (markdownToDoc(body).content ?? [])
+        : splitLines(textNodes(body, {})))
+    )
+  }
+  return docToMarkdown({ type: 'doc', content })
+}
+
+/**
+ * What a copy of messages carries beside the text as shown: their Markdown,
+ * which a paste into the composer reads back with the formatting, and
+ * without reading a literal `*` as a marker.
+ */
+export function copiedFormats(
+  messages: { body?: string; formatted?: number }[]
+): Record<string, string> {
+  const markdown = joinedMarkdown(
+    messages.map((message) => ({
+      body: message.body ?? '',
+      formatted: Boolean(message.formatted),
+    }))
+  )
+  return { [MARKDOWN_TYPE]: markdown }
+}
+
+/** The text an edit of a message starts from, in the composer's Markdown. */
+export function editable(message: {
+  body?: string
+  formatted?: number
+}): string {
+  const body = message.body ?? ''
+  return message.formatted ? body : plainToMarkdown(body)
 }
 
 function paragraph(content: JSONContent[]): JSONContent {
@@ -202,64 +272,146 @@ export function docToMarkdown(doc: JSONContent): string {
 
 function blockLines(nodes: JSONContent[]): string[] {
   const lines: string[] = []
-  for (const node of nodes) {
-    switch (node.type) {
-      case 'paragraph':
-        lines.push(escapeBlockStart(inlineMarkdown(node.content ?? [])))
-        break
-      case 'codeBlock': {
-        const text = (node.content ?? [])
-          .map((child) => child.text ?? '')
-          .join('')
-        lines.push('```', ...text.split('\n'), '```')
-        break
-      }
-      case 'blockquote':
-        for (const line of blockLines(node.content ?? [])) {
-          lines.push(line ? `> ${line}` : '>')
-        }
-        break
-      case 'bulletList':
-      case 'orderedList':
-        lines.push(...listLines(node))
-        break
-      default:
-        // Anything else a paste might carry: keep its text.
-        if (node.content) lines.push(...blockLines(node.content))
-        else if (node.text) lines.push(escapeBlockStart(node.text))
-    }
+  // The paragraphs since the last line a quote, list or code block wrote,
+  // blank ones among them: the parser reads them as one.
+  let run: Segment[][] = []
+  // The content of the quotes side by side so far: they are written as one
+  // quote, which the parser reads as one.
+  let quoted: JSONContent[] = []
+  const write = (block: string[]) => {
+    if (!block.length) return
+    lines.push(...paragraphLines(run), ...block)
+    run = []
   }
+  const endQuote = () => {
+    if (!quoted.length) return
+    write(blockLines(quoted).map((line) => (line ? `> ${line}` : '>')))
+    quoted = []
+  }
+  for (const node of nodes) {
+    if (node.type === 'blockquote') {
+      quoted.push(...(node.content ?? []))
+      continue
+    }
+    if (node.type === 'paragraph') {
+      endQuote()
+      run.push(toSegments(node.content ?? []))
+      continue
+    }
+    // A block that writes nothing, such as a list of empty items, leaves
+    // what is either side of it meeting.
+    const block = otherLines(node)
+    if (!block.length) continue
+    endQuote()
+    write(block)
+  }
+  endQuote()
+  lines.push(...paragraphLines(run))
   return lines
+}
+
+/** The lines of a block other than a paragraph or quote. */
+function otherLines(node: JSONContent): string[] {
+  switch (node.type) {
+    case 'codeBlock': {
+      const text = (node.content ?? []).map((child) => child.text ?? '').join('')
+      return ['```', ...text.split('\n'), '```']
+    }
+    case 'bulletList':
+    case 'orderedList':
+      return listLines(node)
+    default:
+      // Anything else a paste might carry: keep its text.
+      if (node.content) return blockLines(node.content)
+      return node.text ? [escapeBlockStart(node.text)] : []
+  }
+}
+
+/**
+ * The lines of a run of paragraphs. Each is written with the fewest markers
+ * that read back right on its own line. Where the lines then read wrongly
+ * together (an unmatched `*` on one closing on another), each is written
+ * escaped instead, where that reads right on its line: escaped, a line has
+ * no marker another can pair with. One check of the run, so a long message
+ * costs no more to write on every key than its length.
+ */
+function paragraphLines(run: Segment[][]): string[] {
+  const fewest = run.map((segments) =>
+    escapeBlockStart(segmentMarkdown(segments))
+  )
+  if (runReads(fewest, run)) return fewest
+  return run.map((segments, index) => {
+    const escaped = escapeBlockStart(render(segments, 0, true))
+    return sameReading(escaped, segments) ? escaped : fewest[index]
+  })
+}
+
+/** Whether lines read back, as one paragraph, as the run they were written for. */
+function runReads(lines: string[], run: Segment[][]): boolean {
+  const joined: Segment[] = []
+  run.forEach((segments, index) => {
+    if (index) joined.push({ text: '\n', marks: {} })
+    joined.push(...segments)
+  })
+  return sameReading(lines.join('\n'), joined)
 }
 
 /**
  * The stored format has no nested lists, so a nested list (from a paste)
- * comes out as further items of the same level, and a list item's extra
- * paragraphs join its first line.
+ * comes out as further items of the same level, and whatever else an item
+ * holds joins its first line as text, written and checked as that one line.
  */
 function listLines(list: JSONContent): string[] {
   const ordered = list.type === 'orderedList'
   let number = Number(list.attrs?.start ?? 1) || 1
   const lines: string[] = []
   for (const item of list.content ?? []) {
-    const text: string[] = []
+    const joined: Segment[] = []
     const nested: string[] = []
     for (const child of item.content ?? []) {
       if (child.type === 'bulletList' || child.type === 'orderedList') {
         nested.push(...listLines(child))
-      } else if (child.type === 'paragraph') {
-        const line = inlineMarkdown(child.content ?? [])
-        if (line) text.push(line)
-      } else {
-        text.push(...blockLines([child]).filter(Boolean))
+        continue
       }
+      const segments = flatSegments(child)
+      if (!segments.length) continue
+      if (joined.length) joined.push({ text: ' ', marks: {} })
+      joined.push(...segments)
     }
+    const text = segmentMarkdown(joined)
     const marker = ordered ? `${number++}. ` : '- '
     // An item needs text after its marker to read back as an item.
-    if (text.length) lines.push(marker + text.join(' '))
+    if (text) lines.push(marker + text)
     lines.push(...nested)
   }
   return lines
+}
+
+/**
+ * A block's text as segments on one line, its lines joined by spaces: a
+ * code block's as code, anything else's with the marks its text carries.
+ */
+function flatSegments(node: JSONContent): Segment[] {
+  if (node.type === 'paragraph') return toSegments(node.content ?? [])
+  if (node.type === 'codeBlock') {
+    const text = (node.content ?? [])
+      .map((child) => child.text ?? '')
+      .join('')
+      .replace(/\s*\n\s*/g, ' ')
+      .trim()
+    return text ? [{ text, marks: { code: true } }] : []
+  }
+  const out: Segment[] = []
+  for (const child of node.content ?? []) {
+    const segments = flatSegments(child)
+    if (!segments.length) continue
+    if (out.length) out.push({ text: ' ', marks: {} })
+    out.push(...segments)
+  }
+  if (!out.length && node.text) {
+    out.push({ text: node.text, marks: nodeMarks(node) })
+  }
+  return out
 }
 
 function nodeMarks(node: JSONContent): Marks {
@@ -298,8 +450,7 @@ function toSegments(nodes: JSONContent[]): Segment[] {
   return segments
 }
 
-function inlineMarkdown(nodes: JSONContent[]): string {
-  const segments = toSegments(nodes)
+function segmentMarkdown(segments: Segment[]): string {
   const plain = render(segments, 0, false)
   if (sameReading(plain, segments)) return plain
   return render(segments, 0, true)
@@ -345,8 +496,12 @@ function render(
     while (end < segments.length && key(segments[end]) === groupKey) end++
     const group = segments.slice(index, end)
 
-    const groupBefore = segments[index - 1]?.text.slice(-1) ?? before
-    const groupAfter = segments[end]?.text[0] ?? after
+    // Whole characters, as the parser reads them: a letter outside the
+    // Basic Multilingual Plane is two UTF-16 units.
+    const groupBefore =
+      Array.from(segments[index - 1]?.text ?? '').pop() ?? before
+    const point = segments[end]?.text.codePointAt(0)
+    const groupAfter = point === undefined ? after : String.fromCodePoint(point)
     if (!groupKey) {
       out += render(group, level + 1, escape, groupBefore, groupAfter)
     } else if (mark === 'code') {
@@ -373,7 +528,7 @@ function wrap(
   const trail = inner.slice(lead.length + core.length)
   if (!core) return inner
 
-  if (mark === 'link') return `${lead}[${core}](${href})${trail}`
+  if (mark === 'link') return `${lead}[${core}](${destination(href)})${trail}`
 
   if (mark === 'italic') {
     // `_` cannot open or close inside a word in the stored format, so
@@ -386,6 +541,22 @@ function wrap(
 
   const marker = mark === 'bold' ? '**' : mark === 'italic' ? '_' : '~~'
   return `${lead}${marker}${core}${marker}${trail}`
+}
+
+// What the parser takes as a link's address: no space, and parentheses only
+// in balanced pairs one deep.
+const DESTINATION = /^[^\s()]*(?:\([^\s()]*\)[^\s()]*)*$/
+
+/**
+ * A link's address as written: as it is where the parser reads it back
+ * whole, else with its spaces and parentheses percent-encoded, which a
+ * browser reads as the same address.
+ */
+function destination(href: string): string {
+  if (DESTINATION.test(href)) return href
+  return href.replace(/[\s()]/gu, (char) =>
+    char === '(' ? '%28' : char === ')' ? '%29' : encodeURIComponent(char)
+  )
 }
 
 function codeSpan(text: string): string {
@@ -420,7 +591,7 @@ function markKey(marks: Marks, char: string): string {
   // Spaces move outside markers when written, so their marks do not count.
   if (/\s/.test(char)) return ''
   return [
-    marks.link ? `link:${marks.link}` : '',
+    marks.link ? `link:${destination(marks.link)}` : '',
     marks.bold ? 'b' : '',
     marks.italic ? 'i' : '',
     marks.strike ? 's' : '',

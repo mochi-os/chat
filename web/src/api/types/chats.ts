@@ -115,6 +115,10 @@ export interface ChatMessage {
   quote?: Quote | null
   // The message a reply in a thread is under; empty on the main timeline.
   thread?: string
+  // 1 where the text is written in the composer's formatting, lib/web's
+  // text-format subset; 0 for text written plain, before the composer or by
+  // a client without it, whose characters are shown as typed.
+  formatted?: number
   // On the main timeline: how many replies the message's thread has, and
   // when the latest came.
   replies?: number
@@ -178,6 +182,9 @@ export interface GetMessagesResponse extends PaginationMeta {
   cursor?: string | null
   receipts?: ChatReceipt[]
   gaps?: ChatGap[]
+  // On a thread's first page: the message the thread is under, null where
+  // the conversation does not hold it.
+  root?: ChatMessage | null
 }
 
 export interface ChatSearchResult {

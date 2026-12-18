@@ -7,10 +7,9 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { AuthenticatedLayout, useAuthStore, usePageTitle } from '@mochi/web'
 import { chatActive } from '@/api/types/chats'
 import { useChatWebsocket } from '@/hooks/useChatWebsocket'
-import { useChatDetailQuery } from '@/hooks/useChats'
+import { useChatDetailQuery, useThreadMessagesQuery } from '@/hooks/useChats'
 import { ForwardDialog } from './components/forward-dialog'
 import { ThreadView } from './components/thread-panel'
-import { useThreadRoot } from './hooks/use-thread-root'
 
 interface ThreadPageProps {
   chatId: string
@@ -28,7 +27,14 @@ export function ThreadPage({ chatId, messageId }: ThreadPageProps) {
   const { identity } = useAuthStore()
   const detail = useChatDetailQuery(chatId)
   const chat = detail.data?.chat
-  const root = useThreadRoot(chatId, messageId)
+  // The thread's first page carries its root, null where the conversation
+  // does not hold it; the view reads the same query for the replies.
+  const thread = useThreadMessagesQuery(chatId, messageId)
+  const root = thread.data
+    ? (thread.data.pages[0]?.root ?? null)
+    : thread.isError
+      ? null
+      : undefined
   const [draft, setDraft] = useState('')
   const [forwardIds, setForwardIds] = useState<string[] | null>(null)
 

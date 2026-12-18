@@ -11,6 +11,7 @@ import {
   mentionIds,
   type MentionUser,
 } from '@mochi/web'
+import { stripFormatting } from '@mochi/web/lib/text-format'
 import { messageLength } from './constants/limits'
 
 type AttachmentKind = 'image' | 'video' | 'file'
@@ -248,6 +249,18 @@ export function mentionParts(
   }
   if (last < text.length) parts.push({ text: text.slice(last) })
   return parts
+}
+
+/**
+ * A message's text as it is shown, for copying: a formatted message without
+ * its markers and escapes, a plain one as it was typed.
+ */
+export function shownText(message: {
+  body?: string
+  formatted?: number
+}): string {
+  const body = message.body ?? ''
+  return message.formatted ? stripFormatting(body) : body
 }
 
 /** A message's text with each mention as the clients show it, @Name. */
