@@ -18,8 +18,9 @@ const ESCAPE = /\\[\\`*_~[\]()>#+\-.!|{}@]/g
  * A composed message's length as the server counts a formatted one: in code
  * points, so an emoji or any other character past the Basic Multilingual
  * Plane counts once, not as the two UTF-16 units of `text.length`, and an
- * escape as the one character it keeps literal, so a plain message edited
- * here, whose literal markers are written escaped, is no longer for it.
+ * escape once, so a plain message edited here, whose literal markers are
+ * written escaped, is no longer for it. An escape counts once inside code
+ * too, where both its characters are shown, as chat.star counts it.
  */
 export function messageLength(text: string): number {
   let count = 0

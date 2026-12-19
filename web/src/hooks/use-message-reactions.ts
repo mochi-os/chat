@@ -21,6 +21,18 @@ interface ReactToMessageVariables {
   reaction: ReactionId | ''
 }
 
+// A reaction under way, marked overlapped where another on the same message
+// was under way beside it at any moment.
+interface Pending {
+  overlapped: boolean
+}
+
+// The reactions under way on each message, by chat and message.
+const pending = new Map<string, Set<Pending>>()
+
+const pendingKey = (chatId: string, messageId: string) =>
+  `${chatId}\u0000${messageId}`
+
 export const useReactToMessageMutation = () => {
   const queryClient = useQueryClient()
 
@@ -29,6 +41,18 @@ export const useReactToMessageMutation = () => {
       chatsApi.reactToMessage(chatId, messageId, reaction),
     onMutate: async ({ chatId, messageId, reaction }) => {
       await queryClient.cancelQueries({ queryKey: chatKeys.messages(chatId) })
+      // Counted from here, before its request is sent, so a reaction whose
+      // request is under way is always seen by the next one.
+      const key = pendingKey(chatId, messageId)
+      const token: Pending = { overlapped: false }
+      const others = pending.get(key) ?? new Set<Pending>()
+      for (const other of others) {
+        other.overlapped = true
+        token.overlapped = true
+      }
+      others.add(token)
+      pending.set(key, others)
+
       // The user's own reaction before this one, which a failure puts back.
       const held = queryClient
         .getQueryData<InfiniteData<GetMessagesResponse>>(
@@ -55,14 +79,28 @@ export const useReactToMessageMutation = () => {
         }
       )
 
-      return { held: held ? (held.reaction ?? null) : undefined }
+      return { held: held ? (held.reaction ?? null) : undefined, token }
     },
     // Undoes the reaction alone, on the message as it now is, so an edit, a
     // deletion, a new message or another member's reaction that arrived
-    // meanwhile stays. The caller reports the failure, since the message text
-    // belongs where useLingui is available.
+    // meanwhile stays. Where another reaction on the message overlapped it,
+    // the reaction it would put back may be one the server never took, so
+    // the last of them to finish decides: one that succeeds writes what the
+    // server answered, and one that fails has the messages read again. The
+    // caller reports the failure, since the message text belongs where
+    // useLingui is available.
     onError: (_error, { chatId, messageId }, context) => {
-      if (context?.held === undefined) return
+      if (!context) return
+      if (context.token.overlapped) {
+        const others = pending.get(pendingKey(chatId, messageId))
+        if (!others || others.size <= 1) {
+          void queryClient.invalidateQueries({
+            queryKey: chatKeys.messages(chatId),
+          })
+        }
+        return
+      }
+      if (context.held === undefined) return
       const held = context.held
       queryClient.setQueryData<InfiniteData<GetMessagesResponse>>(
         chatKeys.messages(chatId),
@@ -104,6 +142,13 @@ export const useReactToMessageMutation = () => {
           }
         }
       )
+    },
+    onSettled: (_data, _error, { chatId, messageId }, context) => {
+      if (!context) return
+      const key = pendingKey(chatId, messageId)
+      const others = pending.get(key)
+      others?.delete(context.token)
+      if (others?.size === 0) pending.delete(key)
     },
   })
 }

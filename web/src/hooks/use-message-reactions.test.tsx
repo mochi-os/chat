@@ -88,8 +88,109 @@ describe('useReactToMessageMutation', () => {
           },
         ],
       }))
-    return { view, messages, change }
+    return { view, messages, change, queryClient }
   }
+
+  // Each request held until the test answers it, in the order sent.
+  function hold() {
+    const answers: {
+      resolve: (value: unknown) => void
+      reject: (error: unknown) => void
+    }[] = []
+    vi.mocked(chatsApi.reactToMessage).mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          answers.push({ resolve, reject })
+        }) as never
+    )
+    return answers
+  }
+
+  // Two reactions to one message at once: what the first would put back is
+  // the second's optimistic one, never taken by the server, so the last to
+  // finish decides, from the server.
+  it('reads the messages again when overlapping reactions are both refused', async () => {
+    const answers = hold()
+    const { view, messages, queryClient } = mount()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    act(() =>
+      view.result.current.mutate({ chatId: 'c1', messageId: 'm1', reaction: 'love' as never })
+    )
+    await waitFor(() => expect(answers).toHaveLength(1))
+    act(() =>
+      view.result.current.mutate({ chatId: 'c1', messageId: 'm1', reaction: 'laugh' as never })
+    )
+    await waitFor(() => expect(answers).toHaveLength(2))
+    expect(messages()[0].reaction).toBe('laugh')
+
+    await act(async () => answers[0].reject(new Error('refused')))
+    expect(invalidate).not.toHaveBeenCalled()
+    expect(messages()[0].reaction).toBe('laugh')
+
+    await act(async () => answers[1].reject(new Error('refused')))
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.messages('c1') })
+    )
+    expect(messages()[0].reaction).not.toBe('love')
+  })
+
+  it('keeps a confirmed reaction when an earlier overlapping one is refused', async () => {
+    const answers = hold()
+    const { view, messages, queryClient } = mount()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    act(() =>
+      view.result.current.mutate({ chatId: 'c1', messageId: 'm1', reaction: 'love' as never })
+    )
+    await waitFor(() => expect(answers).toHaveLength(1))
+    act(() =>
+      view.result.current.mutate({ chatId: 'c1', messageId: 'm1', reaction: 'laugh' as never })
+    )
+    await waitFor(() => expect(answers).toHaveLength(2))
+
+    await act(async () =>
+      answers[1].resolve({ reactions: { like: 1, laugh: 1 }, reaction: 'laugh' })
+    )
+    await waitFor(() => expect(messages()[0].reactions).toEqual({ like: 1, laugh: 1 }))
+
+    await act(async () => answers[0].reject(new Error('refused')))
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.messages('c1') })
+    )
+    expect(messages()[0].reaction).toBe('laugh')
+    expect(messages()[0].reactions).toEqual({ like: 1, laugh: 1 })
+  })
+
+  it('leaves a refused reaction to the overlapping one still under way', async () => {
+    const answers = hold()
+    const { view, messages, queryClient } = mount()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    act(() =>
+      view.result.current.mutate({ chatId: 'c1', messageId: 'm1', reaction: 'love' as never })
+    )
+    await waitFor(() => expect(answers).toHaveLength(1))
+    act(() =>
+      view.result.current.mutate({ chatId: 'c1', messageId: 'm1', reaction: 'laugh' as never })
+    )
+    await waitFor(() => expect(answers).toHaveLength(2))
+
+    await act(async () => answers[0].reject(new Error('refused')))
+    await act(async () =>
+      answers[1].resolve({ reactions: { like: 1, laugh: 1 }, reaction: 'laugh' })
+    )
+    await waitFor(() => expect(messages()[0].reaction).toBe('laugh'))
+    expect(messages()[0].reactions).toEqual({ like: 1, laugh: 1 })
+    expect(invalidate).not.toHaveBeenCalled()
+
+    // Neither is under way any more, so a later refused reaction on the
+    // message is undone on its own again.
+    act(() =>
+      view.result.current.mutate({ chatId: 'c1', messageId: 'm1', reaction: 'love' as never })
+    )
+    await waitFor(() => expect(answers).toHaveLength(3))
+    await act(async () => answers[2].reject(new Error('refused')))
+    await waitFor(() => expect(messages()[0].reaction).toBe('laugh'))
+    expect(invalidate).not.toHaveBeenCalled()
+  })
 
   it('undoes only the reaction when refused, keeping what arrived meanwhile', async () => {
     const { view, messages, change } = mount()

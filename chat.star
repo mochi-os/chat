@@ -1963,10 +1963,12 @@ def messages_present(chat_id, messages, viewer, counts=True):
 	deleted message's body, reply, files, quote and reactions blanked; each
 	other's files, quote, reaction counts and the viewer's own reaction; and,
 	with counts, how many replies each has in its thread and the latest, a
-	deleted message's too, whose thread stays to be read."""
+	deleted message's too, whose thread stays to be read. The plain text
+	search reads is not sent: a client has the body it came from."""
 	deleted_ids = messages_deleted_set(chat_id, [m["id"] for m in messages])
 	attachments = attachment_list_many(["chat/" + chat_id + "/" + m["id"] for m in messages if m["id"] not in deleted_ids], chat_id)
 	for m in messages:
+		m.pop("plain", None)
 		if m["id"] in deleted_ids:
 			m["deleted"] = True
 			m["body"] = ""
@@ -2005,10 +2007,13 @@ def chat_gaps(chat_id, lower, upper):
 		names[r["member"]] = r["name"]
 	return [{"member": r["member"], "name": names.get(r["member"], ""), "created": r["created"]} for r in rows]
 
-# The longest a message may be, in code points, as every client counts it. A
-# formatted message's escape counts as the one character it keeps literal
-# (message_escapes), so a plain message edited in the web composer, which
-# writes its literal markers escaped, is no longer for it.
+# The longest a message may be, in code points, as every client counts it. In
+# a formatted message a backslash and a character it may keep literal count
+# once (message_escapes), so a plain message edited in the web composer, which
+# writes its literal markers escaped, is no longer for it. They count once
+# inside code too, where both are shown: such a message may show more than
+# the limit, up to the four bytes a code point at most takes for each the
+# limit allows (message_long).
 MESSAGE_LIMIT = 10000
 
 def message_long(body, formatted=False):
@@ -2115,10 +2120,12 @@ def mention_plain(text):
 	out.append(rest)
 	return "".join(out)
 
-def message_excerpt(body, formatted=False):
+def message_excerpt(body, formatted=False, plain=None):
 	"""What a message's notification quotes of its text: its formatting taken
-	out where it has any, its mentions as names, cut to EXCERPT characters."""
-	return text_cut(mention_plain(message_outward(body.strip(), formatted).strip()), EXCERPT)
+	out where it has any (plain, where the caller has read it already), its
+	mentions as names, cut to EXCERPT characters."""
+	text = plain if formatted and plain else message_outward(body.strip(), formatted)
+	return text_cut(mention_plain(text.strip()), EXCERPT)
 
 # --- Plain text ---
 #
@@ -2800,13 +2807,14 @@ def plain_closer(c, start, marker, memo):
 		j += 1
 	return -1
 
-def message_notice(author, body, files, mention=False, sealed=False, formatted=False):
+def message_notice(author, body, files, mention=False, sealed=False, formatted=False, plain=None):
 	"""The body of a message's notification: who wrote and what, where it has
 	text; who sent how many files, where it has files alone; and where it came
 	encrypted with nothing yet readable, that it is encrypted. formatted says
 	the text is in the web composer's formatting, which the excerpt goes
-	without."""
-	excerpt = message_excerpt(body or "", formatted)
+	without; plain is that text read already (message_plain), where the
+	caller has it, so it is not read twice."""
+	excerpt = message_excerpt(body or "", formatted, plain)
 	if not excerpt and files:
 		return mochi.app.label("notifications.body.files", author=author, count=files)
 	if not excerpt and sealed:
@@ -4004,7 +4012,8 @@ def event_message(e):
 
 	# Kept with no quote: the quote is what this server finds at the message's
 	# first link, as the sender's did, read later (quote_schedule).
-	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival, formatted, plain ) values ( ?, ?, ?, ?, ?, ?, ?, 0, '', ?, ?, ?, ? )", id, chat["id"], member["member"], name, body, created, reply, thread, message_arrival(chat["id"]), formatted, message_plain(body, formatted))
+	plain = message_plain(body, formatted)
+	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, edited, quote, thread, arrival, formatted, plain ) values ( ?, ?, ?, ?, ?, ?, ?, 0, '', ?, ?, ?, ? )", id, chat["id"], member["member"], name, body, created, reply, thread, message_arrival(chat["id"]), formatted, plain)
 	quote_schedule(chat["id"], member["member"], id, body, formatted)
 	thread_orphans(chat["id"], id, thread)
 	# Bump the chat's updated timestamp so the chat list sorts by last
@@ -4041,9 +4050,9 @@ def event_message(e):
 	# order, and a message of files alone says how many.
 	mentions = e.content("mentions")
 	if type(mentions) in ("list", "tuple") and e.header("to") in [str(m) for m in mentions]:
-		notify("mention", chat["id"], mochi.app.label("notifications.title.mention"), message_notice(name, body, len(attachments), mention=True, formatted=formatted), "/chat/" + chat["id"], chat["name"], event_id="mention:" + str(id))
+		notify("mention", chat["id"], mochi.app.label("notifications.title.mention"), message_notice(name, body, len(attachments), mention=True, formatted=formatted, plain=plain), "/chat/" + chat["id"], chat["name"], event_id="mention:" + str(id))
 	else:
-		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, len(attachments), formatted=formatted), "/chat/" + chat["id"], chat["name"], event_id="message:" + str(id))
+		notify("message", chat["id"], mochi.app.label("notifications.title.message"), message_notice(name, body, len(attachments), formatted=formatted, plain=plain), "/chat/" + chat["id"], chat["name"], event_id="message:" + str(id))
 
 # Received a new chat event
 def event_new(e):
@@ -5480,7 +5489,8 @@ def direct_updated(actor, object):
 	body = html_text(object.get("content", ""))
 	if not body or not mochi.text.valid(body, "text"):
 		return
-	mochi.db.execute("update messages set body=?, edited=? where id=?", message_cut(body), edit_time(message["edited"]), message["id"])
+	body = message_cut(body)
+	mochi.db.execute("update messages set body=?, edited=?, plain=? where id=?", body, edit_time(message["edited"]), message_plain(body, message.get("formatted")), message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
@@ -6357,7 +6367,7 @@ def linked_decrypted(account, identity, event):
 	body = linked_fetched(account, chat, message["id"], message["remote"], files, body)
 	if not body and not files:
 		return
-	mochi.db.execute("update messages set body=?, warning=? where id=?", body, linked_warning(event), message["id"])
+	mochi.db.execute("update messages set body=?, warning=?, plain=? where id=?", body, linked_warning(event), message_plain(body, message.get("formatted")), message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
@@ -6400,7 +6410,7 @@ def linked_edited(account, identity, event):
 		return
 	# The warning is the new version's: the text shown is the one it came
 	# with. A version written on the network is its plain text.
-	mochi.db.execute("update messages set body=?, edited=?, warning=?, formatted=0 where id=?", body, edit_time(message["edited"]), linked_warning(event), message["id"])
+	mochi.db.execute("update messages set body=?, edited=?, warning=?, formatted=0, plain='' where id=?", body, edit_time(message["edited"]), linked_warning(event), message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
@@ -7294,7 +7304,7 @@ def bridge_edited(chat, identity, event):
 	if mochi.db.exists("select 1 from deletions where message=?", message["id"]):
 		return
 	now = edit_time(message["edited"])
-	mochi.db.execute("update messages set body=?, edited=? where id=?", body, now, message["id"])
+	mochi.db.execute("update messages set body=?, edited=?, plain=? where id=?", body, now, message_plain(body, message.get("formatted")), message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 	broadcast_chat(chat["id"], identity["id"], bridge_peers(chat, identity["id"]), "bridge/edit", {"chat": chat["id"], "message": message["id"], "member": sender, "body": body, "edited": now})
@@ -7496,7 +7506,7 @@ def event_bridge_edit(e):
 		return
 	if mochi.db.exists("select 1 from deletions where message=?", message["id"]):
 		return
-	mochi.db.execute("update messages set body=?, edited=? where id=?", body, edited, message["id"])
+	mochi.db.execute("update messages set body=?, edited=?, plain=? where id=?", body, edited, message_plain(body, message.get("formatted")), message["id"])
 	chat_ensure_commit_hook()
 	mochi.db.commit.fire("messages", "update", message["id"])
 
