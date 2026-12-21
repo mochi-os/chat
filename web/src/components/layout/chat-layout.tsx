@@ -10,7 +10,6 @@ import {
   useSidebar,
   AuthenticatedLayout,
   EntityAvatar,
-  connectionErrorMessage,
   getErrorMessage,
   lazyPart,
   toast,
@@ -20,6 +19,7 @@ import {
   usePreloadWhenIdle,
   type NavMenuItem,
   type SidebarData,
+  reportPartFailure,
 } from '@mochi/web'
 import {
   CheckCheck,
@@ -422,10 +422,13 @@ function LazyNewChat() {
   usePreloadWhenIdle(newChat)
   // The dialog cannot open without its code. It stays closed and says why,
   // and the next open asks again.
-  const failed = useCallback(() => {
-    closeNewChatDialog()
-    toast.error(connectionErrorMessage())
-  }, [closeNewChatDialog])
+  const failed = useCallback(
+    (error: unknown) => {
+      closeNewChatDialog()
+      void reportPartFailure(error)
+    },
+    [closeNewChatDialog]
+  )
   const loaded = useLazyPart(newChat, newChatDialogOpen, failed)
   return loaded ? <loaded.NewChat /> : null
 }
