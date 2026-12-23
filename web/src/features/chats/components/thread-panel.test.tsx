@@ -178,6 +178,7 @@ describe('ThreadPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
     await waitFor(() => expect(calls.send).toHaveBeenCalled())
     expect(calls.send).toHaveBeenCalledWith('c1', {
+      id: expect.any(String),
       body: 'Hello',
       thread: 'r1',
       unencrypted: false,
@@ -272,6 +273,7 @@ describe('ThreadPanel', () => {
     fireEvent.click(send())
     await waitFor(() => expect(calls.send).toHaveBeenCalledTimes(2))
     expect(calls.send).toHaveBeenLastCalledWith('c1', {
+      id: expect.any(String),
       body: 'For the second',
       thread: 'r2',
       unencrypted: false,
@@ -550,6 +552,7 @@ describe('ThreadView on its own page', () => {
             canWrite
             draft=''
             onDraftChange={() => {}}
+            unanswered={{ current: new Map() }}
           />
         </I18nProvider>
       </QueryClientProvider>
@@ -611,6 +614,62 @@ describe('ThreadPanel under a deleted message', () => {
   })
 })
 
+// A reply whose send failed may have gone through all the same, so sent again
+// it goes under the id it had, and the server makes it once.
+describe('ThreadPanel reply sent again', () => {
+  beforeEach(() => {
+    calls.replies = []
+    calls.send.mockReset()
+    calls.error.mockReset()
+  })
+
+  const box = () => screen.getByLabelText('Reply in thread')
+  const send = async (times: number) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    await waitFor(() => expect(calls.send).toHaveBeenCalledTimes(times))
+  }
+  const fails = async (times: number) => {
+    await send(times)
+    await waitFor(() => expect(calls.error).toHaveBeenCalledTimes(times))
+  }
+  const id = (call: number) => calls.send.mock.calls[call][1].id as string
+
+  it('keeps its id, though the panel closed meanwhile, until it goes', async () => {
+    calls.send
+      .mockRejectedValueOnce(new Error('lost'))
+      .mockRejectedValueOnce(new Error('lost'))
+      .mockResolvedValue({ id: 'a1' })
+    const { close, open } = setup()
+    type(box(), 'Once')
+    await fails(1)
+    expect(id(0)).toMatch(/^[0-9a-f]{32}$/)
+    await fails(2)
+    expect(id(1)).toBe(id(0))
+    close()
+    open(root)
+    await send(3)
+    expect(id(2)).toBe(id(0))
+    await waitFor(() => expect(box()).toHaveTextContent(/^$/))
+    type(box(), 'Once')
+    await send(4)
+    expect(id(3)).not.toBe(id(0))
+  })
+
+  it('takes a new id once its text changes, or the box is emptied', async () => {
+    calls.send.mockRejectedValue(new Error('lost'))
+    setup()
+    type(box(), 'Once')
+    await fails(1)
+    type(box(), 'Twice')
+    await fails(2)
+    expect(id(1)).not.toBe(id(0))
+    type(box(), '')
+    type(box(), 'Twice')
+    await fails(3)
+    expect(id(2)).not.toBe(id(1))
+  })
+})
+
 // A reply the server refuses for want of encryption goes unencrypted only
 // by the user's choice, as one from the main composer does.
 describe('ThreadPanel reply refused for want of encryption', () => {
@@ -638,6 +697,7 @@ describe('ThreadPanel reply refused for want of encryption', () => {
       name: 'Send unencrypted',
     })
     expect(calls.send).toHaveBeenCalledWith('c1', {
+      id: expect.any(String),
       body: 'Psst',
       thread: 'r1',
       unencrypted: false,
@@ -645,6 +705,7 @@ describe('ThreadPanel reply refused for want of encryption', () => {
     fireEvent.click(button)
     await waitFor(() => expect(calls.send).toHaveBeenCalledTimes(2))
     expect(calls.send).toHaveBeenLastCalledWith('c1', {
+      id: expect.any(String),
       body: 'Psst',
       thread: 'r1',
       unencrypted: true,
@@ -673,6 +734,7 @@ describe('ThreadPanel reply refused for want of encryption', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
     await waitFor(() => expect(calls.send).toHaveBeenCalledTimes(2))
     expect(calls.send).toHaveBeenLastCalledWith('c1', {
+      id: expect.any(String),
       body: 'Psst',
       thread: 'r2',
       unencrypted: false,

@@ -170,7 +170,8 @@ def development(name, default):
 # development_hold(name): on a development server, wait the seconds a test
 # sets as "hold/<name>", holding a race window open at that one place:
 # "hold/archive", between a linked send keeping the id its network gave the
-# message and recording it (linked_send); "hold/history", between a
+# message and recording it (linked_send); "hold/send", between a message
+# being written and its going out (message_send); "hold/history", between a
 # scheduled run asking for the spans it read and its end (schedule_history).
 # Nothing unless set.
 def development_hold(name):
@@ -179,6 +180,16 @@ def development_hold(name):
 		begun = mochi.time.now()
 		while mochi.time.now() - begun < seconds:
 			pass
+
+# send_race(id, point) ends the call where a test has the send of message id
+# die at point, once for each id: "races/send" on a development server, "files"
+# once its files are saved, "row" once it is written, "told" once the other
+# members are sent it.
+def send_race(id, point):
+	if development("races/send", "") != point or mochi.cache.age("races/send/" + id) != None:
+		return
+	mochi.cache.write("races/send/" + id, "1")
+	{}["races/send"]
 
 # development_refused(name) -> bool: on a development server, whether a test
 # names the file as one whose upload through an account fails ("fail/upload"),
@@ -2896,20 +2907,22 @@ def action_send(a):
 			captions.append(caption)
 
 	save = (lambda object: attachment_save(a, object, captions=captions)) if has_files else None  # attachment-ok: message_send calls it after chat_write_check, onto the message it creates
-	result, failure = message_send(a.input("chat"), a.user.identity.id, a.user.identity.name, body, a.input("reply", ""), a.input("thread", "") or "", mentions, save, unencrypted=str(a.input("unencrypted", "")) in ("true", "True", "1"), formatted=bool(input_formatted(a)))
+	result, failure = message_send(a.input("chat"), a.user.identity.id, a.user.identity.name, body, a.input("reply", ""), a.input("thread", "") or "", mentions, save, unencrypted=str(a.input("unencrypted", "")) in ("true", "True", "1"), formatted=bool(input_formatted(a)), given=a.input("id", ""))
 	if failure:
 		fail(a, failure)
 		return
 	return {"data": result}
 
-def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, save, unencrypted=False, formatted=False):
+def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, save, unencrypted=False, formatted=False, given=""):
 	"""Send a message to a conversation as the user: checked as the send
 	action checks it, kept, sent through the conversation's account where it
 	is on another network, and told to the other members. save keeps the
 	message's files, or is None for a message with none. unencrypted is the
 	user's choice to send it so where its conversation was encrypted and can
 	no longer be encrypted to everyone in it, which refuses it otherwise.
-	formatted says the text is in the web composer's formatting. Answers
+	formatted says the text is in the web composer's formatting. given is the
+	id the user's client chose for the message, under which it sends it again
+	where the first answer was lost or an error (message_resent). Answers
 	({id}, None) or (None, failure)."""
 	if not mochi.text.valid(chat_input, "id"):
 		return None, (400, "errors.invalid_chat_id")
@@ -2955,6 +2968,24 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 		named.append(member_id)
 	mentions = named
 
+	# One send of an id at a time: a resend whose first is still under way is
+	# told to wait. The claim goes with the call that holds it, however it ends.
+	given = str(given or "")
+	if not mochi.text.valid(given, "id"):
+		given = ""
+	if given and not mochi.lock.claim("sending/" + given):
+		return None, (409, "errors.still_sending")
+	id, made = message_resent(given, chat, user_id, body)
+	chat_ensure_commit_hook()
+
+	# Kept already, so the first send died or its answer was lost: the message
+	# is seen the rest of its way, not made again. Each step from here is safe
+	# to take twice: a member drops an id they hold, and a network makes one
+	# message for a key.
+	if made:
+		attachments = attachment_list("chat/" + chat["id"] + "/" + id)
+		return message_deliver(chat, made, user_name, mentions, attachments, unencrypted)
+
 	# A link to a post on another network is quoted: its text, image and author
 	# are kept with the message and sent with it, so every member sees the
 	# quote as the sender did. Its link is read from the text as it goes out,
@@ -2962,25 +2993,49 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 	outward = message_outward(body, formatted)
 	quote = message_quote(outward)
 
-	chat_ensure_commit_hook()
-	id = mochi.uid()
 	now_send = mochi.time.now()
 
 	# Every file before the row: an upload the builtin refuses (oversize, over
 	# quota) ends the handler, and statements run per call, so a row written
 	# first was durable before the refusal - a message the sender saw on reload
-	# that no recipient was ever sent.
+	# that no recipient was ever sent. A send that died with them saved left
+	# them, whole, for the resend.
 	attachments = []
 	if save:
-		attachments = save("chat/" + chat["id"] + "/" + id)
+		attachments = attachment_list("chat/" + chat["id"] + "/" + id) or save("chat/" + chat["id"] + "/" + id)
+	send_race(id, "files")
 
 	mochi.db.execute("insert into messages ( id, chat, member, name, body, created, reply, quote, thread, arrival, formatted, plain ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", id, chat["id"], user_id, user_name, body, now_send, reply, json.encode(quote) if quote else "", thread, message_arrival(chat["id"]), 1 if formatted else 0, outward if formatted else "")
+	send_race(id, "row")
+	development_hold("send")
+	return message_deliver(chat, mochi.db.row("select * from messages where id=?", id), user_name, mentions, attachments, unencrypted)
 
-	# A conversation on another network takes the message through its
-	# account; one that cannot go is not kept.
+def message_resent(given, chat, user_id, body):
+	"""The id a message the user sends takes, and the row it has already where
+	it is one sent again: the id its client chose, or a new one where the
+	client chose none, or where the id names anything but this message -
+	another member's or chat's, another text never edited, or one deleted
+	since. One edited since did go through, and stays as edited."""
+	if not given or mochi.db.exists("select 1 from deletions where message=?", given):
+		return mochi.uid(), None
+	made = mochi.db.row("select * from messages where id=?", given)
+	if not made:
+		return given, None
+	if made["chat"] != chat["id"] or made["member"] != user_id or (made["body"] != body and not made["edited"]):
+		return mochi.uid(), None
+	return given, made
+
+def message_deliver(chat, message, user_name, mentions, attachments, unencrypted):
+	"""Send a message kept already with its files on its way: through the
+	conversation's account where it is on another network, and to the other
+	members. Done again for a message sent again, it finishes what the first
+	did not. Answers as message_send does."""
+	id = message["id"]
 	unsent = []
 	refused = []
-	if chat.get("account") and not remote_send(chat, id, body, attachments, unsent, unencrypted, refused):
+	# A conversation on another network takes the message through its
+	# account; one that cannot go is not kept.
+	if chat.get("account") and not message.get("remote") and not remote_send(chat, id, message["body"], attachments, unsent, unencrypted, refused):
 		mochi.db.execute("delete from links where message=?", id)
 		mochi.db.execute("delete from parts where message=?", id)
 		mochi.db.execute("delete from messages where id=?", id)
@@ -2995,7 +3050,7 @@ def message_send(chat_input, user_id, user_name, body, reply, thread, mentions, 
 			return None, (502, "errors.file_unsent_because", {"name": unsent[0]["name"], "reason": unsent[0]["reason"]})
 		return None, (502, "errors.network_unavailable")
 
-	message_publish(chat, id, user_id, user_name, body, now_send, reply, quote, thread, mentions, attachments, formatted)
+	message_publish(chat, id, message["member"], user_name, message["body"], message["created"], message["reply"], message_quote_of(message), message.get("thread", "") or "", mentions, attachments, bool(message.get("formatted")))
 	return {"id": id, "unsent": [unsent_text(entry) for entry in unsent]}, None
 
 def chat_alone(chat, user_id):
@@ -3017,8 +3072,9 @@ def message_publish(chat, id, user_id, user_name, body, created, reply, quote, t
 	forwarding both go through here, so neither does less than the other.
 	formatted says the text is in the web composer's formatting."""
 	# Bump the chat's updated timestamp so the chat list sorts by last
-	# message activity, not by member-event history.
-	mochi.db.execute("update chats set updated=? where id=?", created, chat["id"])
+	# message activity, not by member-event history. A message sent again may
+	# be older than the chat's latest.
+	mochi.db.execute("update chats set updated=max( updated, ? ) where id=?", created, chat["id"])
 
 	# Live-update websocket, from chat_commit_hook.
 	chat_fire("messages", "insert", id)
@@ -3040,6 +3096,7 @@ def message_publish(chat, id, user_id, user_name, body, created, reply, quote, t
 	if attachments:
 		msg_data["attachments"] = [{"id": attachment["id"], "name": attachment["name"], "size": attachment["size"], "content_type": attachment.get("type", ""), "rank": attachment.get("rank", 0), "created": attachment.get("created", created), "caption": attachment.get("caption", ""), "description": attachment.get("description", "")} for attachment in attachments]
 	broadcast_chat(chat["id"], user_id, member_ids, "message", msg_data)
+	send_race(id, "told")
 
 	# A group with people from Matrix whose room this member relays.
 	if chat.get("relay"):

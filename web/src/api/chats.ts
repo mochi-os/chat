@@ -116,6 +116,7 @@ export const chatsApi = {
     // Check if we need to send as FormData (for attachments)
     if (payload.attachments && payload.attachments.length > 0) {
       const formData = new FormData()
+      if (payload.id) formData.append('id', payload.id)
       formData.append('body', payload.body)
       // Written in the composer, whose text is in the formatting.
       formData.append('formatted', 'true')

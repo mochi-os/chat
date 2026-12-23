@@ -278,6 +278,28 @@ export function mentionText(text: string): string {
  */
 type SendRefusal = 'empty' | 'length'
 
+/** What a message is sent with, by which the same one sent again is known. */
+interface Sent {
+  body: string
+  attachments: readonly { id: string }[]
+  replyTo?: { id: string } | null
+}
+
+/**
+ * Whether next is the message whose send failed, sent again as it stood: its
+ * text, files and reply target. It then goes under the id it had, so the
+ * server, which may have it already, does not make it twice. One changed in
+ * any of them is another message.
+ */
+export function sameMessage(failed: Sent, next: Sent): boolean {
+  return (
+    failed.body.trim() === next.body.trim() &&
+    failed.replyTo?.id === next.replyTo?.id &&
+    failed.attachments.length === next.attachments.length &&
+    failed.attachments.every((file, i) => file.id === next.attachments[i].id)
+  )
+}
+
 /**
  * Whether a message whose send failed goes back into the composer: only into
  * its own chat's, and only while that holds nothing, no text, files or reply

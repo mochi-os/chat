@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { AuthenticatedLayout, useAuthStore, usePageTitle } from '@mochi/web'
 import { chatActive } from '@/api/types/chats'
 import { useChatWebsocket } from '@/hooks/useChatWebsocket'
 import { useChatDetailQuery, useThreadMessagesQuery } from '@/hooks/useChats'
 import { ForwardDialog } from './components/forward-dialog'
-import { ThreadView } from './components/thread-panel'
+import { ThreadView, type UnansweredReplies } from './components/thread-panel'
 
 interface ThreadPageProps {
   chatId: string
@@ -36,6 +36,7 @@ export function ThreadPage({ chatId, messageId }: ThreadPageProps) {
       ? null
       : undefined
   const [draft, setDraft] = useState('')
+  const unanswered = useRef<UnansweredReplies>(new Map())
   const [forwardIds, setForwardIds] = useState<string[] | null>(null)
 
   usePageTitle(chat?.name ? t`Thread in ${chat.name}` : t`Thread`)
@@ -71,6 +72,7 @@ export function ThreadPage({ chatId, messageId }: ThreadPageProps) {
             onForward={(message) => setForwardIds([message.id])}
             draft={draft}
             onDraftChange={setDraft}
+            unanswered={unanswered}
           />
         </div>
       </div>

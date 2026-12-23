@@ -246,6 +246,9 @@ export interface GetNewChatResponse {
 type SendMessageAttachment = File | Blob
 
 export interface SendMessageRequest {
+  // The id the message takes, chosen here (mintId) and kept when it is sent
+  // again: the server finishes a send it already has, never making it twice.
+  id?: string
   body: string
   reply?: string
   attachments?: SendMessageAttachment[]
