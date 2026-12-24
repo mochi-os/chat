@@ -15,6 +15,7 @@ import {
   refusesEncryption,
   resolveChatView,
   restoresInto,
+  sameMessage,
   sendRefusal,
   shownText,
   tooLong,
@@ -177,6 +178,33 @@ describe('restoresInto', () => {
 
   it('never puts it into another chat\'s composer', () => {
     expect(restoresInto(empty, 'c2')).toBe(false)
+  })
+})
+
+describe('sameMessage', () => {
+  const failed = {
+    body: ' Hi ',
+    attachments: [{ id: 'f1' }, { id: 'f2' }],
+    replyTo: { id: 'm1' },
+  }
+
+  it('knows the message that failed, sent again as it stood', () => {
+    expect(sameMessage(failed, { ...failed, body: 'Hi' })).toBe(true)
+    expect(
+      sameMessage(
+        { body: 'Hi', attachments: [], replyTo: null },
+        { body: 'Hi', attachments: [] }
+      )
+    ).toBe(true)
+  })
+
+  it('takes one changed in its text, files or reply target for another', () => {
+    expect(sameMessage(failed, { ...failed, body: 'Hi!' })).toBe(false)
+    expect(sameMessage(failed, { ...failed, replyTo: null })).toBe(false)
+    expect(sameMessage(failed, { ...failed, attachments: [{ id: 'f1' }] })).toBe(false)
+    expect(
+      sameMessage(failed, { ...failed, attachments: [{ id: 'f2' }, { id: 'f1' }] })
+    ).toBe(false)
   })
 })
 

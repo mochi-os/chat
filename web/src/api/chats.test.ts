@@ -61,6 +61,19 @@ describe('chatsApi.sendMessage', () => {
     expect(warning).not.toHaveBeenCalled()
   })
 
+  it('carries the id the message takes, with files or without', async () => {
+    post.mockResolvedValue({ data: { id: 'm1', unsent: [] } })
+    const file = new File(['x'], 'x.png', { type: 'image/png' })
+    await chatsApi.sendMessage('c1', {
+      id: 'm1',
+      body: 'Hi',
+      attachments: [file],
+    })
+    expect((post.mock.calls[0][1] as FormData).get('id')).toBe('m1')
+    await chatsApi.sendMessage('c1', { id: 'm1', body: 'Hi' })
+    expect(post.mock.calls[1][1]).toMatchObject({ id: 'm1' })
+  })
+
   it('carries the choice to send unencrypted, files and all', async () => {
     post.mockResolvedValue({ data: { id: 'm1', unsent: [] } })
     const file = new File(['x'], 'x.png', { type: 'image/png' })

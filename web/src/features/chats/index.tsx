@@ -31,6 +31,7 @@ import {
   shellClipboardWrite,
   getSendAttachmentErrorMessage,
   isAttachmentPayloadTooLargeError,
+  mintId,
   resolveMentionsFromBody,
   classifyUnresolvedMentions,
   naturalCompare,
@@ -123,6 +124,7 @@ import {
   sendRefusal,
   resolveChatView,
   restoresInto,
+  sameMessage,
   shownText,
   tooLong,
 } from './utils'
@@ -137,6 +139,8 @@ import { useTyping } from './utils/typing'
 
 // A message as it leaves the composer: what goes again if its send fails.
 interface Outgoing {
+  // The message's id, which it keeps when it goes again (sameMessage).
+  id: string
   chatId: string
   body: string
   attachments: PendingAttachment[]
@@ -951,6 +955,11 @@ export function Chats() {
   // retry, copy or discard; listed under the chat they were sent to.
   const [unsent, setUnsent] = useState<Unsent[]>([])
   const unsentKey = useRef(0)
+  // By chat, the message a failed send last put back into its composer: sent
+  // again unchanged, it goes under the id it had. Forgotten once the user
+  // empties the composer: what they write then is a new message, though it
+  // read the same.
+  const returned = useRef(new Map<string, Outgoing>())
   // The composer as it stands, for a send that fails after it was cleared.
   const composer = useRef({
     chatId: '',
@@ -1092,6 +1101,7 @@ export function Chats() {
     sendFailure.clear()
     const variables = {
       chatId: outgoing.chatId,
+      id: outgoing.id,
       body: outgoing.body.trim(),
       reply: outgoing.replyTo?.id,
       attachments: outgoing.attachments.map((a) => a.file),
@@ -1115,6 +1125,7 @@ export function Chats() {
       (error: unknown) => {
         if (restoresInto(composer.current, outgoing.chatId)) {
           // Back into the empty composer, the failure said under it.
+          returned.current.set(outgoing.chatId, outgoing)
           setNewMessage(outgoing.body)
           setPendingAttachments(outgoing.attachments)
           setReplyTo(outgoing.replyTo)
@@ -1144,6 +1155,12 @@ export function Chats() {
         ])
       }
     )
+  }
+
+  const typeMessage = (text: string) => {
+    if (selectedChat && !text.trim() && pendingAttachments.length === 0)
+      returned.current.delete(selectedChat.id)
+    setNewMessage(text)
   }
 
   const retryUnsent = (message: Unsent, unencrypted = false) => {
@@ -1247,7 +1264,17 @@ export function Chats() {
       }
     }
 
+    const failed = returned.current.get(selectedChat.id)
+    returned.current.delete(selectedChat.id)
+    const again =
+      failed &&
+      sameMessage(failed, {
+        body: newMessage,
+        attachments: pendingAttachments,
+        replyTo,
+      })
     const outgoing: Outgoing = {
+      id: again ? failed.id : mintId(),
       chatId: selectedChat.id,
       body: newMessage,
       attachments: pendingAttachments,
@@ -1703,7 +1730,7 @@ export function Chats() {
                   key={selectedChat.id}
                   ref={chatInputRef}
                   newMessage={newMessage}
-                  setNewMessage={sendFailure.typed(setNewMessage)}
+                  setNewMessage={sendFailure.typed(typeMessage)}
                   people={mentionPeople}
                   selectedMentions={selectedMentions}
                   onMentionsChange={setSelectedMentions}

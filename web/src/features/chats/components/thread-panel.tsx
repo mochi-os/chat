@@ -11,6 +11,7 @@ import {
   useState,
   type ComponentProps,
   type Dispatch,
+  type RefObject,
   type SetStateAction,
 } from 'react'
 import {
@@ -39,6 +40,7 @@ import {
   cn,
   getErrorMessage,
   getSendAttachmentErrorMessage,
+  mintId,
   shellClipboardWrite,
   toast,
   useFormat,
@@ -78,6 +80,7 @@ import {
   editRefusal,
   refusesEncryption,
   revokePendingAttachmentPreview,
+  sameMessage,
   sendRefusal,
   tooLong,
 } from '../utils'
@@ -107,6 +110,23 @@ interface ThreadPanelProps {
   docked?: boolean
 }
 
+/** A reply as it is sent, under the id it keeps when it is sent again. */
+interface Reply {
+  id: string
+  draft: string
+  files: PendingAttachment[]
+  unencrypted: boolean
+}
+
+/**
+ * By thread (threadKey), the reply last sent from its box, until the server
+ * says it has it or the box is emptied: one still here when the next is sent
+ * failed.
+ */
+export type UnansweredReplies = Map<string, Reply>
+
+const threadKey = (chatId: string, rootId: string) => `${chatId}/${rootId}`
+
 /**
  * A message's thread in a side panel: over the conversation, or docked
  * beside it on a wide screen.
@@ -125,7 +145,8 @@ export const ThreadPanel = memo(function ThreadPanel({
   // sliding. One per thread: docked, the conversation stays usable, so
   // another thread can open with a reply half typed in the first.
   const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const thread = root ? `${chatId}/${root.id}` : ''
+  const unanswered = useRef<UnansweredReplies>(new Map())
+  const thread = root ? threadKey(chatId, root.id) : ''
   const draft = drafts[thread] ?? ''
   const setDraft: Dispatch<SetStateAction<string>> = (update) =>
     setDrafts((prev) => {
@@ -168,6 +189,7 @@ export const ThreadPanel = memo(function ThreadPanel({
           onForward={onForward}
           draft={draft}
           onDraftChange={setDraft}
+          unanswered={unanswered}
         />
       ) : null}
     </SidePanel>
@@ -252,6 +274,8 @@ interface ThreadViewProps {
   // A send can finish after the draft has changed or its thread has closed.
   draft: string
   onDraftChange: Dispatch<SetStateAction<string>>
+  // Held beside the draft, for as long as it is.
+  unanswered: RefObject<UnansweredReplies>
 }
 
 /**
@@ -269,6 +293,7 @@ export function ThreadView({
   onForward,
   draft: body,
   onDraftChange,
+  unanswered,
 }: ThreadViewProps) {
   const { t } = useLingui()
   const { formatNumber } = useFormat()
@@ -449,20 +474,14 @@ export function ThreadView({
 
   // Each view is keyed by its thread. The request and eventual cache refresh
   // keep that thread even if the view is closed before the reply arrives.
+  const thread = threadKey(chatId, rootId)
   const sendKey = [...chatKeys.thread(chatId, rootId), 'send']
   const sending = useIsMutating({ mutationKey: sendKey, exact: true }) > 0
   const send = useMutation({
     mutationKey: sendKey,
-    mutationFn: ({
-      draft,
-      files,
-      unencrypted,
-    }: {
-      draft: string
-      files: PendingAttachment[]
-      unencrypted: boolean
-    }) => {
+    mutationFn: ({ id, draft, files, unencrypted }: Reply) => {
       const request = {
+        id,
         body: draft.trim(),
         thread: rootId,
         unencrypted,
@@ -481,6 +500,7 @@ export function ThreadView({
       )
     },
     onSuccess: (data, { draft, files }) => {
+      unanswered.current.delete(thread)
       onDraftChange((current) => (current === draft ? '' : current))
       // Only the files that went leave the composer: any added while they
       // uploaded stay for the next reply.
@@ -538,7 +558,22 @@ export function ThreadView({
       )
       return
     }
-    send.mutate({ draft: body, files: pendingAttachments, unencrypted })
+    // The reply whose send failed, sent again unchanged, keeps its id.
+    const last = unanswered.current.get(thread)
+    const again =
+      last &&
+      sameMessage(
+        { body: last.draft, attachments: last.files },
+        { body, attachments: pendingAttachments }
+      )
+    const next = {
+      id: again ? last.id : mintId(),
+      draft: body,
+      files: pendingAttachments,
+      unencrypted,
+    }
+    unanswered.current.set(thread, next)
+    send.mutate(next)
   }
 
   // The panel's own body and footer, or the page's plain equivalents.
@@ -592,7 +627,13 @@ export function ThreadView({
         <Footer>
           <ChatInput
             newMessage={body}
-            setNewMessage={onDraftChange}
+            setNewMessage={(text) => {
+              // Emptied, the box forgets the reply sent from it: the next is
+              // a new one, though it read the same.
+              if (!text.trim() && pendingAttachments.length === 0)
+                unanswered.current.delete(thread)
+              onDraftChange(text)
+            }}
             selectedMentions={NO_MENTIONS}
             onMentionsChange={ignoreMentions}
             onSendMessage={() => reply(false)}
