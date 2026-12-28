@@ -15,7 +15,7 @@ import {
   within,
 } from '@testing-library/react'
 import type { Editor } from '@tiptap/core'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ChatMessage } from '@/api/chats'
 import { useThreadMessagesQuery } from '@/hooks/useChats'
 import { ThreadPanel, ThreadView } from './thread-panel'
@@ -859,5 +859,50 @@ describe('ThreadPanel editing a reply', () => {
     expect(calls.edit).not.toHaveBeenCalled()
     expect(calls.error).toHaveBeenCalledWith('Message is 1 character too long')
     expect(screen.getByRole('textbox', { name: 'Edit' })).toBeInTheDocument()
+  })
+})
+
+// A failed refresh, or a failed earlier page, says nothing about the replies
+// already held.
+describe('ThreadPanel after a failed load', () => {
+  const failed = (state: object) => {
+    calls.replies = [{ ...root, id: 'r2', body: 'A held reply' } as ChatMessage]
+    const held = {
+      data: { pages: [{ messages: calls.replies }] },
+      isLoading: false,
+      isSuccess: false,
+      isFetchNextPageError: false,
+      error: new Error('boom'),
+      hasNextPage: true,
+      refetch: vi.fn(),
+      fetchNextPage: vi.fn(),
+      ...state,
+    }
+    const query = vi.mocked(useThreadMessagesQuery)
+    const working = query.getMockImplementation()!
+    query.mockImplementation(
+      () => held as unknown as ReturnType<typeof useThreadMessagesQuery>
+    )
+    onTestFinished(() => {
+      query.mockImplementation(working)
+    })
+    setup()
+    return held
+  }
+
+  it('keeps the replies and asks for them again', () => {
+    const held = failed({})
+    expect(screen.getByText('A held reply')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(held.refetch).toHaveBeenCalled()
+    expect(held.fetchNextPage).not.toHaveBeenCalled()
+  })
+
+  it('asks only for the earlier page where that one failed', () => {
+    const held = failed({ isFetchNextPageError: true })
+    expect(screen.getByText('A held reply')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(held.fetchNextPage).toHaveBeenCalled()
+    expect(held.refetch).not.toHaveBeenCalled()
   })
 })

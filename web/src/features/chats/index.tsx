@@ -656,7 +656,7 @@ export function Chats() {
         if (loaded.some((m) => m.id === targetId)) return true
 
         const result = await messagesQuery.fetchNextPage()
-        hasMore = result.hasNextPage ?? false
+        hasMore = !result.isError && (result.hasNextPage ?? false)
       }
 
       const data =
