@@ -889,6 +889,10 @@ export const useChatWebsocket = (
       return undefined
     }
 
+    // Whether this subscription's socket has been open, and has dropped since.
+    let opened = false
+    let dropped = false
+
     const unsubscribe = manager.subscribe(chatId, {
       chatKey,
       onMessage: (event) => {
@@ -904,6 +908,23 @@ export const useChatWebsocket = (
       },
       onStatusChange: (nextSnapshot) => {
         setSnapshot(nextSnapshot)
+        if (nextSnapshot.status === 'ready') {
+          // A message, an edit or a change of members while the socket was
+          // down sent a frame that never arrived, and the next one to arrive
+          // would be added below the gap as if nothing were missing. So the
+          // conversation is asked for again: its messages, any open thread,
+          // its details and members. The list of chats has a socket of its
+          // own that does the same (useChatListLive).
+          if (dropped) {
+            void queryClient.invalidateQueries({
+              queryKey: chatKeys.detail(chatId),
+            })
+          }
+          opened = true
+          dropped = false
+        } else if (opened) {
+          dropped = true
+        }
       },
     })
 
