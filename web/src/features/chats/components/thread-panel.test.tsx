@@ -823,7 +823,9 @@ describe('ThreadPanel editing a reply', () => {
     setup()
     fireEvent.keyDown(
       within(
-        screen.getByText('my reply').closest<HTMLElement>('[data-slot="bubble"]')!
+        screen
+          .getByText('my reply')
+          .closest<HTMLElement>('[data-slot="bubble"]')!
       ).getByRole('button', { name: 'Message actions' }),
       { key: 'Enter' }
     )
