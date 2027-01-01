@@ -432,3 +432,74 @@ describe('Timeline width', () => {
     expect(list.scrollTop).toBe(100)
   })
 })
+
+// A failed refresh, or a failed older page, says nothing about the messages
+// already held.
+describe('ChatMessageList after a failed load', () => {
+  const failed = (messages: ChatMessage[], state: object, extra = {}) => {
+    const held = {
+      hasNextPage: true,
+      isFetchingNextPage: false,
+      isFetchNextPageError: false,
+      refetch: vi.fn(),
+      fetchNextPage: vi.fn(() => Promise.resolve()),
+      ...state,
+    }
+    render(
+      <I18nProvider i18n={i18n}>
+        <ChatMessageList
+          chatId='c1'
+          messagesQuery={held as unknown as typeof query}
+          chatMessages={messages}
+          isLoadingMessages={false}
+          messagesError={new Error('boom')}
+          currentUserIdentity='me'
+          isGroupChat={false}
+          {...extra}
+        />
+      </I18nProvider>
+    )
+    return held
+  }
+  const retry = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+  it('keeps the messages and asks for them again', () => {
+    const held = failed([message('m1', 'Still here')], {})
+    expect(screen.getByText('Still here')).toBeInTheDocument()
+    retry()
+    expect(held.refetch).toHaveBeenCalled()
+    expect(held.fetchNextPage).not.toHaveBeenCalled()
+  })
+
+  it('asks only for the older page where that one failed', () => {
+    const held = failed([message('m1', 'Still here')], {
+      isFetchNextPageError: true,
+    })
+    expect(screen.getByText('Still here')).toBeInTheDocument()
+    expect(held.fetchNextPage).not.toHaveBeenCalled()
+    retry()
+    expect(held.fetchNextPage).toHaveBeenCalledTimes(1)
+    expect(held.refetch).not.toHaveBeenCalled()
+  })
+
+  it('stops looking for a linked message once an older page has failed', () => {
+    const look = vi.fn()
+    failed(
+      [message('m1', 'Still here')],
+      { isFetchNextPageError: true },
+      {
+        scrollToMessageId: 'm0',
+        scrollToMessageEnabled: true,
+        onEnsureMatchVisible: look,
+      }
+    )
+    expect(look).not.toHaveBeenCalled()
+  })
+
+  it('shows the failure alone where there are no messages', () => {
+    failed([], {})
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible()
+    expect(screen.queryByText('No messages yet')).toBeNull()
+  })
+})

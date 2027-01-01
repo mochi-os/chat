@@ -599,7 +599,20 @@ export function ThreadView({
           </p>
         )}
         <div className='space-y-3 border-t pt-4'>
-          {query.hasNextPage ? (
+          {query.error ? (
+            // Above the replies held, which stay when a refresh or an earlier
+            // page fails.
+            <GeneralError
+              error={query.error}
+              minimal
+              mode='inline'
+              reset={
+                query.isFetchNextPageError
+                  ? () => void query.fetchNextPage()
+                  : query.refetch
+              }
+            />
+          ) : query.hasNextPage ? (
             <Button
               variant='outline'
               size='sm'
@@ -611,13 +624,6 @@ export function ThreadView({
           ) : null}
           {query.isLoading ? (
             <Skeleton className='h-16 w-full' />
-          ) : query.error ? (
-            <GeneralError
-              error={query.error}
-              minimal
-              mode='inline'
-              reset={query.refetch}
-            />
           ) : (
             replies.map(message)
           )}

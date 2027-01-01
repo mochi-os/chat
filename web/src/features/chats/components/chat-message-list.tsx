@@ -468,6 +468,8 @@ export function ChatMessageList({
     if (
       messagesQuery.hasNextPage &&
       !messagesQuery.isFetchingNextPage &&
+      // Failed, it would be asked for again without end.
+      !messagesQuery.isFetchNextPageError &&
       onEnsureMatchVisible
     ) {
       void onEnsureMatchVisible(scrollToMessageId)
@@ -478,6 +480,7 @@ export function ChatMessageList({
     chatMessages,
     messagesQuery.hasNextPage,
     messagesQuery.isFetchingNextPage,
+    messagesQuery.isFetchNextPageError,
     onEnsureMatchVisible,
     onScrollToMessageComplete,
   ])
@@ -506,16 +509,25 @@ export function ChatMessageList({
     )
   }
 
-  if (messagesError) {
+  const errorNotice = messagesError ? (
+    <GeneralError
+      error={messagesError}
+      minimal
+      mode='inline'
+      // Only the page that failed, where it was an older one.
+      reset={
+        messagesQuery.isFetchNextPageError
+          ? handleLoadMore
+          : messagesQuery.refetch
+      }
+      className='w-full max-w-md'
+    />
+  ) : null
+
+  if (errorNotice && chatMessages.length === 0) {
     return (
       <div className='flex w-full flex-1 flex-col items-center justify-center py-8'>
-        <GeneralError
-          error={messagesError}
-          minimal
-          mode='inline'
-          reset={messagesQuery.refetch}
-          className='w-full max-w-md'
-        />
+        {errorNotice}
       </div>
     )
   }
@@ -540,10 +552,16 @@ export function ChatMessageList({
         onClick={() => !isSelecting && setActiveMessageId(null)}
         className='flex w-full flex-1 flex-col justify-start gap-4 overflow-y-auto px-4 py-2 pb-4'
       >
-        {/* Load more trigger at top for older messages */}
+        {/* The messages held stay on screen when a refresh or an older page
+            fails. */}
+        {errorNotice ? (
+          <div className='flex justify-center'>{errorNotice}</div>
+        ) : null}
+        {/* Load more trigger at top for older messages. Off after a failure:
+            in view, it would ask again without end. */}
         <LoadMoreTrigger
           onLoadMore={handleLoadMore}
-          hasMore={messagesQuery.hasNextPage ?? false}
+          hasMore={!messagesError && (messagesQuery.hasNextPage ?? false)}
           isLoading={messagesQuery.isFetchingNextPage}
           rootMargin='100px'
           root={scrollContainerRef}
