@@ -15,6 +15,7 @@ import {
   I18nProvider,
   startRoutePrefetch,
   RouteError,
+  FirstLoad,
   type Catalogs,
 } from '@mochi/web'
 import { WebsocketProvider } from './context/websocket-provider'
@@ -143,6 +144,7 @@ const router = createRouter({
   routeTree,
   context: { queryClient },
   basepath: getRouterBasepath(),
+  InnerWrap: FirstLoad,
   defaultPreload: false,
   defaultErrorComponent: RouteError,
 })
